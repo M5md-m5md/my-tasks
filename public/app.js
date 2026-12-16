@@ -2,7 +2,9 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
-const S = { tasks: null, projects: [], view: localStorage.mtView || "work", open: null, draft: "", voice: false, showDone: false, authed: true, menu: false, rec: null };
+let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
+const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day })); } catch (e) {} };
+const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, showDone: false, authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -15,7 +17,7 @@ async function api(p, method = "GET", body) {
 async function load() {
   try { const d = await api("all"); S.tasks = d.tasks; S.projects = d.projects; S.authed = true; render(); } catch (e) {}
 }
-const task = id => S.tasks.find(t => t.id == id);
+const task = id => S.tasks.find(t => String(t.id) === String(id));
 function merge(t) { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = t; else S.tasks.unshift(t); }
 
 // ---------- dates ----------
@@ -64,7 +66,7 @@ function render() {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
     return;
   }
-  if (!S.tasks) { app.innerHTML = ""; return; }
+  if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
   const v = S.view, mine = S.tasks.filter(t => !t.owner && t.status !== "done"), theirs = S.tasks.filter(t => t.owner && t.status !== "done");
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
@@ -72,57 +74,74 @@ function render() {
   if (v === "work") main = workView(mine);
   else if (v === "waiting") main = waitingView(theirs);
   else if (v === "projects") main = projectsView();
-  else if (v === "files") main = filesView();
   else if (v.startsWith("p:")) main = projectView(v.slice(2));
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
       ${nav("work", "My Work", "work", mine.length)}${nav("waiting", "Waiting on others", "waiting", theirs.length)}
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
-      <div class="lab"></div>${nav("files", "Files", "files")}
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
     <main class="main">${main}</main>
-    <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}${nav("files", "Files", "files")}</nav>
-  </div>${S.open ? panel(task(S.open)) : S.menu ? menu() : ""}`;
+    <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
+  </div>${S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : ""}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
   const th = $(".pb"); if (th && S.open) th.scrollTop = th.scrollHeight;
 }
 
-function head(title, sub, back) {
-  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div><button class="dots" data-act="menu" aria-label="Connect Claude">⋯</button></header>`;
+function head(title, sub, back, plus) {
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
-  const meta = [t.about, opts.noProject ? "" : t.project].filter(Boolean).map(esc).join(" · ");
   const late = t.due && t.due < addDays(0) && t.status !== "done";
-  const tags = [
-    t.owner ? `<span class="who">${esc(t.owner)}</span>` : "",
-    t.news ? `<span class="tg news">Claude replied</span>` : t.waiting ? `<span class="tg wait">Sent to Claude</span>` : "",
+  const flag = t.news ? `<span class="dot news" title="Claude replied"></span>` : t.waiting ? `<span class="dot wait" title="Sent to Claude"></span>` : "";
+  const right = [
+    !opts.noProject && !S.pf ? `<span class="pill">${esc(t.project)}</span>` : "",
+    t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "",
   ].join("");
   return `<div class="task ${t.status}" data-open="${t.id}">
     <button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>
-    <div class="body"><div class="t">${esc(t.title)}</div>${meta ? `<div class="sub">${meta}</div>` : ""}${tags.trim() ? `<div class="tags">${tags}</div>` : ""}</div>
-    ${t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : ""}</div>`;
+    <div class="body"><div class="t">${flag}${esc(t.title)}</div></div>
+    ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
+}
+const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+function bucketLabel(b) {
+  const we = weekEnd();
+  if (b === "today") return `Today (${short(addDays(0))})`;
+  if (b === "tomorrow") return `Tomorrow (${short(addDays(1))})`;
+  if (b === "week") return `This week (${short(addDays(2))} to ${short(addDays(we))})`;
+  if (b === "nextweek") return `Next week (${short(addDays(we + 1))} to ${short(addDays(we + 7))})`;
+  return Object.fromEntries(BUCKETS)[b];
 }
 function grouped(list, opts) {
-  return BUCKETS.map(([b, label]) => {
+  return BUCKETS.map(([b]) => {
     const rows = list.filter(t => bucket(t.due) === b);
-    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${label} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b) })).join("")}</div>` : "";
+    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b) })).join("")}</div>` : "";
   }).join("");
 }
+const DAYTABS = [["today", "Today", ["late", "today"]], ["tomorrow", "Tomorrow", ["tomorrow"]], ["week", "This week", ["week"]], ["nextweek", "Next week", ["nextweek"]], ["later", "Later", ["later", "nodate"]], ["all", "All", null]];
+const inDay = (t, d) => { const x = DAYTABS.find(z => z[0] === d); return !x[2] || x[2].includes(bucket(t.due)); };
+function projFilter(list) {
+  const names = [...new Set(list.map(t => t.project))].sort();
+  if (names.length < 2 && !S.pf) return "";
+  return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>`;
+}
 function workView(mine) {
-  const check = S.tasks.filter(t => t.status === "check");
-  const rest = mine.filter(t => t.status !== "check");
-  const today = new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
-  return head("My Work", `${today} · ${mine.length} open`) +
+  const pool = mine.filter(t => !S.pf || t.project === S.pf);
+  const check = pool.filter(t => t.status === "check");
+  const rest = pool.filter(t => t.status !== "check");
+  const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>`;
+  const shown = rest.filter(t => inDay(t, S.day));
+  return head("My Work", "", "", true) + projFilter(mine) + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
-    (rest.length ? grouped(rest) : `<div class="empty">Nothing on your plate. Tell Claude about your next meeting and the tasks will show up here.</div>`) + addRow();
+    (shown.length ? grouped(shown) : `<div class="empty">Nothing here. Tap + to add a task, or tell Claude after your next meeting.</div>`);
 }
 function waitingView(theirs) {
-  const people = [...new Set(theirs.map(t => t.owner))].sort();
-  return head("Waiting on others", "Claude follows up and tells you when something slips") +
-    (people.length ? people.map(p => { const rows = theirs.filter(t => t.owner === p); return `<div class="sec">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row({ ...t, owner: "" })).join("")}</div>`; }).join("") : `<div class="empty">Nobody owes you anything right now.</div>`);
+  const pool = theirs.filter(t => !S.pf || t.project === S.pf);
+  const people = [...new Set(pool.map(t => t.owner))].sort();
+  return head("Waiting on others", "", "", true) + projFilter(theirs) +
+    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t)).join("")}</div>`; }).join("") : `<div class="empty">Nobody owes you anything right now.</div>`);
 }
 function projectsView() {
-  return head("Projects", `${S.projects.length} projects`) + `<div class="cards">${S.projects.map(p => {
+  return head("Projects") + `<div class="cards">${S.projects.map(p => {
     const now = (p.roadmap || []).find(r => r.state === "now");
     return `<button class="card" data-view="p:${esc(p.name)}"><b>${esc(p.name)}</b><span>${p.open} open${now ? ` · Now: ${esc(now.name)}` : ""}</span></button>`;
   }).join("")}</div>`;
@@ -142,18 +161,26 @@ function projectView(name) {
   const all = S.tasks.filter(t => t.project === name);
   const open = all.filter(t => t.status !== "done"), done = all.filter(t => t.status === "done");
   const check = open.filter(t => t.status === "check");
-  return head(name, `${open.length} open${done.length ? ` · ${done.length} completed` : ""}`, "projects") + roadmap(p) +
+  return head(name, "", "projects", true) + roadmap(p) +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t, { noProject: true })).join("")}</div>` : "") +
-    grouped(open.filter(t => t.status !== "check"), { noProject: true }) + addRow(name) +
+    grouped(open.filter(t => t.status !== "check"), { noProject: true }) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, { noProject: true })).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
     filesBlock(p);
 }
-function filesView() {
-  const withFiles = S.projects.filter(p => (p.files || []).length);
-  return head("Files", "Master files and key links") + (withFiles.length ? withFiles.map(p => `<div class="sec">${esc(p.name)}</div>${filesBlock(p, false)}`).join("") : `<div class="empty">No files yet.</div>`);
-}
-function addRow(project) {
-  return `<form class="addrow" id="add" data-project="${esc(project || "")}"><span class="plus">+</span><input id="newtask" placeholder="Add a task yourself" autocomplete="off" enterkeyhint="done"></form>`;
+function addSheet() {
+  const proj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (S.projects[0] || {}).name || "General";
+  const dueDef = S.view === "work" ? ({ today: addDays(0), tomorrow: addDays(1), week: addDays(Math.min(2, weekEnd())), nextweek: addDays(weekEnd() + 1) }[S.day] || "") : "";
+  return `<div class="veil" data-act="close"><section class="panel small" role="dialog"><div class="ph"><span>New task</span><button class="x" data-act="x" aria-label="Close">×</button></div>
+    <form class="pb newf" id="add">
+      <input class="ttl" id="newtask" placeholder="What needs doing?" autocomplete="off" enterkeyhint="done" autofocus>
+      <div class="kv">
+        <label>Project<input id="newproj" value="${esc(proj)}" list="pl2"></label>
+        <label>Due<input id="newdue" type="date" value="${dueDef}"></label>
+        <label>Who<input id="newwho" value="${S.view === "waiting" ? "" : ""}" placeholder="You"></label>
+      </div>
+      <datalist id="pl2">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
+      <button class="btn">Add task</button>
+    </form></section></div>`;
 }
 
 function panel(t) {
@@ -173,8 +200,8 @@ function panel(t) {
       </div>
       <datalist id="pl">${projects.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
       <div class="thl">Talk to Claude</div>
-      <div class="thread">${msgs || `<div class="hint">Ask Claude about this task or tell it what to do. Type, or tap the mic and speak.</div>`}
-        ${t.waiting ? `<div class="pending"><span></span>Claude picks this up within about 15 minutes and answers here.</div>` : ""}</div>
+      <div class="thread">${msgs || `<div class="hint">Ask Claude about this task or tell it what to do, like “split this into steps”, “move it to Thursday” or “draft the message to Salem”. Type, or tap the mic and speak.</div>`}
+        ${t.waiting ? `<div class="pending"><span></span>Sent. Claude picks this up within about 15 minutes and answers here.</div>` : ""}</div>
     </div>
     <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
       <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
@@ -199,38 +226,42 @@ function toast(text, undo) {
 async function update(id, patch, msg) {
   const t = task(id), old = { ...t };
   Object.assign(t, patch); render();
-  try { merge(await api("tasks/" + id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
+  try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
   if (msg) toast(msg, () => update(id, Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]))));
 }
 async function openTask(id) {
-  S.open = id; S.draft = ""; S.voice = false; render();
-  if (task(id).news) { merge(await api(`tasks/${id}/seen`, "POST")); render(); }
+  const t = task(id); if (!t) return;
+  S.open = t.id; S.draft = ""; S.voice = false; render();
+  if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
 }
-function closeTask() { stopRec(); S.open = null; S.menu = false; render(); }
+function closeTask() { stopRec(); S.open = null; S.menu = false; S.adding = false; render(); }
 
 function startRec() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { toast("Voice works in Safari and Chrome"); return; }
+  if (!SR) { toast("Voice works in Safari and Chrome. On iPhone you can also tap the mic on your keyboard."); return; }
   const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = navigator.language || "en-US";
   const base = ($("#draft").value ? $("#draft").value + " " : "");
-  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; $("#draft").value = base + s; S.draft = $("#draft").value; };
-  r.onend = () => { S.rec = null; render(); };
-  r.onerror = () => toast("Couldn't hear that. Try again.");
-  r.start(); S.rec = r; S.voice = true; render();
+  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; const b = $("#draft"); if (b) { b.value = base + s; S.draft = b.value; } };
+  r.onend = () => { S.rec = null; const m = $(".mic"); if (m) m.classList.remove("rec"); };
+  r.onerror = e => { if (e.error !== "aborted" && e.error !== "no-speech") toast("Couldn't use the mic. Check the browser's mic permission."); };
+  r.start(); S.rec = r; S.voice = true; const m = $(".mic"); if (m) m.classList.add("rec");
 }
 function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-view],[data-tick],[data-open],[data-act],[data-status]");
+  const el = e.target.closest("[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf]");
   if (!el) return;
   if (el.dataset.tick) { e.stopPropagation(); const t = task(el.dataset.tick); return update(t.id, { status: t.status === "done" ? "todo" : "done" }, t.status === "done" ? "Back to To do" : "Done"); }
-  if (el.dataset.view) { S.view = localStorage.mtView = el.dataset.view; S.showDone = false; window.scrollTo(0, 0); return render(); }
-  if (el.dataset.open) return openTask(Number(el.dataset.open));
+  if (el.dataset.day) { S.day = el.dataset.day; remember(); return render(); }
+  if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; return render(); }
+  if (el.dataset.view) { S.view = el.dataset.view; remember(); S.showDone = false; window.scrollTo(0, 0); return render(); }
+  if (el.dataset.open) { e.preventDefault(); return openTask(el.dataset.open); }
   if (el.dataset.status) return update(S.open, { status: el.dataset.status });
   const a = el.dataset.act;
   if (a === "x" || (a === "close" && e.target === el)) closeTask();
   if (a === "done") { S.showDone = !S.showDone; render(); }
   if (a === "mic") S.rec ? stopRec() : startRec();
+  if (a === "add") { S.adding = true; render(); setTimeout(() => { const i = $("#newtask"); if (i) i.focus(); }, 30); }
   if (a === "menu") { S.menu = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
@@ -238,7 +269,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => { const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }); });
 document.addEventListener("input", e => { if (e.target.id === "draft") { S.draft = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && (S.open || S.menu)) closeTask();
+  if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.f) e.target.blur();
 });
@@ -251,19 +282,19 @@ document.addEventListener("submit", async e => {
     S.authed = true; load();
   }
   if (f.id === "add") {
-    const v = $("#newtask").value.trim(); if (!v) return;
-    $("#newtask").value = "";
-    const t = await api("tasks", "POST", { title: v, project: f.dataset.project || "General", due: S.view === "work" ? addDays(0) : "" });
-    merge(t); load(); openTask(t.id);
+    const v = $("#newtask").value.trim(); if (!v) return $("#newtask").focus();
+    const fields = { title: v, project: $("#newproj").value.trim() || "General", due: $("#newdue").value || "", owner: $("#newwho").value.trim() };
+    S.adding = false; render();
+    try { merge(await api("tasks", "POST", fields)); render(); toast("Added to " + fields.project); } catch (err) {}
   }
   if (f.id === "say") {
     stopRec();
     const text = $("#draft").value.trim(); if (!text) return;
-    const voice = S.voice; S.draft = ""; S.voice = false;
+    const voice = S.voice; S.draft = ""; S.voice = false; $("#draft").value = ""; $("#draft").blur();
     merge(await api(`tasks/${S.open}/msg`, "POST", { text, voice })); render();
   }
 });
 
 load();
-setInterval(() => { if (document.hidden || S.rec || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
+setInterval(() => { if (document.hidden || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });

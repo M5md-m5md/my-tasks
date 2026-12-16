@@ -2,7 +2,7 @@
 
 Muhammad's work board: every task across all his Claude projects, kept by Claude, with a two-way line to Claude inside each task. Temporary, until Majlis is ready.
 
-- **Website:** My Work (your tasks by day: overdue, today, tomorrow, this week…), Waiting on others, Projects (roadmap, tasks by day, completed folded, Files) and Files. Tap a task to edit it and talk to Claude about it, typed or by voice (the phone's own dictation).
+- **Website:** My Work (day tabs Today, Tomorrow, This week, Next week, Later, All; project filter; + to add), Waiting on others (by person, project filter), Projects (roadmap, tasks by day, completed folded, Files inside each project). Tap a task to edit it and talk to Claude about it, typed or by voice (Safari and Chrome dictation).
 - **Claude connector:** `/mcp/<MCP_KEY>`. Add it once in Claude (Settings → Connectors → Add custom connector) and every chat, in every project, can add tasks from meetings, update them, reply on tasks, and keep roadmaps and file links current. Tools: list_tasks, get_task, add_tasks, update_task, inbox, reply_on_task, list_projects, set_roadmap, add_file, remove_file, recent_changes.
 - **Two-way:** messages you leave on a task wait in Claude's inbox. A scheduled Claude run checks the inbox every 15 minutes, does the work and answers on the task.
 - **Data:** Upstash Redis (free), added from Vercel's Storage tab. The first open loads the open Majlis tasks, the Majlis roadmap and its master links.
@@ -15,7 +15,7 @@ Muhammad's work board: every task across all his Claude projects, kept by Claude
    - `APP_PASSWORD` = the password you want for the website
    - `MCP_KEY` = a long random word (the lock on the Claude connector)
 4. **Redeploy:** Deployments → the latest one → ⋯ → Redeploy (so it picks up the settings).
-5. **Open** the site address, sign in, tap ⋯, copy the connector address.
+5. **Open** the site address, sign in, click "Connect Claude" (bottom left on a laptop), copy the connector address.
 6. **Claude:** Settings → Connectors → Add custom connector → name it "My Tasks", paste the address, Add.
 
 Then in any chat: "what's on my list?", "add a task to send the hotel list, project WPS 2026", "mark the master plan review done".
@@ -25,7 +25,7 @@ Then in any chat: "what's on my list?", "add a task to send the hotel list, proj
 | File | What it is |
 |---|---|
 | `api/app.js` | The whole server: login, the website's API and the Claude connector |
-| `api/_seed.js` | Starting data: open Majlis tasks, roadmap and key links (16 Dec 2026) |
+| `api/_seed.js` | Starting data: your open tasks from the working version, Majlis roadmap and key links (16 Dec 2026) |
 | `public/` | The website |
 | `vercel.json` | Two address rules: `/x/...` for the website, `/mcp/...` for Claude |
 | `tools/dev.mjs` | Run locally: `APP_PASSWORD=test MCP_KEY=k node tools/dev.mjs` (keeps tasks in memory) |
