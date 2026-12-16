@@ -237,7 +237,7 @@ function projectTalk(p) {
   const msgs = (p.msgs || []).slice(-6).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice" : ""} · ${ago(m.at)}</small></div>`).join("");
   return `<section class="ptalk glass${S.pfresh ? " fresh" : ""}"><div class="rl">What's new in ${esc(p.name)}?</div>
     ${msgs ? `<div class="thread">${msgs}</div>` : `<p class="hint2">One message for many tasks, like “Finished the master review, Salem's timeline moved to Monday, add a call with Abey on Sunday”. Claude updates each task for you.</p>`}
-    ${p.waiting ? `<div class="pending"><span></span>Sent. Claude updates the tasks within the hour and answers here.</div>` : ""}
+    ${p.waiting ? `<div class="pending"><span></span>Sent. Claude updates the tasks within the hour and answers here.<button class="cancel" data-act="punsend" data-project="${esc(p.name)}">Cancel</button></div>` : ""}
     <form class="composer inl" id="psay" data-project="${esc(p.name)}"><textarea id="pdraft" rows="1" placeholder="What happened in ${esc(p.name)}?">${esc(S.pdraft)}</textarea>
       <button type="button" class="mic ${S.rec && S.recFor === "pdraft" ? "rec" : ""}" data-act="pmic" aria-label="Voice">${ICON.mic}</button>
       <button class="sendb" aria-label="Send">${ICON.send}</button></form></section>`;
@@ -358,7 +358,7 @@ function panel(t) {
       ${hist(t)}
       <div class="thl">Talk to Claude</div>
       <div class="thread">${msgs || `<div class="hint">Ask Claude about this task or tell it what to do, like “split this into steps”, “move it to Thursday” or “draft the message to Salem”. Type, or tap the mic and speak.</div>`}
-        ${t.waiting ? `<div class="pending"><span></span>Sent. Claude picks this up within the hour and answers here.</div>` : ""}</div>
+        ${t.waiting ? `<div class="pending"><span></span>Sent. Claude picks this up within the hour and answers here.<button class="cancel" data-act="unsend">Cancel</button></div>` : ""}</div>
     </div>
     <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
       <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
@@ -452,7 +452,23 @@ function toast(text, undo) {
   document.querySelectorAll(".toast").forEach(t => t.remove());
   const el = document.createElement("div"); el.className = "toast"; el.textContent = text;
   if (undo) { const b = document.createElement("button"); b.textContent = "Undo"; b.onclick = () => { el.remove(); undo(); }; el.append(b); }
-  document.body.append(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), 4000);
+  document.body.append(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), undo ? 7000 : 4000);
+}
+async function unsendTask(id, quiet) {
+  try { const t = await api(`tasks/${id}/unsend`, "POST"); const text = t.unsent; delete t.unsent; merge(t); render(); if (!quiet) toast("Message cancelled", async () => { merge(await api(`tasks/${id}/msg`, "POST", { text })); render(); }); } catch (e) {}
+}
+async function unsendProject(name) {
+  try { const pr = await api(`projects/${encodeURIComponent(name)}/unsend`, "POST"); const text = pr.unsent; delete pr.unsent; S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); render(); toast("Update cancelled", () => sendProject(name, text)); } catch (e) {}
+}
+async function sendProject(name, text, voice) {
+  const pr = await api(`projects/${encodeURIComponent(name)}/msg`, "POST", { text, voice });
+  S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); S.pfresh = true; render(); S.pfresh = false;
+  toast("Sent to Claude", () => unsendProject(name));
+}
+function removeTasks(ids) {
+  S.tasks = S.tasks.filter(t => !ids.includes(t.id)); render();
+  Promise.all(ids.map(id => api("tasks/" + id, "PATCH", { archived: true }).catch(() => {})));
+  toast(`Removed ${ids.length} task${ids.length > 1 ? "s" : ""}`, async () => { for (const id of ids) merge(await api("tasks/" + id, "PATCH", { archived: false })); render(); });
 }
 async function update(id, patch, msg) {
   const t = task(id), old = { ...t };
@@ -487,7 +503,7 @@ document.addEventListener("click", async e => {
   if (el.dataset.nudge) {
     e.stopPropagation(); const t = task(el.dataset.nudge); if (t.waiting) return toast("Claude is already drafting this one.");
     merge(await api(`tasks/${t.id}/msg`, "POST", { text: `Nudge: please draft a short, polite follow-up message to ${t.owner} about “${t.title}”${t.due ? ` (due ${t.due})` : ""} for me to send. Don't send it.` }));
-    render(); return toast(`Claude will draft a follow-up to ${t.owner} for you`);
+    render(); return toast(`Claude will draft a follow-up to ${t.owner} for you`, () => unsendTask(t.id, true));
   }
   if (el.dataset.tick) {
     e.stopPropagation(); const t = task(el.dataset.tick);
@@ -507,15 +523,17 @@ document.addEventListener("click", async e => {
   if (el.dataset.open) { e.preventDefault(); return openTask(el.dataset.open); }
   if (el.dataset.status) {
     if (el.dataset.status === "done" && task(S.open).status !== "done") { satisfy(el); setTimeout(() => update(S.open, { status: "done" }, cheer()), calm ? 0 : 420); return; }
-    return update(S.open, { status: el.dataset.status });
+    return update(S.open, { status: el.dataset.status }, `Moved to ${WORD[el.dataset.status]}`);
   }
   const a = el.dataset.act;
-  if (a === "x" || (a === "close" && e.target === el)) closeTask();
+  if (a === "x" || (a === "close" && e.target === el)) { const ids = S.added; closeTask(); if (ids && ids.length) toast(`Added ${ids.length} task${ids.length > 1 ? "s" : ""}`, () => removeTasks(ids)); }
+  if (a === "unsend") return unsendTask(S.open);
+  if (a === "punsend") return unsendProject(el.dataset.project);
   if (a === "done") { S.showDone = !S.showDone; render(); }
   if (a === "mic") S.rec ? stopRec() : startRec("draft");
   if (a === "pmic") S.rec ? stopRec() : startRec("pdraft");
   if (a === "ntmic") S.rec ? stopRec() : startRec("nt");
-  if (a === "undoadd") { const ids = S.added || []; S.added = null; S.adding = false; S.tasks = S.tasks.filter(t => !ids.includes(t.id)); render(); for (const id of ids) api("tasks/" + id, "PATCH", { archived: true }).catch(() => {}); toast(`Removed ${ids.length} task${ids.length > 1 ? "s" : ""}`); }
+  if (a === "undoadd") { const ids = S.added || []; S.added = null; S.adding = false; removeTasks(ids); }
   if (a === "star") {
     const t = task(S.open);
     if (!t.star && S.tasks.filter(x => x.star && x.status !== "done" && x.id !== t.id).length >= 3) { toast("Top 3 is full. Unstar one first."); return; }
@@ -529,7 +547,7 @@ document.addEventListener("click", async e => {
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
 });
-document.addEventListener("change", e => { const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }); });
+document.addEventListener("change", e => { const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
@@ -559,14 +577,13 @@ document.addEventListener("submit", async e => {
     stopRec();
     const text = $("#pdraft").value.trim(); if (!text) return;
     const voice = S.voice; S.pdraft = ""; S.voice = false; $("#pdraft").value = ""; $("#pdraft").blur();
-    const pr = await api(`projects/${encodeURIComponent(f.dataset.project)}/msg`, "POST", { text, voice });
-    S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); S.pfresh = true; render(); S.pfresh = false; toast("Sent to Claude");
+    await sendProject(f.dataset.project, text, voice);
   }
   if (f.id === "say") {
     stopRec();
     const text = $("#draft").value.trim(); if (!text) return;
     const voice = S.voice; S.draft = ""; S.voice = false; $("#draft").value = ""; $("#draft").blur();
-    merge(await api(`tasks/${S.open}/msg`, "POST", { text, voice })); S.fresh = "msg"; render();
+    const id = S.open; merge(await api(`tasks/${id}/msg`, "POST", { text, voice })); S.fresh = "msg"; render(); toast("Sent to Claude", () => unsendTask(id, true));
   }
 });
 

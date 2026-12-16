@@ -402,3 +402,6 @@ html[data-theme=d] body{background:linear-gradient(180deg,light-dark(#D3D7DA,#23
 .panel .composer{padding-bottom:12px}
 .panel.opening,.panel.small.opening,.panel.opening:not(.small){animation:popin .26s cubic-bezier(.2,.8,.2,1)}
 [data-theme=d] .brand i{background-color:light-dark(#1B1E21,#3A3F44)!important}
+.pending .cancel{margin-inline-start:auto;font-size:13px;font-weight:650;color:var(--ink);padding:4px 12px;border-radius:999px;background:var(--chip);flex:none}
+.pending .cancel:hover{background:color-mix(in srgb,var(--chip) 60%,var(--dim) 20%)}
+[data-theme=d] .toast{background:#1B1E21;color:#fff}[data-theme=d] .toast button{color:#F2D04B}

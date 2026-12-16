@@ -149,6 +149,26 @@ async function projectMessage(who, name, text, extra = {}) {
   await saveProject(p); await log(who, `${who === "Claude" ? "replied on" : "sent an update for"} ${p.name}`);
   return p;
 }
+// cancel the newest message Muhammad sent that Claude hasn't answered yet
+function dropPending(o) {
+  const msgs = o.msgs || [];
+  let lastClaude = -1; msgs.forEach((m, i) => { if (m.from === "Claude") lastClaude = i; });
+  let idx = -1; for (let i = msgs.length - 1; i > lastClaude; i--) if (msgs[i].from === ME) { idx = i; break; }
+  if (idx < 0 || !o.waiting) throw new UserError("Claude has already picked this up, so it can't be cancelled.");
+  const [gone] = msgs.splice(idx, 1); o.msgs = msgs;
+  o.waiting = msgs.slice(lastClaude + 1).some(m => m.from === ME);
+  return gone;
+}
+async function unsendTask(id) {
+  const t = await oneTask(id); const gone = dropPending(t);
+  t.updated = now(); await saveTask(t); await log(ME, `cancelled a message to Claude on “${t.title}”`);
+  return { ...t, unsent: gone.text };
+}
+async function unsendProject(name) {
+  const p = await getProject(name); const gone = dropPending(p);
+  await saveProject(p); await log(ME, `cancelled an update for ${p.name}`);
+  return { ...p, unsent: gone.text };
+}
 async function listProjects() {
   const meta = await hall("mt:projects"), tasks = (await hall("mt:tasks")).filter(t => !t.archived);
   const names = new Map(meta.map(p => [p.name.toLowerCase(), p]));
@@ -285,6 +305,8 @@ async function site(req, url, path) {
     let m;
     if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(ME, m[1], await req.json()));
     if ((m = path.match(/^tasks\/(\d+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await postMessage(ME, m[1], b.text, { voice: b.voice })); }
+    if ((m = path.match(/^tasks\/(\d+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendTask(m[1]));
+    if ((m = path.match(/^projects\/(.+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendProject(decodeURIComponent(m[1])));
     if ((m = path.match(/^tasks\/(\d+)\/seen$/)) && req.method === "POST") { const t = await oneTask(m[1]); if (t.news) { t.news = false; await saveTask(t); } return Response.json(t); }
     if ((m = path.match(/^projects\/(.+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await projectMessage(ME, decodeURIComponent(m[1]), b.text, { voice: b.voice })); }
     if ((m = path.match(/^projects\/(.+)\/seen$/)) && req.method === "POST") { const pr = await getProject(decodeURIComponent(m[1])); if (pr.news) { pr.news = false; await saveProject(pr); } return Response.json(pr); }
