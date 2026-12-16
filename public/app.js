@@ -62,7 +62,7 @@ const ICON = {
 };
 function render() {
   const app = $("#app");
-  document.documentElement.classList.toggle("lock", !!(S.open || S.adding || S.menu));
+  document.documentElement.classList.toggle("lock", !!(S.open || S.adding || S.menu || S.pick));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
@@ -84,7 +84,7 @@ function render() {
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
-  </div>${S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : ""}`;
+  </div>${S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : ""}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
@@ -126,11 +126,22 @@ function grouped(list, opts) {
 }
 const DAYTABS = [["today", "Today", ["late", "today"]], ["tomorrow", "Tomorrow", ["tomorrow"]], ["week", "This week", ["week"]], ["nextweek", "Next week", ["nextweek"]], ["later", "Later", ["later", "nodate"]], ["all", "All", null]];
 const inDay = (t, d) => { const x = DAYTABS.find(z => z[0] === d); return !x[2] || x[2].includes(bucket(t.due)); };
+const PICK = {};
+function mselBtn(kind, label, opts, cur) {
+  PICK[kind] = { label, opts, cur };
+  const o = opts.find(x => x[0] === cur) || opts[0];
+  return `<button class="msel" data-act="pick" data-kind="${kind}"><span>${label}</span><b>${esc(o[1])}</b>${o[2] != null ? `<em>${o[2]}</em>` : ""}<i></i></button>`;
+}
+function pickSheet() {
+  const P = PICK[S.pick]; if (!P) return "";
+  return `<div class="veil" data-act="close"><section class="panel small pick${S.fresh === true ? " opening" : ""}" role="dialog"><div class="ph"><span>${P.label === "Show" ? "Show tasks for" : "Project"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>
+    <div class="pb picklist">${P.opts.map(([k, l, n]) => `<button class="pko ${P.cur === k ? "on" : ""}" data-pickv="${esc(k)}"><span>${esc(l)}</span>${n != null ? `<em>${n}</em>` : ""}<i>${P.cur === k ? "✓" : ""}</i></button>`).join("")}</div></section></div>`;
+}
 function projFilter(list) {
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
   return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
-    `<label class="msel"><span>Project</span><select data-sel="pf">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<option value="${esc(k)}" ${S.pf === k ? "selected" : ""}>${esc(l)} (${k ? list.filter(t => t.project === k && t.status !== "done").length : list.filter(t => t.status !== "done").length})</option>`).join("")}</select></label>`;
+    mselBtn("pf", "Project", [["", "All projects", list.filter(t => t.status !== "done").length], ...names.map(n => [n, n, list.filter(t => t.project === n && t.status !== "done").length])], S.pf);
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
 function brief(mine) {
@@ -187,7 +198,7 @@ function workView(mine) {
   const check = pool.filter(t => t.status === "check");
   const rest = pool.filter(t => t.status !== "check");
   const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => !t.star && inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>` +
-    `<label class="msel"><span>Show</span><select data-sel="day">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => !t.star && inDay(t, k)).length; return `<option value="${k}" ${S.day === k ? "selected" : ""}>${l}${k !== "all" ? ` (${n})` : ""}</option>`; }).join("")}</select></label>`;
+    mselBtn("day", "Show", DAYTABS.map(([k, l]) => [k, l, k === "all" ? null : rest.filter(t => !t.star && inDay(t, k)).length]), S.day);
   const shown = rest.filter(t => inDay(t, S.day));
   const fp = S.pf && S.projects.find(x => x.name === S.pf);
   const top = pool.filter(t => t.star && t.status !== "check");
@@ -357,8 +368,8 @@ function panel(t) {
       <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
       <div class="pchips">
         <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" style="width:${Math.max(5, t.project.length + 1)}ch"></label>
-        <label class="pchip"><i>◷</i><span>${prettyDue(t.due)}</span><input id="f-due" type="date" data-f="due" value="${esc(t.due)}" aria-label="Due date"></label>
-        <label class="pchip"><i>◉</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="You" aria-label="Who" style="width:${Math.max(4, (t.owner || "").length + 1)}ch"></label>
+        <button class="pchip" data-act="dpick" aria-label="Change due date"><i>◷</i><span>${prettyDue(t.due)}</span></button>
+        <label class="pchip ${t.owner ? "" : "empty"}"><i>${t.owner ? "◉" : "+"}</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="Assign" aria-label="Assign to someone else" style="width:${Math.max(6, (t.owner || "").length + 1)}ch"></label>
       </div>
       <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
       <div class="pdots">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
@@ -370,7 +381,15 @@ function panel(t) {
       <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
         <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
         <button class="sendb" aria-label="Send">${ICON.send}</button></form></div>
-  </div></section></div>`;
+  </div>${S.dpick ? datePick(t) : ""}</section></div>`;
+}
+function nextDow(dow, minAdd = 0) { const d = new Date(); d.setDate(d.getDate() + minAdd); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return iso(d); }
+function datePick(t) {
+  const opts = [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)]];
+  return `<div class="dpick" data-act="dpclose"><div class="dsheet"><div class="dh">Due date</div>
+    ${opts.map(([l, d]) => `<button class="pko ${t.due === d ? "on" : ""}" data-due="${d}"><span>${l}</span><em>${prettyDue(d)}</em><i>${t.due === d ? "✓" : ""}</i></button>`).join("")}
+    <label class="pko custom"><span>Custom…</span><em>Pick on the calendar</em><i>›</i><input type="date" id="f-due" data-f="due" value="${esc(t.due)}" aria-label="Pick a date"></label>
+    ${t.due ? `<button class="pko" data-due=""><span>No date</span><em></em><i></i></button>` : ""}</div></div>`;
 }
 function menu() {
   return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
@@ -448,7 +467,7 @@ document.addEventListener("touchend", () => {
 });
 
 // ---------- swipe (phone): right = done, left = tomorrow ----------
-let sw = null, swiped = false;
+let sw = null, swiped = false; const swUndo = new Map(); // task id -> due before a swipe to tomorrow
 document.addEventListener("touchstart", e => {
   const r = e.target.closest(".task"); if (!r || r.closest(".donelist") || e.touches.length > 1) return;
   sw = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
@@ -465,7 +484,7 @@ document.addEventListener("touchmove", e => {
     r.style.background = col; r.classList.add("swiping");
   }
   const kind = dx > 0 ? "done" : "tmr";
-  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = kind === "done" ? "✓ Done" : "Tomorrow →";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = kind === "done" ? "✓ Done" : swUndo.has(+sw.r.dataset.open) ? "↩ Undo" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
 }, { passive: true });
 document.addEventListener("touchend", () => {
@@ -475,7 +494,11 @@ document.addEventListener("touchend", () => {
   r.style.setProperty("--sx", "0px"); setTimeout(() => { r.classList.remove("swiping"); r.style.background = ""; if (bg) bg.remove(); }, 260);
   const t = task(r.dataset.open); if (!t) return;
   if (dx > 80) { r.style.setProperty("--sx", "0px"); satisfy(r.querySelector(".ring"), r); setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950); }
-  else if (dx < -80) { if (navigator.vibrate) navigator.vibrate(12); update(t.id, { due: addDays(1) }, "Moved to tomorrow →"); }
+  else if (dx < -80) {
+    if (navigator.vibrate) navigator.vibrate(12);
+    if (swUndo.has(t.id)) { const old = swUndo.get(t.id); swUndo.delete(t.id); update(t.id, { due: old }, `Undone, back to ${old ? prettyDue(old) : "no date"}`); }
+    else { swUndo.set(t.id, t.due || ""); update(t.id, { due: addDays(1) }, "Moved to tomorrow →"); }
+  }
 });
 
 // ---------- actions ----------
@@ -511,7 +534,7 @@ async function update(id, patch, msg) {
 function stepTask(d) {
   const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(S.open);
   if (i < 0 || !seq[i + d]) { const p = $(".panel"); if (p) p.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-d * 14}px)` }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); return; }
-  stopRec(); S.open = seq[i + d]; S.draft = ""; S.showHist = false; S.fresh = d > 0 ? "next" : "prev"; render();
+  stopRec(); S.dpick = false; S.open = seq[i + d]; S.draft = ""; S.showHist = false; S.fresh = d > 0 ? "next" : "prev"; render();
   const t = task(S.open); if (t.news) api(`tasks/${t.id}/seen`, "POST").then(x => { merge(x); }).catch(() => {});
 }
 async function openTask(id) {
@@ -519,7 +542,7 @@ async function openTask(id) {
   S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
   if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
 }
-function closeTask() { stopRec(); S.open = null; S.menu = false; S.adding = false; S.added = null; render(); }
+function closeTask() { stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render(); }
 
 function startRec(target = "draft") {
   S.recFor = target;
@@ -536,7 +559,7 @@ function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
-  const el = e.target.closest("[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf]");
+  const el = e.target.closest("[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
   if (!el) return; const a0 = el.dataset.act;
   if (!el) return;
   if (el.dataset.nudge) {
@@ -559,6 +582,11 @@ document.addEventListener("click", async e => {
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;
   }
+  if (a0 === "dpick") { S.dpick = true; render(); return; }
+  if (a0 === "dpclose" && e.target === el) { S.dpick = false; render(); return; }
+  if (el.dataset.due !== undefined && S.open) { S.dpick = false; return update(S.open, { due: el.dataset.due }, el.dataset.due ? `Due ${prettyDue(el.dataset.due)}` : "Date removed"); }
+  if (a0 === "pick") { S.pick = el.dataset.kind; S.fresh = true; render(); S.fresh = false; return; }
+  if (el.dataset.pickv !== undefined) { const v = el.dataset.pickv, k = S.pick; S.pick = null; if (k === "day") { S.day = v; remember(); } else S.pf = v; S.anim = "list"; return render(); }
   if (el.dataset.open) { e.preventDefault(); const box = el.closest(".list") || el.parentElement; S.seq = [...box.querySelectorAll("[data-open]")].map(x => +x.dataset.open); return openTask(el.dataset.open); }
   if (a0 === "prev" || a0 === "next") return stepTask(a0 === "next" ? 1 : -1);
   if (el.dataset.status) {
@@ -590,10 +618,11 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "day") { S.day = e.target.value; remember(); S.anim = "list"; return render(); }
-  if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); } const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
+  if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
+  if (e.target.id === "f-due") S.dpick = false; const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
+  if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.open || S.menu || S.adding || S.pick)) closeTask();
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "nt") { e.preventDefault(); $("#add").requestSubmit(); }

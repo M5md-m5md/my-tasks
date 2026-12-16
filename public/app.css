@@ -452,10 +452,12 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .msel{display:none}
 @media (max-width:899px){
   .main .dtabs,.main .chips{display:none}
-  .msel{display:flex;align-items:center;gap:10px;margin:8px 0 10px;padding:0 14px;height:48px;border-radius:16px;background:var(--card);border:1px solid var(--gline);position:relative}
-  .msel span{font-size:13px;font-weight:600;color:var(--dim);flex:none;width:56px}
-  .msel select{flex:1;appearance:none;-webkit-appearance:none;border:0;background:none;font:600 16px/1.2 inherit;font-family:inherit;color:var(--ink);outline:none;height:100%;padding-right:22px}
-  .msel::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+  .msel{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0 10px;padding:0 16px;height:50px;border-radius:18px;background:var(--card);border:1px solid var(--gline);text-align:start;-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+  .msel span{font-size:13px;font-weight:600;color:var(--dim);flex:none;width:58px}
+  .msel b{flex:1;font-size:16px;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .msel em{font-style:normal;font-size:12.5px;font-weight:700;min-width:24px;height:24px;padding:0 8px;border-radius:999px;background:var(--chip);color:var(--ink);display:grid;place-items:center}
+  .msel i{width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:translateY(-2px) rotate(45deg);margin:0 4px 0 6px}
+  .msel:active{transform:scale(.98)}
 }
 /* move between tasks in the pop-up */
 .pnav{display:flex;align-items:center;gap:2px;margin-inline-end:4px}
@@ -479,3 +481,24 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   .road .st.now{background:var(--gsoft);margin:0 -10px 6px;padding:10px 10px 12px;border-radius:16px}
   .road .st.now::before{top:38px;left:22.5px;height:calc(100% - 32px)}
 }
+
+/* picker sheet (phone lists) */
+.panel.pick .picklist{padding:6px 10px 12px;gap:2px}
+.pko{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:0 14px;border-radius:14px;text-align:start;font-size:16px;font-weight:600;color:var(--ink)}
+.pko span{flex:1}
+.pko em{font-style:normal;font-size:13px;font-weight:700;color:var(--dim);min-width:26px;text-align:end}
+.pko i{font-style:normal;width:22px;text-align:center;color:var(--green);font-weight:800}
+.pko.on{background:var(--gsoft)}
+.pko:active{background:var(--chip)}
+/* due date quick picker inside the task pop-up */
+.panel.bare{position:relative}
+.dpick{position:absolute;inset:0;z-index:5;background:light-dark(rgba(25,30,35,.25),rgba(0,0,0,.45));display:flex;align-items:flex-end;justify-content:center;animation:fadein .15s ease-out}
+.dsheet{width:100%;background:var(--solid);border-radius:24px 24px 0 0;padding:8px 10px 14px;display:grid;gap:2px;animation:sheet .22s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 30px rgb(0 0 0/.2)}
+.dh{font-size:13px;font-weight:650;color:var(--dim);padding:10px 14px 6px}
+.dsheet .pko em{font-weight:600;font-size:13px;min-width:0}
+.pko.custom{position:relative;cursor:pointer}
+.pko.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+@media (min-width:900px){.dpick{align-items:center}.dsheet{width:360px;border-radius:22px}}
+.pchip.empty{background:transparent;border:1px dashed var(--line);color:var(--dim);font-weight:500}
+.pchip.empty input::placeholder{color:var(--dim)}
+button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
