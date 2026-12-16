@@ -362,9 +362,10 @@ function summary(t) {
 function panel(t) {
   if (!t) return "";
   const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
-  return `<div class="veil" data-act="close"><section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
+  const seqS = (S.seq || []).filter(id => task(id)), at = seqS.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seqS.length - 1 - at);
+  return `<div class="veil" data-act="close"><div class="stack">${behind > 1 ? `<div class="ghost g2"></div>` : ""}${behind > 0 ? `<div class="ghost g1"></div>` : ""}<section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
     <div class="pleft">
-      <div class="ptop"><span class="pcrumb">${esc(t.project)}</span>${(() => { const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(t.id); return seq.length > 1 && i >= 0 ? `<span class="pnav"><button data-act="prev" aria-label="Previous task" ${i ? "" : "disabled"}>‹</button><em>${i + 1} of ${seq.length}</em><button data-act="next" aria-label="Next task" ${i < seq.length - 1 ? "" : "disabled"}>›</button></span>` : ""; })()}<button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
+      <div class="ptop"><span class="pcrumb">${esc(t.project)}</span>${(() => { const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(t.id); return seq.length > 1 && i >= 0 ? `<span class="pnav"><button data-act="prev" aria-label="Previous task" ${i ? "" : "disabled"}>‹</button><button data-act="next" aria-label="Next task" ${i < seq.length - 1 ? "" : "disabled"}>›</button></span>` : ""; })()}<button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
       <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
       <div class="pchips">
         <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" style="width:${Math.max(5, t.project.length + 1)}ch"></label>
@@ -381,7 +382,7 @@ function panel(t) {
       <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
         <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
         <button class="sendb" aria-label="Send">${ICON.send}</button></form></div>
-  </div>${S.dpick ? datePick(t) : ""}</section></div>`;
+  </div>${S.dpick ? datePick(t) : ""}</section></div></div>`;
 }
 function nextDow(dow, minAdd = 0) { const d = new Date(); d.setDate(d.getDate() + minAdd); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return iso(d); }
 function datePick(t) {
@@ -458,10 +459,13 @@ document.addEventListener("touchmove", e => {
   if (!ps) return;
   const dx = e.touches[0].clientX - ps.x, dy = e.touches[0].clientY - ps.y;
   if (!ps.go) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { ps = null; return; } if (Math.abs(dx) < 14) return; ps.go = true; }
-  ps.dx = dx; ps.p.style.transition = "none"; ps.p.style.transform = `translateX(${dx * 0.6}px) rotate(${dx * 0.012}deg)`; ps.p.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, .35));
+  ps.dx = dx; const g = ps.p.parentElement.querySelector(".g1"); if (g && dx < 0) { const k = Math.min(Math.abs(dx) / 200, 1); g.style.transition = "none"; g.style.transform = `translateY(${14 - 14 * k}px) scale(${0.95 + 0.05 * k})`; g.style.opacity = String(0.7 + 0.3 * k); }
+  ps.p.style.transition = "none"; ps.p.style.transform = `translateX(${dx * 0.6}px) rotate(${dx * 0.012}deg)`; ps.p.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, .35));
 }, { passive: true });
 document.addEventListener("touchend", () => {
   if (!ps) return; const { p, dx, go } = ps; ps = null; if (!go) return;
+  const g = p.parentElement.querySelector(".g1"); if (g) { g.style.transition = "transform .2s ease, opacity .2s ease"; g.style.transform = ""; g.style.opacity = ""; }
+  if (Math.abs(dx) > 70) { const atEnd = dx < 0 ? !g : !(S.seq || []).indexOf(S.open); if (!atEnd) { p.style.transition = "transform .22s ease-in, opacity .22s ease-in"; p.style.transform = `translateX(${dx < 0 ? -120 : 120}%) rotate(${dx < 0 ? -8 : 8}deg)`; p.style.opacity = "0"; if (navigator.vibrate) navigator.vibrate(8); setTimeout(() => stepTask(dx < 0 ? 1 : -1), 180); return; } }
   p.style.transition = "transform .2s ease, opacity .2s ease"; p.style.transform = ""; p.style.opacity = "";
   if (Math.abs(dx) > 70) { if (navigator.vibrate) navigator.vibrate(8); stepTask(dx < 0 ? 1 : -1); }
 });

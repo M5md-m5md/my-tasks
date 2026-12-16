@@ -464,7 +464,7 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .pnav button{width:32px;height:32px;border-radius:50%;font-size:22px;line-height:1;color:var(--ink);background:var(--chip);display:grid;place-items:center;padding-bottom:2px}
 .pnav button:disabled{opacity:.3;cursor:default}
 .pnav em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--dim);min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
-@keyframes slnext{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes slnext{from{opacity:.6;transform:translateY(14px) scale(.95)}to{opacity:1;transform:none}}
 @keyframes slprev{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
 .panel.slide-next{animation:slnext .24s cubic-bezier(.2,.8,.2,1)}
 .panel.slide-prev{animation:slprev .24s cubic-bezier(.2,.8,.2,1)}
@@ -502,3 +502,13 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .pchip.empty{background:transparent;border:1px dashed var(--line);color:var(--dim);font-weight:500}
 .pchip.empty input::placeholder{color:var(--dim)}
 button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
+
+/* stacked cards: next tasks peek out behind the open one */
+.stack{display:grid;width:min(980px,100%);max-height:100%;padding-bottom:26px;position:relative}
+.stack>*{grid-area:1/1}
+.stack .panel.bare{width:100%;max-height:calc(100dvh - 60px - env(safe-area-inset-top) - env(safe-area-inset-bottom));position:relative;z-index:3}
+.ghost{border-radius:26px;background:light-dark(rgba(232,235,238,.92),rgba(44,48,52,.92));border:1px solid var(--gline);box-shadow:0 20px 50px light-dark(rgba(20,25,30,.18),rgba(0,0,0,.45));pointer-events:none;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.ghost.g1{z-index:2;transform:translateY(14px) scale(.95);opacity:.7}
+.ghost.g2{z-index:1;transform:translateY(27px) scale(.9);opacity:.45}
+.pnav{gap:6px}
+@media (min-width:900px){.stack .panel.bare{height:min(620px,calc(100dvh - 60px))}}
