@@ -289,3 +289,7 @@ html{background:var(--bg)}
 .starters{display:flex;gap:6px;flex-wrap:wrap}
 .starters .chip{font-size:13px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.main.swap .sec,.main.swap .list,.main.swap .empty{animation:fadein .18s ease-out both}
+.dtabs button{transition:background .2s,color .2s,transform .15s}
