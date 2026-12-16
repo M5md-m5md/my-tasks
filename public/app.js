@@ -351,9 +351,9 @@ function summary(t) {
 function panel(t) {
   if (!t) return "";
   const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
-  return `<div class="veil" data-act="close"><section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
+  return `<div class="veil" data-act="close"><section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
     <div class="pleft">
-      <div class="ptop"><span class="pcrumb">${esc(t.project)}</span><button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
+      <div class="ptop"><span class="pcrumb">${esc(t.project)}</span>${(() => { const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(t.id); return seq.length > 1 && i >= 0 ? `<span class="pnav"><button data-act="prev" aria-label="Previous task" ${i ? "" : "disabled"}>‹</button><em>${i + 1} of ${seq.length}</em><button data-act="next" aria-label="Next task" ${i < seq.length - 1 ? "" : "disabled"}>›</button></span>` : ""; })()}<button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
       <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
       <div class="pchips">
         <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" style="width:${Math.max(5, t.project.length + 1)}ch"></label>
@@ -429,6 +429,24 @@ function cheer() {
   return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
 }
 
+// ---------- swipe the open task card: left = next, right = previous ----------
+let ps = null;
+document.addEventListener("touchstart", e => {
+  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || e.target.closest("input,textarea,select")) { ps = null; return; }
+  ps = { p, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
+}, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (!ps) return;
+  const dx = e.touches[0].clientX - ps.x, dy = e.touches[0].clientY - ps.y;
+  if (!ps.go) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { ps = null; return; } if (Math.abs(dx) < 14) return; ps.go = true; }
+  ps.dx = dx; ps.p.style.transition = "none"; ps.p.style.transform = `translateX(${dx * 0.6}px) rotate(${dx * 0.012}deg)`; ps.p.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, .35));
+}, { passive: true });
+document.addEventListener("touchend", () => {
+  if (!ps) return; const { p, dx, go } = ps; ps = null; if (!go) return;
+  p.style.transition = "transform .2s ease, opacity .2s ease"; p.style.transform = ""; p.style.opacity = "";
+  if (Math.abs(dx) > 70) { if (navigator.vibrate) navigator.vibrate(8); stepTask(dx < 0 ? 1 : -1); }
+});
+
 // ---------- swipe (phone): right = done, left = tomorrow ----------
 let sw = null, swiped = false;
 document.addEventListener("touchstart", e => {
@@ -484,6 +502,12 @@ async function update(id, patch, msg) {
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
   if (msg) toast(msg, () => update(id, Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]))));
 }
+function stepTask(d) {
+  const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(S.open);
+  if (i < 0 || !seq[i + d]) { const p = $(".panel"); if (p) p.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-d * 14}px)` }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); return; }
+  stopRec(); S.open = seq[i + d]; S.draft = ""; S.showHist = false; S.fresh = d > 0 ? "next" : "prev"; render();
+  const t = task(S.open); if (t.news) api(`tasks/${t.id}/seen`, "POST").then(x => { merge(x); }).catch(() => {});
+}
 async function openTask(id) {
   const t = task(id); if (!t) return;
   S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
@@ -507,6 +531,7 @@ function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
   const el = e.target.closest("[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf]");
+  if (!el) return; const a0 = el.dataset.act;
   if (!el) return;
   if (el.dataset.nudge) {
     e.stopPropagation(); const t = task(el.dataset.nudge); if (t.waiting) return toast("Claude is already drafting this one.");
@@ -528,7 +553,8 @@ document.addEventListener("click", async e => {
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;
   }
-  if (el.dataset.open) { e.preventDefault(); return openTask(el.dataset.open); }
+  if (el.dataset.open) { e.preventDefault(); const box = el.closest(".list") || el.parentElement; S.seq = [...box.querySelectorAll("[data-open]")].map(x => +x.dataset.open); return openTask(el.dataset.open); }
+  if (a0 === "prev" || a0 === "next") return stepTask(a0 === "next" ? 1 : -1);
   if (el.dataset.status) {
     if (el.dataset.status === "done" && task(S.open).status !== "done") { satisfy(el); setTimeout(() => update(S.open, { status: "done" }, cheer()), calm ? 0 : 420); return; }
     return update(S.open, { status: el.dataset.status }, `Moved to ${WORD[el.dataset.status]}`);
@@ -562,6 +588,7 @@ document.addEventListener("change", e => {
 document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
+  if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "nt") { e.preventDefault(); $("#add").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "pdraft") { e.preventDefault(); $("#psay").requestSubmit(); }

@@ -455,3 +455,13 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
   .msel select{flex:1;appearance:none;-webkit-appearance:none;border:0;background:none;font:600 16px/1.2 inherit;font-family:inherit;color:var(--ink);outline:none;height:100%;padding-right:22px}
   .msel::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:translateY(-70%) rotate(45deg);pointer-events:none}
 }
+/* move between tasks in the pop-up */
+.pnav{display:flex;align-items:center;gap:2px;margin-inline-end:4px}
+.pnav button{width:32px;height:32px;border-radius:50%;font-size:22px;line-height:1;color:var(--ink);background:var(--chip);display:grid;place-items:center;padding-bottom:2px}
+.pnav button:disabled{opacity:.3;cursor:default}
+.pnav em{font-style:normal;font-size:12.5px;font-weight:600;color:var(--dim);min-width:46px;text-align:center;font-variant-numeric:tabular-nums}
+@keyframes slnext{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes slprev{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+.panel.slide-next{animation:slnext .24s cubic-bezier(.2,.8,.2,1)}
+.panel.slide-prev{animation:slprev .24s cubic-bezier(.2,.8,.2,1)}
+@media (max-width:899px){.pnav em{min-width:38px}.ptop .pcrumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
