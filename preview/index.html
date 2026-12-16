@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Tasks · preview</title>
-<meta name="claude:search" content="Preview of the next My Tasks design: a frosted-glass task board in light and dark mode, with task details and history, and one update box per project. Uses a copy of the tasks, so nothing changes on the live board.">
+<meta name="claude:search" content="Preview of the next My Tasks design: a frosted-glass task board in light and dark mode, with task details and history, one update box per project, daily progress and small celebrations when tasks are done. Uses a copy of the tasks, so nothing changes on the live board.">
 <style>:root{color-scheme:light dark;
 --bg:light-dark(#EEF0EE,#1B1E1F);--card:light-dark(rgba(255,255,255,.62),rgba(48,52,54,.52));--solid:light-dark(#F7F8F6,#25292A);--line:light-dark(rgba(15,40,35,.08),rgba(255,255,255,.09));
 --ink:light-dark(#1A1D1E,#F0F2F1);--dim:light-dark(#686E70,#A3A9A7);--teal:light-dark(#0F3530,#D6ECE2);--on:light-dark(#F4F6F4,#13201B);
@@ -248,10 +248,48 @@ html{background:var(--bg)}
 }
 .brand i{background-color:light-dark(#0F3530,#1F6B40)!important}
 
+/* ---------- delight ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes slidein{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sheet{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes bubble{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes shine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.main.enter .vh,.main.enter .prog,.main.enter .chips,.main.enter .dtabs,.main.enter .road,.main.enter .ptalk,.main.enter .sec,.main.enter .task,.main.enter .card,.main.enter .file,.main.enter .empty{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.main.enter .prog{animation-delay:.04s}.main.enter .chips{animation-delay:.07s}.main.enter .dtabs,.main.enter .road{animation-delay:.09s}.main.enter .ptalk{animation-delay:.12s}
+.main.enter .task:nth-child(1){animation-delay:.14s}.main.enter .task:nth-child(2){animation-delay:.18s}.main.enter .task:nth-child(3){animation-delay:.22s}.main.enter .task:nth-child(4){animation-delay:.26s}.main.enter .task:nth-child(5){animation-delay:.3s}.main.enter .task:nth-child(n+6){animation-delay:.34s}
+.main.enter .sec{animation-delay:.12s}
+.ring{transition:transform .15s,background .25s,border-color .25s}
+.ring:hover{transform:scale(1.08);border-color:var(--green)}
+.ring:active{transform:scale(.9)}
+.task.completing .ring{background:var(--green);border-color:var(--green);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.task.completing .ring::after{content:"";width:10px;height:5px;border:2.5px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.task.completing .t{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--green);transition:color .3s}
+.task.completing{transition:opacity .35s .2s,transform .35s .2s;opacity:.35;transform:translateX(8px)}
+.spark{position:fixed;z-index:50;width:7px;height:7px;border-radius:50%;pointer-events:none}
+.panel.opening:not(.small){animation:slidein .32s cubic-bezier(.2,.8,.2,1)}
+.panel.small.opening{animation:sheet .32s cubic-bezier(.2,.8,.2,1)}
+.fresh .msg:last-child{animation:bubble .3s cubic-bezier(.3,1.4,.5,1) both;transform-origin:bottom right}
+.fresh .msg.ai:last-child{transform-origin:bottom left}
+.addbtn{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}.addbtn:hover{transform:rotate(90deg) scale(1.06)}.addbtn:active{transform:scale(.9)}
+.sendb,.mic,.dtabs button,.chip,.card{transition:transform .15s}.sendb:active,.mic:active,.dtabs button:active,.chip:active,.card:active{transform:scale(.94)}
+.prog{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;margin:-2px 0 12px}
+.pnum{display:grid;justify-items:center;min-width:56px}
+.pnum b{font-size:28px;line-height:1;color:var(--green);font-variant-numeric:tabular-nums}
+.pnum small{font-size:11px;color:var(--dim);font-weight:600;white-space:nowrap}
+.pmid{flex:1;display:grid;gap:8px}
+.pmsg{font-size:14.5px;font-weight:550}
+.pbar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),light-dark(#3FAF6E,#9BE3B6),var(--green));background-size:200% 100%;transition:width .9s cubic-bezier(.2,.8,.2,1);animation:shine 2.4s linear infinite}
+.prog.win{background:linear-gradient(120deg,var(--gsoft),var(--card))}
+.prog.win .pnum b{animation:pop .6s .3s cubic-bezier(.3,1.6,.5,1) both}
+.starters{display:flex;gap:6px;flex-wrap:wrap}
+.starters .chip{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
 .pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--asoft);color:var(--amber);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);pointer-events:none;white-space:nowrap}
 body:has(.veil) .pvbar{display:none}
-.main{padding-top:calc(46px + env(safe-area-inset-top))!important}
-</style></head><body><div class="pvbar">Preview · copy of your tasks, changes aren't saved</div><div id="app"></div>
+.main{padding-top:calc(46px + env(safe-area-inset-top))!important}</style></head><body><div class="pvbar">Preview · copy of your tasks, changes aren't saved</div><div id="app"></div>
 <script>(function(){
 const DATA = {"tasks":[{"id":1,"title":"Brief trademark lawyer","about":"Protect the Majlis name before launch","project":"Majlis","status":"todo","due":"","owner":"","source":"","notes":"Find a UAE trademark lawyer and brief them on the Majlis name.\n16 Dec: name research found 16 GCC users of Majlis, 4 in meeting or team software.","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"},{"at":"2026-12-16T20:47:10.822Z","by":"Claude","text":"added to the details"}]},{"id":2,"title":"Review and finalize web app","about":"Majlis web app design","project":"Majlis","status":"check","due":"2026-12-16","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":3,"title":"Web app hand-off to Salem","about":"Give Salem the final web design to build","project":"Majlis","status":"todo","due":"","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":4,"title":"Build and launch web app","about":"The Majlis website, after the mobile app","project":"Majlis","status":"todo","due":"","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":5,"title":"Push login changes for Salem","about":"Flow app design and login","project":"Majlis","status":"doing","due":"2026-12-17","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":6,"title":"Set AI monthly budget ceiling","about":"Monthly AI cost for 40 people","project":"Majlis","status":"doing","due":"2026-12-17","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":7,"title":"Abey confirms direction","about":"Agree the Jan–Feb plan with Abey","project":"Majlis","status":"doing","due":"","owner":"Abey","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":8,"title":"Week-by-week timeline from Salem and Abey","about":"Technical plan for internal use by end of Feb","project":"Majlis","status":"doing","due":"","owner":"Salem","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":9,"title":"Salem turns off username login","about":"Flow login is email and password only","project":"Majlis","status":"doing","due":"","owner":"Salem","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":10,"title":"Go through mobile app and finalize architecture","about":"Next step after the 14 Dec meeting","project":"Majlis","status":"todo","due":"","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":11,"title":"Review master AI page","about":"Master Majlis AI page","project":"Majlis","status":"doing","due":"2026-12-16","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":12,"title":"Cancel Slack and monday.com","about":"From March, everyone uses Majlis","project":"Majlis","status":"todo","due":"","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":13,"title":"Salem sets up master repo and site lock","about":"Master plan gets its own repo and proposals","project":"Majlis","status":"doing","due":"","owner":"Salem","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":14,"title":"Review updated master plan","about":"Master Majlis AI page","project":"Majlis","status":"doing","due":"2026-12-16","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":15,"title":"MakeSMMeasy safety fixes","about":"Make makeSMMeasy safe to become the first extension","project":"Majlis","status":"todo","due":"","owner":"Developer","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":16,"title":"Salem uses makeSMMeasy in 8 Jan extension format","about":"First Majlis extension","project":"Majlis","status":"todo","due":"","owner":"Salem","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":17,"title":"Review master update (survey, open questions)","about":"Master plan update, 15 Dec","project":"Majlis","status":"doing","due":"2026-12-16","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":18,"title":"Four short interviews: Abey, Salem, Amin, Negar","about":"Learn how the team works today","project":"Majlis","status":"todo","due":"","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":19,"title":"Copy master to the Mac folder (Mac offline)","about":"Keep the Mac project folder complete","project":"Majlis","status":"todo","due":"","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":20,"title":"Review Sept CRM additions","about":"September CRM files: what's still useful","project":"Majlis","status":"doing","due":"2026-12-16","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":21,"title":"Does the brain reuse Perch code?","about":"September CRM files: what's still useful","project":"Majlis","status":"doing","due":"","owner":"Salem","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":22,"title":"One company or many (in P-002)","about":"One company or many","project":"Majlis","status":"todo","due":"","owner":"Salem","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]},{"id":23,"title":"Share updated master with Salem and Abey","about":"Master plan update, 15 Dec","project":"Majlis","status":"todo","due":"","owner":"","source":"","notes":"","created":"2026-12-16T20:47:10.822Z","updated":"2026-12-16T20:47:10.822Z","by":"Start","msgs":[],"waiting":false,"news":false,"history":[{"at":"2026-12-16T20:47:10.822Z","by":"Start","text":"Created"}]}],"projects":[{"name":"Majlis","roadmap":[{"name":"Design and prototypes","note":"Done","state":"done"},{"name":"Plan and architecture","note":"December","state":"now"},{"name":"Ready for internal use","note":"Jan to end Feb · mobile first, then web","state":"next"},{"name":"Everyone on Majlis","note":"March · Slack and monday.com off","state":"next"},{"name":"Measure and improve","note":"Mar to May","state":"next"},{"name":"Go to market","note":"From June","state":"next"}],"files":[{"title":"Majlis · Master plan","url":"https://claude.ai/artifact/7T4svFSogBfy923UHyavBW","note":"The one master file: vision, AI, cost, roadmap, proposals"},{"title":"Master plan (live site)","url":"https://majlis-ai-plan.vercel.app","note":"Salem's live copy for the team"},{"title":"Project status","url":"https://claude.ai/artifact/EqgbEer4dyac4b7mDw3MC4","note":"Status page in the Claude project"},{"title":"Web app prototype","url":"https://claude.ai/artifact/3RxVqHMo4H3F94kCegxkYD","note":"Board layout, first web design"},{"title":"Web app options A, B, C","url":"https://claude.ai/artifact/YJxbtSHnbr3kNxvBDUgSuE","note":"Board, Stream and Rooms side by side"},{"title":"Name check","url":"https://claude.ai/artifact/1pJptGzaCS3GjTPzcYxcxU","note":"Trademark research for Majlis"}]}]};
 const now = () => new Date().toISOString();
@@ -287,8 +325,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day })); } catch (e) {} };
-const S0 = 0;
-const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -364,10 +401,12 @@ function render() {
       ${nav("work", "My Work", "work", mine.length)}${nav("waiting", "Waiting on others", "waiting", theirs.length)}
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
-    <main class="main">${main}</main>
+    <main class="main${S.anim ? " enter" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
   </div>${S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : ""}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
+  S.anim = false; S.fresh = false;
+  const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
   const nt = $("#f-notes"); if (nt) nt.style.height = Math.max(nt.scrollHeight + 2, 96) + "px";
 }
 
@@ -405,8 +444,17 @@ const DAYTABS = [["today", "Today", ["late", "today"]], ["tomorrow", "Tomorrow",
 const inDay = (t, d) => { const x = DAYTABS.find(z => z[0] === d); return !x[2] || x[2].includes(bucket(t.due)); };
 function projFilter(list) {
   const names = [...new Set(list.map(t => t.project))].sort();
-  if (names.length < 2 && !S.pf) return "";
+  if (!names.length && !S.pf) return "";
   return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>`;
+}
+const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
+function progress() {
+  const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
+  const done = mine.filter(t => t.status === "done" && isToday(t.updated)).length;
+  const left = mine.filter(t => t.status !== "done" && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
+  const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
+  const msg = !total ? "Nothing due today. Pick something from Tomorrow and get ahead." : !left ? "All clear for today. Great work! 🎉" : !done ? `${left} to go today. Tick the first one off!` : `${done} done, ${left} to go. Keep it rolling!`;
+  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim ? 0 : pct}%"></i></div></div></div>`;
 }
 function workView(mine) {
   const pool = mine.filter(t => !S.pf || t.project === S.pf);
@@ -414,7 +462,8 @@ function workView(mine) {
   const rest = pool.filter(t => t.status !== "check");
   const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>`;
   const shown = rest.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + projFilter(mine) + tabs +
+  const fp = S.pf && S.projects.find(x => x.name === S.pf);
+  return head("My Work", "", "", true) + progress() + projFilter(mine) + (fp ? projectTalk(fp) : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
     (shown.length ? grouped(shown) : `<div class="empty">Nothing here. Tap + to add a task, or tell Claude after your next meeting.</div>`);
 }
@@ -442,9 +491,10 @@ function filesBlock(p, titled = true) {
 }
 function projectTalk(p) {
   const msgs = (p.msgs || []).slice(-6).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice" : ""} · ${ago(m.at)}</small></div>`).join("");
-  return `<section class="ptalk glass"><div class="rl">Update the whole project</div>
+  return `<section class="ptalk glass${S.pfresh ? " fresh" : ""}"><div class="rl">What's new in ${esc(p.name)}?</div>
     ${msgs ? `<div class="thread">${msgs}</div>` : `<p class="hint2">One message for many tasks, like “Finished the master review, Salem's timeline moved to Monday, add a call with Abey on Sunday”. Claude updates each task for you.</p>`}
     ${p.waiting ? `<div class="pending"><span></span>Sent. Claude updates the tasks within the hour and answers here.</div>` : ""}
+    <div class="starters">${["✅ Finished ", "📅 Moved ", "➕ New task: ", "⏳ Waiting on "].map(s => `<button type="button" class="chip" data-start="${s}">${s.trim()}</button>`).join("")}</div>
     <form class="composer inl" id="psay" data-project="${esc(p.name)}"><textarea id="pdraft" rows="1" placeholder="What happened in ${esc(p.name)}?">${esc(S.pdraft)}</textarea>
       <button type="button" class="mic ${S.rec && S.recFor === "pdraft" ? "rec" : ""}" data-act="pmic" aria-label="Voice">${ICON.mic}</button>
       <button class="sendb" aria-label="Send">${ICON.send}</button></form></section>`;
@@ -463,7 +513,7 @@ function projectView(name) {
 function addSheet() {
   const proj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (S.projects[0] || {}).name || "General";
   const dueDef = S.view === "work" ? ({ today: addDays(0), tomorrow: addDays(1), week: addDays(Math.min(2, weekEnd())), nextweek: addDays(weekEnd() + 1) }[S.day] || "") : "";
-  return `<div class="veil" data-act="close"><section class="panel small" role="dialog"><div class="ph"><span>New task</span><button class="x" data-act="x" aria-label="Close">×</button></div>
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>New task</span><button class="x" data-act="x" aria-label="Close">×</button></div>
     <form class="pb newf" id="add">
       <input class="ttl" id="newtask" placeholder="What needs doing?" autocomplete="off" enterkeyhint="done" autofocus>
       <div class="kv">
@@ -485,7 +535,7 @@ function panel(t) {
   if (!t) return "";
   const projects = S.projects.map(p => p.name);
   const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
-  return `<div class="veil" data-act="close"><section class="panel" role="dialog">
+  return `<div class="veil" data-act="close"><section class="panel${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog">
     <div class="ph"><button class="back" data-act="x" aria-label="Back">${ICON.back}</button><span>${esc(t.project)}${t.owner ? ` · ${esc(t.owner)}` : ""}</span><button class="x" data-act="x" aria-label="Close">×</button></div>
     <div class="pb">
       <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
@@ -510,10 +560,30 @@ function panel(t) {
   </section></div>`;
 }
 function menu() {
-  return `<div class="veil" data-act="close"><section class="panel small"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
     <p class="meta">In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p>
     <div class="in mono" id="curl">…</div>
     <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div></div></section></div>`;
+}
+
+// ---------- delight ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function celebrate(el) {
+  if (calm) return;
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const colors = ["#2FA864", "#74D29A", "#F2C06E", "#6FB3E8", "#E98C7A", "#B9A3F0"];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement("i"); s.className = "spark";
+    s.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % colors.length]};${i % 3 ? "" : "border-radius:2px;width:6px;height:9px;"}`;
+    document.body.append(s);
+    const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+    s.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d - 20}px)) rotate(${Math.random() * 360}deg) scale(.6)`, opacity: 0 }], { duration: 650 + Math.random() * 300, easing: "cubic-bezier(.2,.7,.3,1)" }).onfinish = () => s.remove();
+  }
+}
+function cheer() {
+  const n = S.tasks.filter(t => !t.owner && t.status === "done" && isToday(t.updated)).length + 1;
+  const lines = ["Nice one! ✓", "Done! ✓", "Boom, done ✓", "One less thing ✓", "Crushed it ✓"];
+  return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
 }
 
 // ---------- actions ----------
@@ -532,7 +602,7 @@ async function update(id, patch, msg) {
 }
 async function openTask(id) {
   const t = task(id); if (!t) return;
-  S.open = t.id; S.draft = ""; S.voice = false; render();
+  S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
   if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
 }
 function closeTask() { stopRec(); S.open = null; S.menu = false; S.adding = false; render(); }
@@ -551,13 +621,20 @@ function startRec(target = "draft") {
 function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf]");
+  const el = e.target.closest("[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-start]");
   if (!el) return;
-  if (el.dataset.tick) { e.stopPropagation(); const t = task(el.dataset.tick); return update(t.id, { status: t.status === "done" ? "todo" : "done" }, t.status === "done" ? "Back to To do" : "Done"); }
-  if (el.dataset.day) { S.day = el.dataset.day; remember(); return render(); }
-  if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; return render(); }
+  if (el.dataset.start) { const b = $("#pdraft"); b.value = (b.value ? b.value.trimEnd() + "\n" : "") + el.dataset.start; S.pdraft = b.value; b.focus(); return; }
+  if (el.dataset.tick) {
+    e.stopPropagation(); const t = task(el.dataset.tick);
+    if (t.status === "done") return update(t.id, { status: "todo" }, "Back to To do");
+    const rowEl = el.closest(".task"); if (rowEl) rowEl.classList.add("completing");
+    celebrate(el); if (navigator.vibrate) navigator.vibrate(18);
+    return setTimeout(() => update(t.id, { status: "done" }, cheer()), 520);
+  }
+  if (el.dataset.day) { S.day = el.dataset.day; remember(); S.anim = true; return render(); }
+  if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = true; return render(); }
   if (el.dataset.view) {
-    S.view = el.dataset.view; remember(); S.showDone = false; window.scrollTo(0, 0); render();
+    S.view = el.dataset.view; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;
@@ -570,8 +647,8 @@ document.addEventListener("click", async e => {
   if (a === "mic") S.rec ? stopRec() : startRec("draft");
   if (a === "pmic") S.rec ? stopRec() : startRec("pdraft");
   if (a === "hist") { S.showHist = !S.showHist; render(); }
-  if (a === "add") { S.adding = true; render(); setTimeout(() => { const i = $("#newtask"); if (i) i.focus(); }, 30); }
-  if (a === "menu") { S.menu = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
+  if (a === "add") { S.adding = true; S.fresh = true; render(); setTimeout(() => { const i = $("#newtask"); if (i) i.focus(); }, 30); }
+  if (a === "menu") { S.menu = true; S.fresh = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
 });
@@ -602,13 +679,13 @@ document.addEventListener("submit", async e => {
     const text = $("#pdraft").value.trim(); if (!text) return;
     const voice = S.voice; S.pdraft = ""; S.voice = false; $("#pdraft").value = ""; $("#pdraft").blur();
     const pr = await api(`projects/${encodeURIComponent(f.dataset.project)}/msg`, "POST", { text, voice });
-    S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); render(); toast("Sent to Claude");
+    S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); S.pfresh = true; render(); S.pfresh = false; toast("Sent to Claude");
   }
   if (f.id === "say") {
     stopRec();
     const text = $("#draft").value.trim(); if (!text) return;
     const voice = S.voice; S.draft = ""; S.voice = false; $("#draft").value = ""; $("#draft").blur();
-    merge(await api(`tasks/${S.open}/msg`, "POST", { text, voice })); render();
+    merge(await api(`tasks/${S.open}/msg`, "POST", { text, voice })); S.fresh = "msg"; render();
   }
 });
 

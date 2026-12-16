@@ -243,3 +243,42 @@ html{background:var(--bg)}
   .main{padding-bottom:80px}
 }
 .brand i{background-color:light-dark(#0F3530,#1F6B40)!important}
+
+/* ---------- delight ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes slidein{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sheet{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes bubble{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes shine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.main.enter .vh,.main.enter .prog,.main.enter .chips,.main.enter .dtabs,.main.enter .road,.main.enter .ptalk,.main.enter .sec,.main.enter .task,.main.enter .card,.main.enter .file,.main.enter .empty{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.main.enter .prog{animation-delay:.04s}.main.enter .chips{animation-delay:.07s}.main.enter .dtabs,.main.enter .road{animation-delay:.09s}.main.enter .ptalk{animation-delay:.12s}
+.main.enter .task:nth-child(1){animation-delay:.14s}.main.enter .task:nth-child(2){animation-delay:.18s}.main.enter .task:nth-child(3){animation-delay:.22s}.main.enter .task:nth-child(4){animation-delay:.26s}.main.enter .task:nth-child(5){animation-delay:.3s}.main.enter .task:nth-child(n+6){animation-delay:.34s}
+.main.enter .sec{animation-delay:.12s}
+.ring{transition:transform .15s,background .25s,border-color .25s}
+.ring:hover{transform:scale(1.08);border-color:var(--green)}
+.ring:active{transform:scale(.9)}
+.task.completing .ring{background:var(--green);border-color:var(--green);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.task.completing .ring::after{content:"";width:10px;height:5px;border:2.5px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.task.completing .t{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--green);transition:color .3s}
+.task.completing{transition:opacity .35s .2s,transform .35s .2s;opacity:.35;transform:translateX(8px)}
+.spark{position:fixed;z-index:50;width:7px;height:7px;border-radius:50%;pointer-events:none}
+.panel.opening:not(.small){animation:slidein .32s cubic-bezier(.2,.8,.2,1)}
+.panel.small.opening{animation:sheet .32s cubic-bezier(.2,.8,.2,1)}
+.fresh .msg:last-child{animation:bubble .3s cubic-bezier(.3,1.4,.5,1) both;transform-origin:bottom right}
+.fresh .msg.ai:last-child{transform-origin:bottom left}
+.addbtn{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}.addbtn:hover{transform:rotate(90deg) scale(1.06)}.addbtn:active{transform:scale(.9)}
+.sendb,.mic,.dtabs button,.chip,.card{transition:transform .15s}.sendb:active,.mic:active,.dtabs button:active,.chip:active,.card:active{transform:scale(.94)}
+.prog{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;margin:-2px 0 12px}
+.pnum{display:grid;justify-items:center;min-width:56px}
+.pnum b{font-size:28px;line-height:1;color:var(--green);font-variant-numeric:tabular-nums}
+.pnum small{font-size:11px;color:var(--dim);font-weight:600;white-space:nowrap}
+.pmid{flex:1;display:grid;gap:8px}
+.pmsg{font-size:14.5px;font-weight:550}
+.pbar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),light-dark(#3FAF6E,#9BE3B6),var(--green));background-size:200% 100%;transition:width .9s cubic-bezier(.2,.8,.2,1);animation:shine 2.4s linear infinite}
+.prog.win{background:linear-gradient(120deg,var(--gsoft),var(--card))}
+.prog.win .pnum b{animation:pop .6s .3s cubic-bezier(.3,1.6,.5,1) both}
+.starters{display:flex;gap:6px;flex-wrap:wrap}
+.starters .chip{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

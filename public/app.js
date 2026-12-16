@@ -4,7 +4,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day })); } catch (e) {} };
-const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -80,10 +80,12 @@ function render() {
       ${nav("work", "My Work", "work", mine.length)}${nav("waiting", "Waiting on others", "waiting", theirs.length)}
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
-    <main class="main">${main}</main>
+    <main class="main${S.anim ? " enter" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
   </div>${S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : ""}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
+  S.anim = false; S.fresh = false;
+  const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
   const nt = $("#f-notes"); if (nt) nt.style.height = Math.max(nt.scrollHeight + 2, 96) + "px";
 }
 
@@ -121,8 +123,17 @@ const DAYTABS = [["today", "Today", ["late", "today"]], ["tomorrow", "Tomorrow",
 const inDay = (t, d) => { const x = DAYTABS.find(z => z[0] === d); return !x[2] || x[2].includes(bucket(t.due)); };
 function projFilter(list) {
   const names = [...new Set(list.map(t => t.project))].sort();
-  if (names.length < 2 && !S.pf) return "";
+  if (!names.length && !S.pf) return "";
   return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>`;
+}
+const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
+function progress() {
+  const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
+  const done = mine.filter(t => t.status === "done" && isToday(t.updated)).length;
+  const left = mine.filter(t => t.status !== "done" && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
+  const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
+  const msg = !total ? "Nothing due today. Pick something from Tomorrow and get ahead." : !left ? "All clear for today. Great work! 🎉" : !done ? `${left} to go today. Tick the first one off!` : `${done} done, ${left} to go. Keep it rolling!`;
+  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim ? 0 : pct}%"></i></div></div></div>`;
 }
 function workView(mine) {
   const pool = mine.filter(t => !S.pf || t.project === S.pf);
@@ -130,7 +141,8 @@ function workView(mine) {
   const rest = pool.filter(t => t.status !== "check");
   const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>`;
   const shown = rest.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + projFilter(mine) + tabs +
+  const fp = S.pf && S.projects.find(x => x.name === S.pf);
+  return head("My Work", "", "", true) + progress() + projFilter(mine) + (fp ? projectTalk(fp) : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
     (shown.length ? grouped(shown) : `<div class="empty">Nothing here. Tap + to add a task, or tell Claude after your next meeting.</div>`);
 }
@@ -158,9 +170,10 @@ function filesBlock(p, titled = true) {
 }
 function projectTalk(p) {
   const msgs = (p.msgs || []).slice(-6).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice" : ""} · ${ago(m.at)}</small></div>`).join("");
-  return `<section class="ptalk glass"><div class="rl">Update the whole project</div>
+  return `<section class="ptalk glass${S.pfresh ? " fresh" : ""}"><div class="rl">What's new in ${esc(p.name)}?</div>
     ${msgs ? `<div class="thread">${msgs}</div>` : `<p class="hint2">One message for many tasks, like “Finished the master review, Salem's timeline moved to Monday, add a call with Abey on Sunday”. Claude updates each task for you.</p>`}
     ${p.waiting ? `<div class="pending"><span></span>Sent. Claude updates the tasks within the hour and answers here.</div>` : ""}
+    <div class="starters">${["✅ Finished ", "📅 Moved ", "➕ New task: ", "⏳ Waiting on "].map(s => `<button type="button" class="chip" data-start="${s}">${s.trim()}</button>`).join("")}</div>
     <form class="composer inl" id="psay" data-project="${esc(p.name)}"><textarea id="pdraft" rows="1" placeholder="What happened in ${esc(p.name)}?">${esc(S.pdraft)}</textarea>
       <button type="button" class="mic ${S.rec && S.recFor === "pdraft" ? "rec" : ""}" data-act="pmic" aria-label="Voice">${ICON.mic}</button>
       <button class="sendb" aria-label="Send">${ICON.send}</button></form></section>`;
@@ -179,7 +192,7 @@ function projectView(name) {
 function addSheet() {
   const proj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (S.projects[0] || {}).name || "General";
   const dueDef = S.view === "work" ? ({ today: addDays(0), tomorrow: addDays(1), week: addDays(Math.min(2, weekEnd())), nextweek: addDays(weekEnd() + 1) }[S.day] || "") : "";
-  return `<div class="veil" data-act="close"><section class="panel small" role="dialog"><div class="ph"><span>New task</span><button class="x" data-act="x" aria-label="Close">×</button></div>
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>New task</span><button class="x" data-act="x" aria-label="Close">×</button></div>
     <form class="pb newf" id="add">
       <input class="ttl" id="newtask" placeholder="What needs doing?" autocomplete="off" enterkeyhint="done" autofocus>
       <div class="kv">
@@ -201,7 +214,7 @@ function panel(t) {
   if (!t) return "";
   const projects = S.projects.map(p => p.name);
   const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
-  return `<div class="veil" data-act="close"><section class="panel" role="dialog">
+  return `<div class="veil" data-act="close"><section class="panel${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog">
     <div class="ph"><button class="back" data-act="x" aria-label="Back">${ICON.back}</button><span>${esc(t.project)}${t.owner ? ` · ${esc(t.owner)}` : ""}</span><button class="x" data-act="x" aria-label="Close">×</button></div>
     <div class="pb">
       <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
@@ -226,10 +239,30 @@ function panel(t) {
   </section></div>`;
 }
 function menu() {
-  return `<div class="veil" data-act="close"><section class="panel small"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
     <p class="meta">In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p>
     <div class="in mono" id="curl">…</div>
     <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div></div></section></div>`;
+}
+
+// ---------- delight ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function celebrate(el) {
+  if (calm) return;
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const colors = ["#2FA864", "#74D29A", "#F2C06E", "#6FB3E8", "#E98C7A", "#B9A3F0"];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement("i"); s.className = "spark";
+    s.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % colors.length]};${i % 3 ? "" : "border-radius:2px;width:6px;height:9px;"}`;
+    document.body.append(s);
+    const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+    s.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d - 20}px)) rotate(${Math.random() * 360}deg) scale(.6)`, opacity: 0 }], { duration: 650 + Math.random() * 300, easing: "cubic-bezier(.2,.7,.3,1)" }).onfinish = () => s.remove();
+  }
+}
+function cheer() {
+  const n = S.tasks.filter(t => !t.owner && t.status === "done" && isToday(t.updated)).length + 1;
+  const lines = ["Nice one! ✓", "Done! ✓", "Boom, done ✓", "One less thing ✓", "Crushed it ✓"];
+  return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
 }
 
 // ---------- actions ----------
@@ -248,7 +281,7 @@ async function update(id, patch, msg) {
 }
 async function openTask(id) {
   const t = task(id); if (!t) return;
-  S.open = t.id; S.draft = ""; S.voice = false; render();
+  S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
   if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
 }
 function closeTask() { stopRec(); S.open = null; S.menu = false; S.adding = false; render(); }
@@ -267,13 +300,20 @@ function startRec(target = "draft") {
 function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
-  const el = e.target.closest("[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf]");
+  const el = e.target.closest("[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-start]");
   if (!el) return;
-  if (el.dataset.tick) { e.stopPropagation(); const t = task(el.dataset.tick); return update(t.id, { status: t.status === "done" ? "todo" : "done" }, t.status === "done" ? "Back to To do" : "Done"); }
-  if (el.dataset.day) { S.day = el.dataset.day; remember(); return render(); }
-  if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; return render(); }
+  if (el.dataset.start) { const b = $("#pdraft"); b.value = (b.value ? b.value.trimEnd() + "\n" : "") + el.dataset.start; S.pdraft = b.value; b.focus(); return; }
+  if (el.dataset.tick) {
+    e.stopPropagation(); const t = task(el.dataset.tick);
+    if (t.status === "done") return update(t.id, { status: "todo" }, "Back to To do");
+    const rowEl = el.closest(".task"); if (rowEl) rowEl.classList.add("completing");
+    celebrate(el); if (navigator.vibrate) navigator.vibrate(18);
+    return setTimeout(() => update(t.id, { status: "done" }, cheer()), 520);
+  }
+  if (el.dataset.day) { S.day = el.dataset.day; remember(); S.anim = true; return render(); }
+  if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = true; return render(); }
   if (el.dataset.view) {
-    S.view = el.dataset.view; remember(); S.showDone = false; window.scrollTo(0, 0); render();
+    S.view = el.dataset.view; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;
@@ -286,8 +326,8 @@ document.addEventListener("click", async e => {
   if (a === "mic") S.rec ? stopRec() : startRec("draft");
   if (a === "pmic") S.rec ? stopRec() : startRec("pdraft");
   if (a === "hist") { S.showHist = !S.showHist; render(); }
-  if (a === "add") { S.adding = true; render(); setTimeout(() => { const i = $("#newtask"); if (i) i.focus(); }, 30); }
-  if (a === "menu") { S.menu = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
+  if (a === "add") { S.adding = true; S.fresh = true; render(); setTimeout(() => { const i = $("#newtask"); if (i) i.focus(); }, 30); }
+  if (a === "menu") { S.menu = true; S.fresh = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
 });
@@ -318,13 +358,13 @@ document.addEventListener("submit", async e => {
     const text = $("#pdraft").value.trim(); if (!text) return;
     const voice = S.voice; S.pdraft = ""; S.voice = false; $("#pdraft").value = ""; $("#pdraft").blur();
     const pr = await api(`projects/${encodeURIComponent(f.dataset.project)}/msg`, "POST", { text, voice });
-    S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); render(); toast("Sent to Claude");
+    S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); S.pfresh = true; render(); S.pfresh = false; toast("Sent to Claude");
   }
   if (f.id === "say") {
     stopRec();
     const text = $("#draft").value.trim(); if (!text) return;
     const voice = S.voice; S.draft = ""; S.voice = false; $("#draft").value = ""; $("#draft").blur();
-    merge(await api(`tasks/${S.open}/msg`, "POST", { text, voice })); render();
+    merge(await api(`tasks/${S.open}/msg`, "POST", { text, voice })); S.fresh = "msg"; render();
   }
 });
 
