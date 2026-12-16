@@ -328,3 +328,10 @@ html{background:var(--bg)}
 .task.swiping[data-sw=tmr]::before{content:"Tomorrow →";background:var(--bsoft);color:var(--blue);justify-content:flex-end;transform:translateX(calc(-1 * var(--sx)))}
 .task.swiping.armed[data-sw=done]::before{background:var(--green);color:#fff}
 .task.swiping.armed[data-sw=tmr]::before{background:var(--blue);color:#fff}
+
+.promptbox{display:flex;gap:8px;align-items:flex-end;background:var(--chip);border-radius:18px;padding:10px 10px 10px 14px;border:1px solid transparent}
+.promptbox:focus-within{border-color:var(--green)}
+.promptbox textarea{flex:1;border:0;background:none;outline:none;resize:none;font-size:16px;line-height:1.45;min-height:72px}
+.addok{margin:0;font-weight:650;color:var(--green)}
+.meta2{font-size:13px;color:var(--dim);margin-top:2px}
+.newf .list .task{cursor:pointer}

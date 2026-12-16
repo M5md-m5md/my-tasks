@@ -247,19 +247,69 @@ function projectView(name) {
     filesBlock(p);
 }
 function addSheet() {
-  const proj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (S.projects[0] || {}).name || "General";
-  const dueDef = S.view === "work" ? ({ today: addDays(0), tomorrow: addDays(1), week: addDays(Math.min(2, weekEnd())), nextweek: addDays(weekEnd() + 1) }[S.day] || "") : "";
-  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>New task</span><button class="x" data-act="x" aria-label="Close">×</button></div>
-    <form class="pb newf" id="add">
-      <input class="ttl" id="newtask" placeholder="What needs doing?" autocomplete="off" enterkeyhint="done" autofocus>
-      <div class="kv">
-        <label>Project<input id="newproj" value="${esc(proj)}" list="pl2"></label>
-        <label>Due<input id="newdue" type="date" value="${dueDef}"></label>
-        <label>Who<input id="newwho" value="${S.view === "waiting" ? "" : ""}" placeholder="You"></label>
-      </div>
-      <datalist id="pl2">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
-      <button class="btn">Add task</button>
+  const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? "Added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
+  if (S.added) {
+    const list = S.added.map(task).filter(Boolean);
+    return head + `<div class="pb newf"><p class="addok">✓ Added ${list.length} task${list.length > 1 ? "s" : ""}. Tap one to change it.</p>
+      <div class="list">${list.map(t => `<div class="task" data-open="${t.id}"><span class="ring"></span><div class="body"><div class="t"><span class="tt">${esc(t.title)}</span></div>
+        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", t.owner ? "Waiting on " + t.owner : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>
+      <div class="row2"><button class="link" data-act="undoadd">Undo</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
+  }
+  return head + `<form class="pb newf" id="add">
+      <div class="promptbox"><textarea id="nt" rows="3" placeholder="Type or say what needs doing…" enterkeyhint="send">${esc(S.nt || "")}</textarea>
+      <button type="button" class="mic ${S.rec && S.recFor === "nt" ? "rec" : ""}" data-act="ntmic" aria-label="Speak">${ICON.mic}</button></div>
+      <p class="hint2">e.g. “Call Salem about the timeline tomorrow, and Abey owes the direction by Sunday.” Each line or sentence becomes a task. Dates, people and the project are picked up for you.</p>
+      <button class="btn">Add tasks</button>
     </form></section></div>`;
+}
+
+// ---------- turn a prompt into tasks ----------
+const WD = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function nextWd(i, skip) { const d = new Date(); let n = (i - d.getDay() + 7) % 7; if (skip) n += 7; return addDays(n); }
+function pickDate(s) {
+  const rx = [
+    [/\b(today|tonight|this evening|this afternoon|asap)\b/i, () => addDays(0)],
+    [/\b(tomorrow|tmrw|tmr)\b/i, () => addDays(1)],
+    [/\b(day after tomorrow)\b/i, () => addDays(2)],
+    [/\bin (\d{1,2}) days?\b/i, m => addDays(+m[1])],
+    [/\bnext week\b/i, () => nextWd(1) === addDays(0) ? addDays(7) : nextWd(1)],
+    [/\b(this week|end of (the )?week|eow)\b/i, () => addDays(weekEnd())],
+    [/\bnext (sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/i, m => nextWd(WD.findIndex(w => w.startsWith(m[1].toLowerCase())), true)],
+    [/\b(?:on |by |this |before )?(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\b/i, m => nextWd(WD.findIndex(w => w.startsWith(m[1].toLowerCase())))],
+    [/\b(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i, m => md(+m[1], MON.indexOf(m[2].toLowerCase()))],
+    [/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)?\b/i, m => md(+m[2], MON.indexOf(m[1].toLowerCase()))],
+    [/\b(\d{1,2})\/(\d{1,2})\b/, m => md(+m[1], +m[2] - 1)],
+  ];
+  for (const [r, f] of rx) { const m = s.match(r); if (m) { const v = f(m); if (v) return { due: v, rest: s.replace(m[0], " ").replace(/\b(by|on|before|due|for)\s*$/i, "") }; } }
+  return { due: "", rest: s };
+}
+function md(day, mon) {
+  if (!(day >= 1 && day <= 31 && mon >= 0 && mon <= 11)) return "";
+  const d = new Date(); let y = d.getFullYear();
+  if (new Date(y, mon, day) < new Date(d.getFullYear(), d.getMonth(), d.getDate())) y++;
+  return iso(new Date(y, mon, day));
+}
+function parsePrompt(text) {
+  const known = [...new Set(S.tasks.map(t => t.owner).filter(Boolean))];
+  const projects = S.projects.map(p => p.name);
+  const defProj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (projects[0] || "General");
+  const notName = new Set([...WD, ...MON, "i", "we", "me", "my", "the", "also", "then", "please", "call", "send", "email", "review", "check", "finish", "book", "ask"]);
+  const parts = text.split(/\n+|;|\.\s+|,\s*(?:and\s+)?(?:also\s+)?(?=[A-Z])|\s+and also\s+|\s+and then\s+|,?\s+and\s+(?=[A-Z][a-z]+\s+(?:owes|will|to|needs|should|has|must|is)\b)/).map(s => s.trim()).filter(s => s.replace(/[^a-z]/gi, "").length > 2);
+  return parts.map(part => {
+    let s = part, project = defProj, owner = "";
+    const tag = s.match(/#([\w-]+)/); if (tag) { project = projects.find(p => p.toLowerCase().replace(/\s+/g, "-") === tag[1].toLowerCase()) || tag[1].replace(/-/g, " "); s = s.replace(tag[0], " "); }
+    else { const hit = projects.find(p => new RegExp(`\\b(for|in|on)?\\s*${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(s)); if (hit) project = hit; }
+    const d = pickDate(s); s = d.rest;
+    let m;
+    if ((m = s.match(/^\s*(?:ask|remind|tell|get)\s+([A-Z][a-z]+)\s+to\s+(.*)$/i)) && !notName.has(m[1].toLowerCase())) { owner = m[1]; s = m[2]; }
+    else if ((m = s.match(/^\s*(?:waiting (?:on|for))\s+([A-Z][a-z]+)\s*(?:to|for)?\s*(.*)$/i))) { owner = m[1]; s = m[2] ? `${m[2]} from ${m[1]}` : s; }
+    else if ((m = s.match(/^\s*([A-Z][a-z]+)\s+(owes(?: me)?|will|needs to|should|has to|must|is going to|to)\s+(.*)$/)) && !notName.has(m[1].toLowerCase())) { owner = m[1]; s = m[2].startsWith("owes") ? `${m[3]} from ${m[1]}` : m[3]; }
+    if (owner) { const k = known.find(n => n.toLowerCase() === owner.toLowerCase()); if (k) owner = k; }
+    s = s.replace(/\s{2,}/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "").replace(/^(i need to|i have to|need to|i must|remember to|todo:?|to)\s+/i, "");
+    if (!s) s = part;
+    return { title: s.charAt(0).toUpperCase() + s.slice(1), project, due: d.due, owner, source: "From your prompt: " + text.slice(0, 400) };
+  });
 }
 
 function hist(t) {
@@ -395,7 +445,7 @@ async function openTask(id) {
   S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
   if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
 }
-function closeTask() { stopRec(); S.open = null; S.menu = false; S.adding = false; render(); }
+function closeTask() { stopRec(); S.open = null; S.menu = false; S.adding = false; S.added = null; render(); }
 
 function startRec(target = "draft") {
   S.recFor = target;
@@ -444,6 +494,8 @@ document.addEventListener("click", async e => {
   if (a === "done") { S.showDone = !S.showDone; render(); }
   if (a === "mic") S.rec ? stopRec() : startRec("draft");
   if (a === "pmic") S.rec ? stopRec() : startRec("pdraft");
+  if (a === "ntmic") S.rec ? stopRec() : startRec("nt");
+  if (a === "undoadd") { const ids = S.added || []; S.added = null; S.adding = false; S.tasks = S.tasks.filter(t => !ids.includes(t.id)); render(); for (const id of ids) api("tasks/" + id, "PATCH", { archived: true }).catch(() => {}); toast(`Removed ${ids.length} task${ids.length > 1 ? "s" : ""}`); }
   if (a === "star") {
     const t = task(S.open);
     if (!t.star && S.tasks.filter(x => x.star && x.status !== "done" && x.id !== t.id).length >= 3) { toast("Top 3 is full. Unstar one first."); return; }
@@ -452,16 +504,17 @@ document.addEventListener("click", async e => {
   }
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
-  if (a === "add") { S.adding = true; S.fresh = true; render(); setTimeout(() => { const i = $("#newtask"); if (i) i.focus(); }, 30); }
+  if (a === "add") { S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
   if (a === "menu") { S.menu = true; S.fresh = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
 });
 document.addEventListener("change", e => { const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }); });
-document.addEventListener("input", e => { if (e.target.id === "f-notes") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 2 + "px"; } if (e.target.id === "draft" || e.target.id === "pdraft") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
+document.addEventListener("input", e => { if (e.target.id === "f-notes") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 2 + "px"; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
+  if (e.key === "Enter" && !e.shiftKey && e.target.id === "nt") { e.preventDefault(); $("#add").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "pdraft") { e.preventDefault(); $("#psay").requestSubmit(); }
   if (e.key === "Enter" && e.target.dataset && e.target.dataset.f && e.target.tagName !== "TEXTAREA") e.target.blur();
 });
@@ -474,10 +527,13 @@ document.addEventListener("submit", async e => {
     S.authed = true; load();
   }
   if (f.id === "add") {
-    const v = $("#newtask").value.trim(); if (!v) return $("#newtask").focus();
-    const fields = { title: v, project: $("#newproj").value.trim() || "General", due: $("#newdue").value || "", owner: $("#newwho").value.trim() };
-    S.adding = false; render();
-    try { merge(await api("tasks", "POST", fields)); render(); toast("Added to " + fields.project); } catch (err) {}
+    stopRec();
+    const v = $("#nt").value.trim(); if (!v) return $("#nt").focus();
+    const items = parsePrompt(v); if (!items.length) return toast("I couldn't find a task in that. Try a short sentence.");
+    const btn = f.querySelector(".btn"); btn.disabled = true; btn.textContent = "Adding…";
+    const ids = [];
+    try { for (const it of items) { const t = await api("tasks", "POST", it); merge(t); ids.push(t.id); } } catch (err) {}
+    S.nt = ""; S.added = ids; S.fresh = "msg"; ding(); render();
   }
   if (f.id === "psay") {
     stopRec();
