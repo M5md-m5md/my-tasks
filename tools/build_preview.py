@@ -10,7 +10,7 @@ extra = """.pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:5
 body:has(.veil) .pvbar{display:none}
 .main{padding-top:calc(46px + env(safe-area-inset-top))!important}"""
 html = f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="en" data-theme="d"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Tasks · preview</title>
 <meta name="claude:search" content="Preview of the next My Tasks design: a frosted-glass task board in light and dark mode, with task details and history, one update box per project, daily progress and small celebrations when tasks are done. Uses a copy of the tasks, so nothing changes on the live board.">
 <style>{css}

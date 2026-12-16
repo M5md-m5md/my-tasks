@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<html lang="en" data-theme="d"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>My Tasks · preview</title>
 <meta name="claude:search" content="Preview of the next My Tasks design: a frosted-glass task board in light and dark mode, with task details and history, one update box per project, daily progress and small celebrations when tasks are done. Uses a copy of the tasks, so nothing changes on the live board.">
 <style>:root{color-scheme:light dark;
@@ -345,6 +345,68 @@ html{background:var(--bg)}
 .dsrc{font-size:13.5px;color:var(--dim);font-style:italic}
 .dfoot{font-size:12px;color:var(--dim)}
 
+/* option-only pieces (hidden in the current design) */
+.wbars,.askbar{display:none}
+
+/* ================= D · Slate look (his pick, 16 Dec) ================= */
+/* shared: floating tab bar, week bars */
+[data-theme] .tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:26px;border:1px solid var(--gline);padding:6px;box-shadow:0 10px 30px rgb(0 0 0/.18)}
+[data-theme] .main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+[data-theme=a] .wbars,[data-theme=b] .wbars,[data-theme=b2] .wbars{display:flex;gap:6px;align-items:flex-end;height:78px;flex:none}
+.wb{display:grid;justify-items:center;gap:4px}
+.wtrack{position:relative;width:16px;height:58px;border-radius:8px;background:var(--chip);display:flex;align-items:flex-end;overflow:visible}
+.wtrack i{display:block;width:100%;min-height:0;border-radius:8px;background:repeating-linear-gradient(135deg,var(--green) 0 3px,color-mix(in srgb,var(--green) 55%,transparent) 3px 6px)}
+.wtrack em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink)}
+.wb small{font-size:10.5px;font-weight:650;color:var(--dim)}
+.wb.on .wtrack i{background:var(--green)}
+.wb.on small{color:var(--ink)}
+.askbar{width:100%;align-items:center;gap:10px;text-align:start}
+.askbar span{flex:1;color:var(--dim)}
+.askbar i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-style:normal}
+
+/* ---------- D · Slate (People/Devices screen) ---------- */
+html[data-theme=d]{
+--bg:light-dark(#C9CDD1,#1D2023);--card:light-dark(rgba(236,238,240,.8),rgba(46,50,54,.8));--solid:light-dark(#E9EBED,#272A2E);--line:light-dark(rgba(20,25,30,.08),rgba(255,255,255,.08));
+--ink:light-dark(#1B1E21,#EEF0F2);--dim:light-dark(#646B72,#A2A8AE);--teal:light-dark(#1B1E21,#F2D04B);--on:light-dark(#FFFFFF,#1B1E21);
+--green:light-dark(#2B2F33,#F2D04B);--gsoft:light-dark(rgba(242,208,75,.4),rgba(242,208,75,.16));--chip:light-dark(rgba(20,25,30,.07),rgba(255,255,255,.08));--gline:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.08))}
+html[data-theme=d] body{background:linear-gradient(180deg,light-dark(#D3D7DA,#23272A),light-dark(#B9BEC3,#17191B));background-attachment:fixed}
+[data-theme=d] .vh h2{font-size:40px;font-weight:300;letter-spacing:-.035em;color:var(--ink)}
+[data-theme=d] .wbars{display:flex;gap:5px;align-items:flex-end;height:78px;flex:none}
+[data-theme=d] .prog{background:var(--card);border:1px solid var(--gline);border-radius:30px;padding:18px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"num bars" "mid mid";gap:12px 18px;align-items:end}
+[data-theme=d] .pnum{grid-area:num;justify-items:start}[data-theme=d] .pnum b{font-size:52px;font-weight:300;color:var(--ink)}
+[data-theme=d] .wbars{grid-area:bars;justify-self:end}[data-theme=d] .pmid{grid-area:mid}
+[data-theme=d] .wtrack{width:20px;border-radius:6px}
+[data-theme=d] .wtrack i{border-radius:6px;background:repeating-linear-gradient(135deg,light-dark(#2B2F33,#cfd3d6) 0 2px,transparent 2px 5px)}
+[data-theme=d] .wb.on .wtrack i{background:#F2D04B}
+[data-theme=d] .pbar{height:30px;border-radius:15px;background:repeating-linear-gradient(135deg,var(--chip) 0 2px,transparent 2px 6px);border:1px solid var(--line)}
+[data-theme=d] .pbar i{background:linear-gradient(90deg,#1B1E21 0 55%,#F2D04B 55%);animation:none;border-radius:15px}
+[data-theme=d] .brief{background:var(--card);border-radius:24px;padding:14px 16px;border:1px solid var(--gline)}
+[data-theme=d] .bav{background:#F2D04B;color:#1B1E21;box-shadow:none}
+[data-theme=d] .list{--card:#2A2D31;--ink:#F0F1F2;--dim:#A3A8AD;--line:rgba(255,255,255,.07);--chip:rgba(255,255,255,.1);--teal:#F2D04B;--on:#1B1E21;--green:#F2D04B;background:#2A2D31;color:var(--ink);border:0;border-radius:28px;padding:6px 4px}
+[data-theme=d] .list .ring.done::after{border-color:#1B1E21}
+[data-theme=d] .sec{text-transform:none;letter-spacing:-.01em;font-size:16px;font-weight:500;color:var(--ink)}
+[data-theme=d] .dtabs button,[data-theme=d] .chip{border-radius:999px;border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.2));background:transparent}
+[data-theme=d] .dtabs button.on,[data-theme=d] .chip.on{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);border-color:transparent}
+[data-theme=d] .addbtn{background:#1B1E21;color:#fff;box-shadow:none}
+[data-theme=d] .card,[data-theme=d] .road,[data-theme=d] .wins,[data-theme=d] .ptalk,[data-theme=d] .dfold{border-radius:28px}
+[data-theme=d] .wins{background:linear-gradient(135deg,rgba(242,208,75,.35),var(--card) 70%)}
+[data-theme=d] .tabs{background:light-dark(rgba(27,30,33,.92),rgba(27,30,33,.92))}[data-theme=d] .tabs .nv{color:#9aa0a6}[data-theme=d] .tabs .nv.on{color:#F2D04B}
+
+
+/* ================= centered pop-ups (phone + desktop) ================= */
+@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.veil,.veil:has(.panel.small){pointer-events:auto;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:light-dark(rgba(25,30,35,.28),rgba(0,0,0,.5));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.panel,.panel.small{width:min(640px,100%);height:auto;max-height:100%;margin:0;align-self:center;border-radius:26px;border:1px solid var(--gline);box-shadow:0 30px 80px light-dark(rgba(20,25,30,.25),rgba(0,0,0,.55));overflow:hidden;background:light-dark(rgba(240,242,244,.96),rgba(36,39,43,.96));padding-bottom:0}
+.panel.small{width:min(520px,100%)}
+.panel .pb{flex:1 1 auto;min-height:0}
+.panel .ph,.panel.small .ph{padding:12px 12px 10px 18px}
+.panel .ph span{text-align:start}
+.panel .ph .back{display:none}
+.panel .ph .x{visibility:visible;display:grid;place-items:center;background:var(--chip)}
+.panel .composer{padding-bottom:12px}
+.panel.opening,.panel.small.opening,.panel.opening:not(.small){animation:popin .26s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:900px){.panel:not(.small){height:min(780px,100%)}}
+
 .pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--asoft);color:var(--amber);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);pointer-events:none;white-space:nowrap}
 body:has(.veil) .pvbar{display:none}
 .main{padding-top:calc(46px + env(safe-area-inset-top))!important}</style></head><body><div class="pvbar">Preview · copy of your tasks, changes aren't saved</div><div id="app"></div>
@@ -544,6 +606,13 @@ function wins() {
   return `<section class="wins glass"><div class="wt">🏆 This week's wins</div><div class="wn"><b>${done.length}</b> tasks done${projs.length ? ` across ${projs.map(esc).join(", ")}` : ""}${streak() > 1 ? ` · 🔥 ${streak()}-day streak` : ""}</div>
     <ul>${done.slice(0, 5).map(t => `<li>✓ ${esc(t.title)}</li>`).join("")}</ul>${done.length > 5 ? `<small>and ${done.length - 5} more</small>` : ""}</section>`;
 }
+function weekBars(mine) {
+  const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const days = [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+  const counts = days.map(d => mine.filter(t => t.status === "done" && new Date(t.doneAt || t.updated).toDateString() === d.toDateString()).length);
+  const max = Math.max(3, ...counts), today = new Date().toDateString();
+  return `<div class="wbars">${days.map((d, i) => `<div class="wb ${d.toDateString() === today ? "on" : ""}"><div class="wtrack"><i style="height:${Math.round(counts[i] / max * 100)}%"></i>${counts[i] ? `<em>${counts[i]}</em>` : ""}</div><small>${"MTWTFSS"[i]}</small></div>`).join("")}</div>`;
+}
 function progress() {
   const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
   const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
@@ -551,7 +620,7 @@ function progress() {
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
   const msg = !total ? "Nothing due today. Pick something from Tomorrow and get ahead." : !left ? "All clear for today. Great work! 🎉" : !done ? `${left} to go today. Tick the first one off!` : `${done} done, ${left} to go. Keep it rolling!`;
   const st = streak();
-  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div></div>`;
+  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}</div>`;
 }
 function workView(mine) {
   const pool = mine.filter(t => !S.pf || t.project === S.pf);
@@ -563,7 +632,7 @@ function workView(mine) {
   const top = pool.filter(t => t.star && t.status !== "check");
   const rest2 = rest.filter(t => !t.star);
   const shown2 = rest2.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + brief(mine) + progress() + wins() + projFilter(mine) + (fp ? projectTalk(fp) : "") +
+  return head("My Work", "", "", true) + brief(mine) + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) + (fp ? projectTalk(fp) : "") +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
     (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold();
