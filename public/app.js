@@ -457,16 +457,22 @@ document.addEventListener("touchmove", e => {
   if (!sw) return;
   const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
   if (!sw.go) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) < 12) return; sw.go = true; }
-  sw.dx = dx; sw.r.classList.add("swiping");
-  sw.r.dataset.sw = dx > 0 ? "done" : "tmr";
+  sw.dx = dx;
+  if (!sw.bg) {
+    const r = sw.r, list = r.parentElement, bg = document.createElement("div");
+    bg.className = "swbg"; bg.style.top = r.offsetTop + "px"; bg.style.height = r.offsetHeight + "px"; list.insertBefore(bg, r); sw.bg = bg;
+    let col = getComputedStyle(list).backgroundColor; if (!col || /rgba\(.*,\s*0(\.\d+)?\)$/.test(col) || col === "transparent") col = getComputedStyle(document.body).backgroundColor;
+    r.style.background = col; r.classList.add("swiping");
+  }
+  const kind = dx > 0 ? "done" : "tmr";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = kind === "done" ? "✓ Done" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
-  sw.r.classList.toggle("armed", Math.abs(dx) > 80);
 }, { passive: true });
 document.addEventListener("touchend", () => {
-  if (!sw) return; const { r, dx, go } = sw; sw = null;
+  if (!sw) return; const { r, dx, go, bg } = sw; sw = null;
   if (!go) return;
   swiped = true; setTimeout(() => { swiped = false; }, 350);
-  r.classList.remove("swiping", "armed"); r.style.setProperty("--sx", "0px");
+  r.style.setProperty("--sx", "0px"); setTimeout(() => { r.classList.remove("swiping"); r.style.background = ""; if (bg) bg.remove(); }, 260);
   const t = task(r.dataset.open); if (!t) return;
   if (dx > 80) { r.style.setProperty("--sx", "0px"); satisfy(r.querySelector(".ring"), r); setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950); }
   else if (dx < -80) { if (navigator.vibrate) navigator.vibrate(12); update(t.id, { due: addDays(1) }, "Moved to tomorrow →"); }

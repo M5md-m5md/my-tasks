@@ -42,7 +42,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .list{background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
 .task{display:flex;gap:13px;align-items:flex-start;padding:13px 15px;border-top:1px solid var(--line);cursor:pointer}
 .task:first-child{border-top:0}
-.task:hover{background:color-mix(in srgb,var(--chip) 60%,transparent)}
+@media (hover:hover){.task:hover{background:color-mix(in srgb,var(--chip) 60%,transparent)}}
 .task .body{flex:1}
 .task .t{font-weight:550;line-height:1.35}
 .task.done .t{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--line)}
@@ -205,7 +205,7 @@ html{background:var(--bg)}
 .list,.road,.card,.file,.empty,.ptalk,.glass,.panel.small{background:var(--card);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gline);box-shadow:var(--gshadow)}
 .list{border-radius:20px}
 .task{border-top-color:var(--line)}
-.task:hover{background:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.04))}
+@media (hover:hover){.task:hover{background:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.04))}}
 .road,.ptalk{border-radius:22px}
 .card,.file{border-radius:18px}
 .tabs{background:light-dark(rgba(250,251,250,.66),rgba(40,44,46,.6));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--gline);
@@ -323,11 +323,13 @@ html{background:var(--bg)}
 .task{position:relative;transform:translateX(var(--sx,0));transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .task.swiping{transition:none}
 .list{position:relative}
-.task.swiping::before{content:"✓ Done";position:absolute;inset:0;display:flex;align-items:center;padding:0 18px;font-weight:700;font-size:14px;z-index:-1}
-.task.swiping[data-sw=done]::before{content:"✓ Done";background:var(--gsoft);color:var(--green);justify-content:flex-start;transform:translateX(calc(-1 * var(--sx)))}
-.task.swiping[data-sw=tmr]::before{content:"Tomorrow →";background:var(--bsoft);color:var(--blue);justify-content:flex-end;transform:translateX(calc(-1 * var(--sx)))}
-.task.swiping.armed[data-sw=done]::before{background:var(--green);color:#fff}
-.task.swiping.armed[data-sw=tmr]::before{background:var(--blue);color:#fff}
+.list{position:relative}
+.task.swiping{z-index:1;animation:none!important}
+.swbg{position:absolute;left:0;right:0;display:flex;align-items:center;padding:0 22px;font-weight:700;font-size:14px;z-index:0;pointer-events:none}
+.swbg.done{background:var(--gsoft);color:var(--green);justify-content:flex-start}
+.swbg.tmr{background:var(--bsoft);color:var(--blue);justify-content:flex-end}
+.swbg.armed.done{background:var(--green);color:var(--on)}
+.swbg.armed.tmr{background:var(--blue);color:#fff}
 
 .promptbox{display:flex;gap:8px;align-items:flex-end;background:var(--chip);border-radius:18px;padding:10px 10px 10px 14px;border:1px solid transparent}
 .promptbox:focus-within{border-color:var(--green)}
@@ -465,3 +467,15 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .panel.slide-next{animation:slnext .24s cubic-bezier(.2,.8,.2,1)}
 .panel.slide-prev{animation:slprev .24s cubic-bezier(.2,.8,.2,1)}
 @media (max-width:899px){.pnav em{min-width:38px}.ptop .pcrumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+/* phone: roadmap as a short vertical timeline (no sideways scrolling) */
+@media (max-width:899px){
+  .road{overflow:visible;padding:16px 18px 8px}
+  .road .steps{grid-template-columns:1fr!important;gap:0}
+  .road .st{grid-template-columns:28px 1fr;grid-template-areas:"dot name" "dot note";justify-items:start;text-align:start;column-gap:14px;row-gap:1px;padding:0 0 16px}
+  .road .st i{grid-area:dot;margin:0}
+  .road .st b{grid-area:name;font-size:15px;padding-top:3px}
+  .road .st small{grid-area:note;font-size:13px}
+  .road .st::before{top:28px;left:12.5px;width:3px;height:calc(100% - 28px)}
+  .road .st.now{background:var(--gsoft);margin:0 -10px 6px;padding:10px 10px 12px;border-radius:16px}
+  .road .st.now::before{top:38px;left:22.5px;height:calc(100% - 32px)}
+}
