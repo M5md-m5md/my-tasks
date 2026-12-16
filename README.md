@@ -4,7 +4,7 @@ Muhammad's work board: every task across all his Claude projects, kept by Claude
 
 - **Website:** My Work (day tabs Today, Tomorrow, This week, Next week, Later, All; project filter; + to add), Waiting on others (by person, project filter), Projects (roadmap, tasks by day, completed folded, Files inside each project). Tap a task to edit it and talk to Claude about it, typed or by voice (Safari and Chrome dictation).
 - **Claude connector:** `/mcp/<MCP_KEY>`. Add it once in Claude (Settings → Connectors → Add custom connector) and every chat, in every project, can add tasks from meetings, update them, reply on tasks, and keep roadmaps and file links current. Tools: list_tasks, get_task, add_tasks, update_task, inbox, reply_on_task, list_projects, set_roadmap, add_file, remove_file, recent_changes.
-- **Two-way:** messages you leave on a task wait in Claude's inbox. A scheduled Claude run checks the inbox every 15 minutes, does the work and answers on the task.
+- **Two-way:** messages you leave on a task wait in Claude's inbox. A scheduled Claude run checks the inbox every hour, does the work and answers on the task.
 - **Data:** Upstash Redis (free), added from Vercel's Storage tab. The first open loads the open Majlis tasks, the Majlis roadmap and its master links.
 
 ## Put it on Vercel (about 10 minutes, all clicks)

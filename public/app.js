@@ -201,7 +201,7 @@ function panel(t) {
       <datalist id="pl">${projects.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
       <div class="thl">Talk to Claude</div>
       <div class="thread">${msgs || `<div class="hint">Ask Claude about this task or tell it what to do, like “split this into steps”, “move it to Thursday” or “draft the message to Salem”. Type, or tap the mic and speak.</div>`}
-        ${t.waiting ? `<div class="pending"><span></span>Sent. Claude picks this up within about 15 minutes and answers here.</div>` : ""}</div>
+        ${t.waiting ? `<div class="pending"><span></span>Sent. Claude picks this up within the hour and answers here.</div>` : ""}</div>
     </div>
     <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
       <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
