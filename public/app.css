@@ -1,9 +1,11 @@
 :root{color-scheme:light dark;
---bg:light-dark(#F2F2EE,#0B1412);--card:light-dark(#FBFBF9,#15211E);--line:light-dark(rgba(15,53,48,.09),rgba(255,255,255,.08));
---ink:light-dark(#16191B,#ECEDE8);--dim:light-dark(#6A6F72,#9AA19E);--teal:light-dark(#0F3530,#D3EBE2);--on:light-dark(#F2F2EE,#0B1412);
---green:light-dark(#22663F,#7FCB98);--gsoft:light-dark(rgba(34,102,63,.12),rgba(127,203,152,.16));--chip:light-dark(rgba(15,53,48,.07),rgba(255,255,255,.08));
---amber:light-dark(#9A5B00,#F0BE6A);--asoft:light-dark(rgba(196,127,0,.12),rgba(240,190,106,.15));
---blue:light-dark(#1F5A8A,#9CC7EE);--bsoft:light-dark(rgba(31,90,138,.1),rgba(156,199,238,.14));--red:light-dark(#B4432F,#F09A8A)}
+--bg:light-dark(#EEF0EE,#1B1E1F);--card:light-dark(rgba(255,255,255,.62),rgba(48,52,54,.52));--solid:light-dark(#F7F8F6,#25292A);--line:light-dark(rgba(15,40,35,.08),rgba(255,255,255,.09));
+--ink:light-dark(#1A1D1E,#F0F2F1);--dim:light-dark(#686E70,#A3A9A7);--teal:light-dark(#0F3530,#D6ECE2);--on:light-dark(#F4F6F4,#13201B);
+--green:light-dark(#1F6B40,#74D29A);--gsoft:light-dark(rgba(31,107,64,.12),rgba(116,210,154,.16));--chip:light-dark(rgba(15,40,35,.06),rgba(255,255,255,.08));
+--amber:light-dark(#9A5B00,#F2C06E);--asoft:light-dark(rgba(196,127,0,.12),rgba(242,192,110,.15));
+--blue:light-dark(#1F5A8A,#9CC7EE);--bsoft:light-dark(rgba(31,90,138,.1),rgba(156,199,238,.14));--red:light-dark(#B4432F,#F29C8C);
+--gline:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.10));--gshadow:light-dark(0 1px 1px rgba(15,40,35,.04),0 1px 1px rgba(0,0,0,.2)),light-dark(0 8px 28px rgba(15,40,35,.07),0 10px 30px rgba(0,0,0,.25));
+--blur:blur(26px) saturate(175%)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 body{overflow-x:hidden}
@@ -192,3 +194,52 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .newf{display:grid;gap:14px}
 .toast{white-space:normal!important;max-width:calc(100vw - 32px);text-align:center;line-height:1.35}
 .newf .btn{justify-self:stretch;padding:13px}
+
+/* ---------- liquid glass ---------- */
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 12% 8%,light-dark(rgba(116,196,150,.35),rgba(70,150,110,.22)),transparent 70%),
+  radial-gradient(38% 32% at 92% 18%,light-dark(rgba(140,190,220,.32),rgba(80,120,160,.18)),transparent 70%),
+  radial-gradient(45% 40% at 70% 95%,light-dark(rgba(200,225,200,.45),rgba(60,90,80,.22)),transparent 70%),var(--bg)}
+html,body{background:transparent}
+html{background:var(--bg)}
+.list,.road,.card,.file,.empty,.ptalk,.glass,.panel.small{background:var(--card);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gline);box-shadow:var(--gshadow)}
+.list{border-radius:20px}
+.task{border-top-color:var(--line)}
+.task:hover{background:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.04))}
+.road,.ptalk{border-radius:22px}
+.card,.file{border-radius:18px}
+.tabs{background:light-dark(rgba(250,251,250,.66),rgba(40,44,46,.6));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--gline);
+  left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:24px;border:1px solid var(--gline);box-shadow:var(--gshadow);padding:6px}
+.main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.dtabs button,.chip{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.dtabs button{background:var(--card);border:1px solid var(--gline)}
+.dtabs button.on{background:var(--teal);border-color:transparent}
+.chip{background:var(--card);border-color:var(--gline)}
+.addbtn{box-shadow:0 6px 18px light-dark(rgba(15,53,48,.25),rgba(0,0,0,.4))}
+.veil{background:light-dark(rgba(20,30,28,.18),rgba(0,0,0,.35));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.panel{background:light-dark(rgba(247,248,246,.86),rgba(34,38,40,.86));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.kv input,.composer textarea,.in{background:var(--chip);border-color:transparent}
+.kv input:focus,.composer textarea:focus,.notes:focus{border-color:var(--green)}
+.toast{background:light-dark(rgba(15,53,48,.92),rgba(214,236,226,.94));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.notes{width:100%;resize:none;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.45;outline:none;min-height:96px}
+.histbtn{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-top:2px;width:100%;text-align:start}
+.histbtn .n{font-weight:500}.histbtn i{margin-inline-start:auto;font-style:normal;text-transform:none;letter-spacing:0;color:var(--green);font-size:13px;font-weight:600}
+.hist{list-style:none;margin:0;padding:0 0 0 14px;border-inline-start:2px solid var(--line);display:grid;gap:10px}
+.hist li{display:grid;gap:1px;position:relative}
+.hist li::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--solid)}
+.hist b{font-weight:550;font-size:14px}.hist small{color:var(--dim);font-size:12px}
+.ptalk{padding:16px;margin:12px 0 4px;display:grid;gap:12px}
+.ptalk .rl{margin-bottom:0}
+.hint2{margin:0;color:var(--dim);font-size:14px}
+.composer.inl{padding:0;border:0}
+.side{background:light-dark(rgba(255,255,255,.35),rgba(30,33,35,.45));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.pj .dot{margin-inline-end:6px}
+@media (min-width:900px){
+  .tabs{display:none}
+  .veil{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .veil:has(.panel.small){background:light-dark(rgba(20,30,28,.12),rgba(0,0,0,.3))}
+  .side{border-inline-end:1px solid var(--gline)}
+  .panel{border-inline-start:1px solid var(--gline);box-shadow:-24px 0 60px light-dark(rgba(15,53,48,.10),rgba(0,0,0,.35))}
+  .main{padding-bottom:80px}
+}
+.brand i{background-color:light-dark(#0F3530,#1F6B40)!important}

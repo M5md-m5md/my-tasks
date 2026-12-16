@@ -4,7 +4,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day })); } catch (e) {} };
-const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, showDone: false, authed: true, menu: false, rec: null, err: "" };
+const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -78,13 +78,13 @@ function render() {
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
       ${nav("work", "My Work", "work", mine.length)}${nav("waiting", "Waiting on others", "waiting", theirs.length)}
-      <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
+      <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
     <main class="main">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
   </div>${S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : ""}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
-  const th = $(".pb"); if (th && S.open) th.scrollTop = th.scrollHeight;
+  const nt = $("#f-notes"); if (nt) nt.style.height = Math.max(nt.scrollHeight + 2, 96) + "px";
 }
 
 function head(title, sub, back, plus) {
@@ -156,12 +156,21 @@ function filesBlock(p, titled = true) {
   if (!f.length) return titled ? "" : `<div class="empty">No files yet. Ask Claude to add the master links here.</div>`;
   return `${titled ? `<div class="sec">Files <span class="n">${f.length}</span></div>` : ""}<div class="files">${f.map(x => `<a class="file" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.link}<span><b>${esc(x.title)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}</span></a>`).join("")}</div>`;
 }
+function projectTalk(p) {
+  const msgs = (p.msgs || []).slice(-6).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice" : ""} · ${ago(m.at)}</small></div>`).join("");
+  return `<section class="ptalk glass"><div class="rl">Update the whole project</div>
+    ${msgs ? `<div class="thread">${msgs}</div>` : `<p class="hint2">One message for many tasks, like “Finished the master review, Salem's timeline moved to Monday, add a call with Abey on Sunday”. Claude updates each task for you.</p>`}
+    ${p.waiting ? `<div class="pending"><span></span>Sent. Claude updates the tasks within the hour and answers here.</div>` : ""}
+    <form class="composer inl" id="psay" data-project="${esc(p.name)}"><textarea id="pdraft" rows="1" placeholder="What happened in ${esc(p.name)}?">${esc(S.pdraft)}</textarea>
+      <button type="button" class="mic ${S.rec && S.recFor === "pdraft" ? "rec" : ""}" data-act="pmic" aria-label="Voice">${ICON.mic}</button>
+      <button class="sendb" aria-label="Send">${ICON.send}</button></form></section>`;
+}
 function projectView(name) {
   const p = S.projects.find(x => x.name === name) || { name, roadmap: [], files: [] };
   const all = S.tasks.filter(t => t.project === name);
   const open = all.filter(t => t.status !== "done"), done = all.filter(t => t.status === "done");
   const check = open.filter(t => t.status === "check");
-  return head(name, "", "projects", true) + roadmap(p) +
+  return head(name, "", "projects", true) + roadmap(p) + projectTalk(p) +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t, { noProject: true })).join("")}</div>` : "") +
     grouped(open.filter(t => t.status !== "check"), { noProject: true }) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, { noProject: true })).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
@@ -183,6 +192,11 @@ function addSheet() {
     </form></section></div>`;
 }
 
+function hist(t) {
+  const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
+  return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
+    ${S.showHist ? `<ol class="hist">${h.map(x => `<li><b>${esc(x.text)}</b><small>${esc(x.by === "Start" ? "Added at the start" : x.by || "")} · ${ago(x.at)}</small></li>`).join("")}</ol>` : ""}`;
+}
 function panel(t) {
   if (!t) return "";
   const projects = S.projects.map(p => p.name);
@@ -199,6 +213,9 @@ function panel(t) {
         <label>Who<input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="You"></label>
       </div>
       <datalist id="pl">${projects.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
+      <div class="thl">Details</div>
+      <textarea class="notes glass" id="f-notes" data-f="notes" rows="4" placeholder="What this is about, background, decisions, people, links. Claude keeps this up to date too.">${esc(t.notes || "")}</textarea>
+      ${hist(t)}
       <div class="thl">Talk to Claude</div>
       <div class="thread">${msgs || `<div class="hint">Ask Claude about this task or tell it what to do, like “split this into steps”, “move it to Thursday” or “draft the message to Salem”. Type, or tap the mic and speak.</div>`}
         ${t.waiting ? `<div class="pending"><span></span>Sent. Claude picks this up within the hour and answers here.</div>` : ""}</div>
@@ -236,15 +253,16 @@ async function openTask(id) {
 }
 function closeTask() { stopRec(); S.open = null; S.menu = false; S.adding = false; render(); }
 
-function startRec() {
+function startRec(target = "draft") {
+  S.recFor = target;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { toast("Voice works in Safari and Chrome. On iPhone you can also tap the mic on your keyboard."); return; }
   const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = navigator.language || "en-US";
-  const base = ($("#draft").value ? $("#draft").value + " " : "");
-  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; const b = $("#draft"); if (b) { b.value = base + s; S.draft = b.value; } };
-  r.onend = () => { S.rec = null; const m = $(".mic"); if (m) m.classList.remove("rec"); };
+  const box = $("#" + target), base = (box.value ? box.value + " " : "");
+  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; const b = $("#" + target); if (b) { b.value = base + s; S[target] = b.value; } };
+  r.onend = () => { S.rec = null; document.querySelectorAll(".mic").forEach(m => m.classList.remove("rec")); };
   r.onerror = e => { if (e.error !== "aborted" && e.error !== "no-speech") toast("Couldn't use the mic. Check the browser's mic permission."); };
-  r.start(); S.rec = r; S.voice = true; const m = $(".mic"); if (m) m.classList.add("rec");
+  r.start(); S.rec = r; S.voice = true; const m = $(target === "pdraft" ? "[data-act=pmic]" : "[data-act=mic]"); if (m) m.classList.add("rec");
 }
 function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
@@ -254,24 +272,32 @@ document.addEventListener("click", async e => {
   if (el.dataset.tick) { e.stopPropagation(); const t = task(el.dataset.tick); return update(t.id, { status: t.status === "done" ? "todo" : "done" }, t.status === "done" ? "Back to To do" : "Done"); }
   if (el.dataset.day) { S.day = el.dataset.day; remember(); return render(); }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; return render(); }
-  if (el.dataset.view) { S.view = el.dataset.view; remember(); S.showDone = false; window.scrollTo(0, 0); return render(); }
+  if (el.dataset.view) {
+    S.view = el.dataset.view; remember(); S.showDone = false; window.scrollTo(0, 0); render();
+    const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
+    if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
+    return;
+  }
   if (el.dataset.open) { e.preventDefault(); return openTask(el.dataset.open); }
   if (el.dataset.status) return update(S.open, { status: el.dataset.status });
   const a = el.dataset.act;
   if (a === "x" || (a === "close" && e.target === el)) closeTask();
   if (a === "done") { S.showDone = !S.showDone; render(); }
-  if (a === "mic") S.rec ? stopRec() : startRec();
+  if (a === "mic") S.rec ? stopRec() : startRec("draft");
+  if (a === "pmic") S.rec ? stopRec() : startRec("pdraft");
+  if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "add") { S.adding = true; render(); setTimeout(() => { const i = $("#newtask"); if (i) i.focus(); }, 30); }
   if (a === "menu") { S.menu = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
 });
 document.addEventListener("change", e => { const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }); });
-document.addEventListener("input", e => { if (e.target.id === "draft") { S.draft = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
+document.addEventListener("input", e => { if (e.target.id === "f-notes") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 2 + "px"; } if (e.target.id === "draft" || e.target.id === "pdraft") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
-  if (e.key === "Enter" && e.target.dataset && e.target.dataset.f) e.target.blur();
+  if (e.key === "Enter" && !e.shiftKey && e.target.id === "pdraft") { e.preventDefault(); $("#psay").requestSubmit(); }
+  if (e.key === "Enter" && e.target.dataset && e.target.dataset.f && e.target.tagName !== "TEXTAREA") e.target.blur();
 });
 document.addEventListener("submit", async e => {
   e.preventDefault();
@@ -286,6 +312,13 @@ document.addEventListener("submit", async e => {
     const fields = { title: v, project: $("#newproj").value.trim() || "General", due: $("#newdue").value || "", owner: $("#newwho").value.trim() };
     S.adding = false; render();
     try { merge(await api("tasks", "POST", fields)); render(); toast("Added to " + fields.project); } catch (err) {}
+  }
+  if (f.id === "psay") {
+    stopRec();
+    const text = $("#pdraft").value.trim(); if (!text) return;
+    const voice = S.voice; S.pdraft = ""; S.voice = false; $("#pdraft").value = ""; $("#pdraft").blur();
+    const pr = await api(`projects/${encodeURIComponent(f.dataset.project)}/msg`, "POST", { text, voice });
+    S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); render(); toast("Sent to Claude");
   }
   if (f.id === "say") {
     stopRec();

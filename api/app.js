@@ -86,8 +86,9 @@ function normDue(s) {
 }
 const normOwner = s => { const v = clean(s, 40); return !v || v.toLowerCase() === "me" || v.toLowerCase() === ME.toLowerCase() ? "" : v; };
 function blankTask(a) {
-  return { id: a.id, title: clean(a.title), about: clean(a.about), project: clean(a.project, 60) || "General", status: a.status ? normStatus(a.status) : "todo", due: normDue(a.due), owner: normOwner(a.owner), source: clean(a.source, 500), created: now(), updated: now(), by: a.by, msgs: [], waiting: false, news: false };
+  return { id: a.id, title: clean(a.title), about: clean(a.about), project: clean(a.project, 60) || "General", status: a.status ? normStatus(a.status) : "todo", due: normDue(a.due), owner: normOwner(a.owner), source: clean(a.source, 500), notes: clean(a.notes, 6000), created: now(), updated: now(), by: a.by, msgs: [], waiting: false, news: false, history: [{ at: now(), by: a.by, text: "Created" }] };
 }
+function addHistory(t, who, text) { t.history = [...(t.history || []), { at: now(), by: who, text: clean(text, 300) }].slice(-150); }
 const ORDER = { check: 0, doing: 1, todo: 2, done: 3 };
 async function listTasks(f = {}) {
   let t = (await hall("mt:tasks")).filter(x => f.include_archived || !x.archived);
@@ -96,7 +97,7 @@ async function listTasks(f = {}) {
   if (f.project) t = t.filter(x => x.project.toLowerCase() === clean(f.project).toLowerCase());
   if (f.owner) { const o = normOwner(f.owner).toLowerCase(); t = t.filter(x => x.owner.toLowerCase() === o); }
   if (f.due_by) t = t.filter(x => x.due && x.due <= f.due_by);
-  if (f.search) { const q = clean(f.search).toLowerCase(); t = t.filter(x => `${x.title} ${x.about} ${x.project} ${x.owner}`.toLowerCase().includes(q)); }
+  if (f.search) { const q = clean(f.search).toLowerCase(); t = t.filter(x => `${x.title} ${x.about} ${x.project} ${x.owner} ${x.notes || ""}`.toLowerCase().includes(q)); }
   return t.sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || ORDER[a.status] - ORDER[b.status] || b.updated.localeCompare(a.updated));
 }
 async function createTask(who, a) {
@@ -117,9 +118,12 @@ async function updateTask(who, id, a) {
   if (a.due != null) { const v = normDue(a.due); if (v !== t.due) { t.due = v; said.push(v ? `due ${v}` : "no due date"); } }
   if (a.owner != null) { const v = normOwner(a.owner); if (v !== t.owner) { t.owner = v; said.push(v ? `assigned to ${v}` : "assigned to you"); } }
   if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { t.status = s; said.push(`moved to ${WORD[s]}`); } }
+  if (a.notes != null) { const v = clean(a.notes, 6000); if (v !== (t.notes || "")) { t.notes = v; said.push("updated the details"); } }
+  if (a.add_note != null && clean(a.add_note)) { const d = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); t.notes = clean(`${t.notes ? t.notes + "\n" : ""}${d}: ${clean(a.add_note, 1500)}`, 6000); said.push("added to the details"); }
   if (a.archived != null && !!a.archived !== !!t.archived) { t.archived = !!a.archived; said.push(t.archived ? "removed" : "restored"); }
   if (!said.length && a.source == null) return t;
   t.updated = now(); t.by = who;
+  if (said.length) addHistory(t, who, said.join(", "));
   await saveTask(t); if (said.length) await log(who, `${said.join(", ")} · “${t.title}”`);
   return t;
 }
@@ -133,6 +137,15 @@ async function postMessage(who, id, text, extra = {}) {
   t.updated = now(); t.by = who;
   await saveTask(t); await log(who, `${who === "Claude" ? "replied on" : "wrote to Claude on"} “${t.title}”`);
   return t;
+}
+async function projectMessage(who, name, text, extra = {}) {
+  const body = clean(text, 8000);
+  if (!body) throw new UserError("Message is empty.");
+  const p = await getProject(name);
+  p.msgs = [...(p.msgs || []), { from: who, text: body, at: now(), ...(extra.voice ? { voice: true } : {}) }].slice(-60);
+  if (who === "Claude") { p.waiting = false; p.news = true; } else { p.waiting = true; }
+  await saveProject(p); await log(who, `${who === "Claude" ? "replied on" : "sent an update for"} ${p.name}`);
+  return p;
 }
 async function listProjects() {
   const meta = await hall("mt:projects"), tasks = (await hall("mt:tasks")).filter(t => !t.archived);
@@ -148,24 +161,28 @@ const F = {
   status: { type: "string", enum: STATUSES }, due: { type: "string", description: "YYYY-MM-DD" },
   owner: { type: "string", description: "Who does it. Leave empty for Muhammad himself; a name (Salem, Abey…) means it's assigned to someone else and Muhammad is following up." },
   source: { type: "string", description: "Link to the chat or thread this came from, if you have one" },
+  notes: { type: "string", description: "The task's details, kept current: what it is, the background, decisions, people involved, links, what's left. Replaces the whole text; to add one dated line use add_note instead." },
+  add_note: { type: "string", description: "Append one dated line to the task's details (e.g. 'Salem confirmed the 8 Jan date')." },
 };
 const TOOLS = [
   { name: "list_tasks", description: "List tasks. Statuses: todo, doing, check (finished, waiting for Muhammad's OK), done. Empty owner = Muhammad's own; a name = assigned to someone else. Sorted by due date.", inputSchema: { type: "object", properties: { status: F.status, project: F.project, owner: F.owner, open_only: { type: "boolean" }, due_by: { type: "string", description: "YYYY-MM-DD: only tasks due on or before" }, search: { type: "string" } } }, annotations: { title: "List tasks", readOnlyHint: true } },
   { name: "get_task", description: "One task with its full conversation between Muhammad and Claude.", inputSchema: { type: "object", properties: { id: { type: "number" } }, required: ["id"] }, annotations: { title: "Get task", readOnlyHint: true } },
   { name: "add_tasks", description: "Add one or more tasks (e.g. everything that came out of a meeting). Search first to avoid duplicates. Always set project, about and, when known, due and owner.", inputSchema: { type: "object", properties: { tasks: { type: "array", items: { type: "object", properties: F, required: ["title"] } } }, required: ["tasks"] }, annotations: { title: "Add tasks" } },
   { name: "update_task", description: "Change a task: title, about, project, status, due, owner, source, archived. Send only what changes. When work is finished but Muhammad hasn't approved it, use status check, not done.", inputSchema: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] }, annotations: { title: "Update task", destructiveHint: false } },
-  { name: "inbox", description: "Tasks where Muhammad wrote to Claude (typed or voice) and is waiting for an answer. Handle each one, then answer with reply_on_task.", inputSchema: { type: "object", properties: {} }, annotations: { title: "Inbox", readOnlyHint: true } },
+  { name: "update_tasks", description: "Change many tasks in one go (e.g. after Muhammad gives a whole-project update). Each item takes id plus only the fields that change.", inputSchema: { type: "object", properties: { updates: { type: "array", items: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] } } }, required: ["updates"] }, annotations: { title: "Update many tasks", destructiveHint: false } },
+  { name: "inbox", description: "Everything waiting for Claude: tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project).", inputSchema: { type: "object", properties: {} }, annotations: { title: "Inbox", readOnlyHint: true } },
   { name: "reply_on_task", description: "Post Claude's answer or an update in a task's conversation (Muhammad sees it on the website). Optionally change status in the same step.", inputSchema: { type: "object", properties: { id: { type: "number" }, text: { type: "string" }, status: F.status }, required: ["id", "text"] }, annotations: { title: "Reply on task" } },
+  { name: "reply_on_project", description: "Post Claude's answer on a project's update thread (Muhammad sees it on the project page), e.g. a short list of what you changed.", inputSchema: { type: "object", properties: { project: F.project, text: { type: "string" } }, required: ["project", "text"] }, annotations: { title: "Reply on project" } },
   { name: "list_projects", description: "Projects with their roadmap, files and number of open tasks.", inputSchema: { type: "object", properties: {} }, annotations: { title: "List projects", readOnlyHint: true } },
   { name: "set_roadmap", description: "Replace a project's roadmap. Stages in order; state done, now or next; note is a short date or detail like 'Jan to end Feb'.", inputSchema: { type: "object", properties: { project: F.project, stages: { type: "array", items: { type: "object", properties: { name: { type: "string" }, note: { type: "string" }, state: { type: "string", enum: ["done", "now", "next"] } }, required: ["name", "state"] } } }, required: ["project", "stages"] }, annotations: { title: "Set roadmap", destructiveHint: false } },
   { name: "add_file", description: "Add or update a quick link in a project's Files (master artifacts, docs, sites). Same title replaces the old link.", inputSchema: { type: "object", properties: { project: F.project, title: { type: "string" }, url: { type: "string" }, note: { type: "string" } }, required: ["project", "title", "url"] }, annotations: { title: "Add file link" } },
   { name: "remove_file", description: "Remove a quick link from a project's Files.", inputSchema: { type: "object", properties: { project: F.project, title: { type: "string" } }, required: ["project", "title"] }, annotations: { title: "Remove file link", destructiveHint: true } },
   { name: "recent_changes", description: "The latest changes, newest first.", inputSchema: { type: "object", properties: {} }, annotations: { title: "Recent changes", readOnlyHint: true } },
 ];
-const INSTRUCTIONS = `Muhammad's work board: every task across all his projects, used by Claude chats in any project as his personal assistant. Muhammad does not type tasks himself: after a meeting or a brainstorm, add the action items with add_tasks (project, about, due date and owner when known). Tasks with an owner other than Muhammad are ones he is following up on: track their due dates and remind him. Statuses: todo, doing, check (finished, waiting for his OK), done (only after he approves). Keep each project's roadmap (set_roadmap) and key links (add_file) current. When you work on a task, post a short update with reply_on_task. Check inbox for messages he left on tasks and answer them. Dates are Dubai time (UTC+4).`;
+const INSTRUCTIONS = `Muhammad's work board: every task across all his projects, used by Claude chats in any project as his personal assistant. Muhammad does not type tasks himself: after a meeting or a brainstorm, add the action items with add_tasks (project, about, due date and owner when known). Tasks with an owner other than Muhammad are ones he is following up on: track their due dates and remind him. Statuses: todo, doing, check (finished, waiting for his OK), done (only after he approves). Keep each project's roadmap (set_roadmap) and key links (add_file) current. Keep each task's details current: whenever you learn something about a task (background, decisions, who's involved, links, what's left), save it with add_note or notes, so any chat can answer questions about it later; read get_task before answering about a task. When you work on a task, post a short update with reply_on_task. Check inbox for messages he left on tasks and for whole-project updates (one message covering many tasks: apply them with update_tasks/add_tasks, then reply_on_project with what changed). Dates are Dubai time (UTC+4).`;
 async function runTool(name, a = {}) {
   const who = "Claude";
-  if (name === "list_tasks") { const t = await listTasks(a); return { count: t.length, tasks: t.map(({ msgs, created, news, ...x }) => ({ ...x, messages: (msgs || []).length })) }; }
+  if (name === "list_tasks") { const t = await listTasks(a); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, ...x }) => ({ ...x, has_details: !!notes, messages: (msgs || []).length })) }; }
   if (name === "get_task") return oneTask(a.id);
   if (name === "add_tasks" || name === "add_task") {
     const list = name === "add_task" ? [a] : a.tasks;
@@ -174,7 +191,20 @@ async function runTool(name, a = {}) {
     return { added: out.map(t => ({ id: t.id, title: t.title, project: t.project, due: t.due, owner: t.owner })) };
   }
   if (name === "update_task") { const { id, ...rest } = a; return updateTask(who, id, rest); }
-  if (name === "inbox") { const t = (await hall("mt:tasks")).filter(x => x.waiting && !x.archived); return { count: t.length, tasks: t.map(x => ({ id: x.id, title: x.title, project: x.project, source: x.source, conversation: x.msgs })) }; }
+  if (name === "update_tasks") {
+    if (!Array.isArray(a.updates) || !a.updates.length || a.updates.length > 60) throw new UserError("Send 1 to 60 updates.");
+    const out = []; for (const { id, ...rest } of a.updates) { try { const t = await updateTask(who, id, rest); out.push({ id: t.id, title: t.title, status: t.status, due: t.due }); } catch (e) { if (!(e instanceof UserError)) throw e; out.push({ id, error: e.message }); } }
+    return { updated: out };
+  }
+  if (name === "reply_on_project") { const p = await projectMessage(who, a.project, a.text); return { project: p.name, messages: p.msgs.length }; }
+  if (name === "inbox") {
+    const all = (await hall("mt:tasks")).filter(x => !x.archived);
+    const t = all.filter(x => x.waiting);
+    const p = (await hall("mt:projects")).filter(x => x.waiting);
+    return { count: t.length + p.length,
+      tasks: t.map(x => ({ id: x.id, title: x.title, project: x.project, status: x.status, due: x.due, owner: x.owner, details: x.notes || "", source: x.source, conversation: x.msgs })),
+      project_updates: p.map(x => ({ project: x.name, conversation: x.msgs, open_tasks: all.filter(y => y.project.toLowerCase() === x.name.toLowerCase() && y.status !== "done").map(y => ({ id: y.id, title: y.title, status: y.status, due: y.due, owner: y.owner })) })) };
+  }
   if (name === "reply_on_task") { let t = await postMessage(who, a.id, a.text); if (a.status) t = await updateTask(who, a.id, { status: a.status }); return { id: t.id, status: t.status, messages: t.msgs.length }; }
   if (name === "list_projects") return listProjects();
   if (name === "set_roadmap") {
@@ -199,7 +229,7 @@ async function rpc(msg) {
   try {
     if (method === "initialize") {
       const v = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"].includes(params.protocolVersion) ? params.protocolVersion : "2025-06-18";
-      return ok({ protocolVersion: v, capabilities: { tools: {} }, serverInfo: { name: "my-tasks", title: "My Tasks", version: "2.0.0" }, instructions: INSTRUCTIONS });
+      return ok({ protocolVersion: v, capabilities: { tools: {} }, serverInfo: { name: "my-tasks", title: "My Tasks", version: "3.0.0" }, instructions: INSTRUCTIONS });
     }
     if (method === "ping") return ok({});
     if (method === "tools/list") return ok({ tools: TOOLS });
@@ -230,6 +260,7 @@ async function mcp(req) {
 }
 
 // ---------- website API ----------
+const OPEN_PREVIEW = process.env.VERCEL_ENV === "preview" && !process.env.APP_PASSWORD;
 async function sha(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return Buffer.from(b).toString("hex"); }
 const token = () => sha(`my-tasks:${process.env.APP_PASSWORD}`);
 const eq = (a, b) => a.length === b.length && [...a].reduce((d, c, i) => d | (c.charCodeAt(0) ^ b.charCodeAt(i)), 0) === 0;
@@ -242,7 +273,7 @@ async function site(req, url, path) {
     return Response.json({ ok: true }, { headers: { "Set-Cookie": `mt=${await token()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=7776000${url.protocol === "https:" ? "; Secure" : ""}` } });
   }
   if (path === "logout") return Response.json({ ok: true }, { headers: { "Set-Cookie": "mt=; Path=/; Max-Age=0" } });
-  if (!process.env.APP_PASSWORD || !eq(cookie(req, "mt"), await token())) return Response.json({ error: "Sign in" }, { status: 401 });
+  if (!OPEN_PREVIEW && (!process.env.APP_PASSWORD || !eq(cookie(req, "mt"), await token()))) return Response.json({ error: "Sign in" }, { status: 401 });
   try {
     if (path === "all" && req.method === "GET") return Response.json({ tasks: await listTasks(), projects: await listProjects() });
     if (path === "tasks" && req.method === "POST") return Response.json(await createTask(ME, await req.json()));
@@ -250,6 +281,8 @@ async function site(req, url, path) {
     if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(ME, m[1], await req.json()));
     if ((m = path.match(/^tasks\/(\d+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await postMessage(ME, m[1], b.text, { voice: b.voice })); }
     if ((m = path.match(/^tasks\/(\d+)\/seen$/)) && req.method === "POST") { const t = await oneTask(m[1]); if (t.news) { t.news = false; await saveTask(t); } return Response.json(t); }
+    if ((m = path.match(/^projects\/(.+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await projectMessage(ME, decodeURIComponent(m[1]), b.text, { voice: b.voice })); }
+    if ((m = path.match(/^projects\/(.+)\/seen$/)) && req.method === "POST") { const pr = await getProject(decodeURIComponent(m[1])); if (pr.news) { pr.news = false; await saveProject(pr); } return Response.json(pr); }
     if (path === "connector") return Response.json({ url: process.env.MCP_KEY ? `${url.origin}/mcp/${process.env.MCP_KEY}` : "" });
   } catch (e) {
     if (e instanceof UserError) return Response.json({ error: e.message }, { status: 400 });
