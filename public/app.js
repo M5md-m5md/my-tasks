@@ -60,6 +60,11 @@ const ICON = {
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
   link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
+// Size the title to its text and each chip input to its words
+function fitTitle(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+function fitChip(el) { const v = el.value; if (!v) el.value = el.placeholder || ""; el.style.width = "1px"; const w = el.scrollWidth; el.value = v; el.style.width = (w + 6) + "px"; }
+function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
+
 function render() {
   const app = $("#app");
   document.documentElement.classList.toggle("lock", !!(S.open || S.adding || S.menu || S.pick));
@@ -90,6 +95,7 @@ function render() {
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
   S.anim = false; S.fresh = false;
   const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
+  fitPanel();
 
 }
 
@@ -352,12 +358,17 @@ function hist(t) {
     ${S.showHist ? `<ol class="hist">${h.map(x => `<li><b>${esc(x.text)}</b><small>${esc(x.by === "Start" ? "Added at the start" : x.by || "")} · ${ago(x.at)}</small></li>`).join("")}</ol>` : ""}`;
 }
 function prettyDue(d) { if (!d) return "No date"; return new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
+// Auto summary in the Majlis voice: the point first, one idea per line, short active sentences, dates as "Thu 17 Dec"
 function summary(t) {
   if (t.notes) return esc(t.notes).replace(/\n/g, "<br>");
   const about = t.about && !/[.!?]$/.test(t.about) ? t.about + "." : t.about;
-  const bits = [about, t.owner ? `${t.owner} is on it; you're following up.` : "", t.due ? `Due ${dueLabel(t.due).replace(/^Due /, "")}.` : ""].filter(Boolean);
+  const b = t.due ? bucket(t.due) : "", day = t.due ? prettyDue(t.due) : "";
+  const due = !t.due ? "" : t.status === "done" ? "" : b === "late" ? `Late. It was due ${day}.` : b === "today" ? `Due today, ${day}.` : b === "tomorrow" ? `Due tomorrow, ${day}.` : `Due ${day}.`;
+  const who = t.owner ? `${t.owner} owns this task. You follow up.` : "";
+  const next = t.status === "check" ? "Ready for your check." : "";
+  const lines = [about, who, due, next].filter(Boolean);
   const src = String(t.source || "").replace(/^From your prompt: /, "");
-  return (bits.map(esc).join(" ") || "Claude adds a summary here as things move.") + (src && !/^https?:/.test(src) ? `<span class="dsrc">From what you said: “${esc(src)}”</span>` : "");
+  return (lines.map(esc).join("<br>") || "Claude adds a summary here as the task moves.") + (src && !/^https?:/.test(src) ? `<span class="dsrc">From what you said: “${esc(src)}”</span>` : "");
 }
 function panel(t) {
   if (!t) return "";
@@ -365,19 +376,19 @@ function panel(t) {
   const seqS = (S.seq || []).filter(id => task(id)), at = seqS.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seqS.length - 1 - at);
   return `<div class="veil" data-act="close"><div class="stack">${behind > 1 ? `<div class="ghost g2"></div>` : ""}${behind > 0 ? `<div class="ghost g1"></div>` : ""}<section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
     <div class="pleft">
-      <div class="ptop"><span class="pcrumb">${esc(t.project)}</span>${(() => { const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(t.id); return seq.length > 1 && i >= 0 ? `<span class="pnav"><button data-act="prev" aria-label="Previous task" ${i ? "" : "disabled"}>‹</button><button data-act="next" aria-label="Next task" ${i < seq.length - 1 ? "" : "disabled"}>›</button></span>` : ""; })()}<button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
-      <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
+      <div class="ptop"><span class="pcrumb"></span>${(() => { const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(t.id); return seq.length > 1 && i >= 0 ? `<span class="pnav"><button data-act="prev" aria-label="Previous task" ${i ? "" : "disabled"}>‹</button><button data-act="next" aria-label="Next task" ${i < seq.length - 1 ? "" : "disabled"}>›</button></span>` : ""; })()}<button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
+      <textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task">${esc(t.title)}</textarea>
       <div class="pchips">
-        <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" style="width:${Math.max(5, t.project.length + 1)}ch"></label>
+        <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project"></label>
         <button class="pchip" data-act="dpick" aria-label="Change due date"><i>◷</i><span>${prettyDue(t.due)}</span></button>
-        <label class="pchip ${t.owner ? "" : "empty"}"><i>${t.owner ? "◉" : "+"}</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="Assign" aria-label="Assign to someone else" style="width:${Math.max(6, (t.owner || "").length + 1)}ch"></label>
+        <label class="pchip ${t.owner ? "" : "empty"}"><i>${t.owner ? "◉" : "+"}</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="Assign" aria-label="Assign to someone else"></label>
       </div>
       <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
       <div class="pdots">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
       <p class="psum">${summary(t)}</p>
       ${hist(t)}
     </div>
-    <div class="pright"><div class="pchat"><div class="thread">${msgs || `<div class="hint2">Ask Claude anything about this task, like “split this into steps” or “draft the message to ${esc(t.owner || "Salem")}”. Type, or tap the mic and speak.</div>`}
+    <div class="pright"><div class="pchat"><div class="thread">${msgs}
       ${t.waiting ? `<div class="pending"><span></span>Sent. Claude answers within the hour.<button class="cancel" data-act="unsend">Cancel</button></div>` : ""}</div></div>
       <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
         <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
@@ -624,14 +635,15 @@ document.addEventListener("change", e => {
   if (sel === "day") { S.day = e.target.value; remember(); S.anim = "list"; return render(); }
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
   if (e.target.id === "f-due") S.dpick = false; const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
-document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
+document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
+  if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.open || S.menu || S.adding || S.pick)) closeTask();
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "nt") { e.preventDefault(); $("#add").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "pdraft") { e.preventDefault(); $("#psay").requestSubmit(); }
-  if (e.key === "Enter" && e.target.dataset && e.target.dataset.f && e.target.tagName !== "TEXTAREA") e.target.blur();
+  if (e.key === "Enter" && e.target.dataset && e.target.dataset.f && (e.target.tagName !== "TEXTAREA" || e.target.id === "f-title")) { e.preventDefault(); e.target.blur(); }
 });
 document.addEventListener("submit", async e => {
   e.preventDefault();

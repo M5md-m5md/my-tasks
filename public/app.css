@@ -512,3 +512,14 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .ghost.g2{z-index:1;transform:translateY(27px) scale(.9);opacity:.45}
 .pnav{gap:6px}
 @media (min-width:900px){.stack .panel.bare{height:min(620px,calc(100dvh - 60px))}}
+
+/* Pop-up tidy: wrapping title, even chips, quiet Assign */
+.panel.bare .ttl{display:block;resize:none;overflow:hidden;line-height:1.22;min-height:0;font-family:inherit;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.pchips{align-items:center}
+.pchip,button.pchip{box-sizing:border-box;height:36px;line-height:1;margin:0;vertical-align:middle;border:0}
+.pchip input{height:auto;line-height:1.2;min-width:3ch;max-width:min(26ch,60vw);text-overflow:ellipsis}
+.pchip.empty{background:var(--chip);border:0;color:var(--dim);font-weight:600}
+.pchip.empty i{color:var(--dim)}
+.pchip.empty input::placeholder{color:var(--dim);opacity:1}
+.ptop .pcrumb:empty{flex:1}
+@media (max-width:899px){.pchips{gap:6px}.pchip,button.pchip{padding:0 11px;gap:5px}}
