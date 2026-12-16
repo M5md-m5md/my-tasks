@@ -164,6 +164,13 @@ function wins() {
   return `<section class="wins glass"><div class="wt">🏆 This week's wins</div><div class="wn"><b>${done.length}</b> tasks done${projs.length ? ` across ${projs.map(esc).join(", ")}` : ""}${streak() > 1 ? ` · 🔥 ${streak()}-day streak` : ""}</div>
     <ul>${done.slice(0, 5).map(t => `<li>✓ ${esc(t.title)}</li>`).join("")}</ul>${done.length > 5 ? `<small>and ${done.length - 5} more</small>` : ""}</section>`;
 }
+function weekBars(mine) {
+  const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const days = [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+  const counts = days.map(d => mine.filter(t => t.status === "done" && new Date(t.doneAt || t.updated).toDateString() === d.toDateString()).length);
+  const max = Math.max(3, ...counts), today = new Date().toDateString();
+  return `<div class="wbars">${days.map((d, i) => `<div class="wb ${d.toDateString() === today ? "on" : ""}"><div class="wtrack"><i style="height:${Math.round(counts[i] / max * 100)}%"></i>${counts[i] ? `<em>${counts[i]}</em>` : ""}</div><small>${"MTWTFSS"[i]}</small></div>`).join("")}</div>`;
+}
 function progress() {
   const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
   const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
@@ -171,7 +178,7 @@ function progress() {
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
   const msg = !total ? "Nothing due today. Pick something from Tomorrow and get ahead." : !left ? "All clear for today. Great work! 🎉" : !done ? `${left} to go today. Tick the first one off!` : `${done} done, ${left} to go. Keep it rolling!`;
   const st = streak();
-  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div></div>`;
+  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}</div>`;
 }
 function workView(mine) {
   const pool = mine.filter(t => !S.pf || t.project === S.pf);
@@ -183,7 +190,7 @@ function workView(mine) {
   const top = pool.filter(t => t.star && t.status !== "check");
   const rest2 = rest.filter(t => !t.star);
   const shown2 = rest2.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + brief(mine) + progress() + wins() + projFilter(mine) + (fp ? projectTalk(fp) : "") +
+  return head("My Work", "", "", true) + brief(mine) + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) + (fp ? projectTalk(fp) : "") +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
     (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold();

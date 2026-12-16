@@ -340,3 +340,6 @@ html{background:var(--bg)}
 .dtext{white-space:normal}
 .dsrc{font-size:13.5px;color:var(--dim);font-style:italic}
 .dfoot{font-size:12px;color:var(--dim)}
+
+/* option-only pieces (hidden in the current design) */
+.wbars,.askbar{display:none}
