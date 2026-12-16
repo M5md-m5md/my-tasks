@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="d" data-pl="1"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My Tasks · pop-up options</title>
+<meta name="claude:search" content="Five layouts for the My Tasks task pop-up to compare: Clean, Tabs, Split, Minimal and List. All buttons work on a copy of the tasks.">
+<style>:root{color-scheme:light dark;
+--bg:light-dark(#EEF0EE,#1B1E1F);--card:light-dark(rgba(255,255,255,.62),rgba(48,52,54,.52));--solid:light-dark(#F7F8F6,#25292A);--line:light-dark(rgba(15,40,35,.08),rgba(255,255,255,.09));
+--ink:light-dark(#1A1D1E,#F0F2F1);--dim:light-dark(#686E70,#A3A9A7);--teal:light-dark(#0F3530,#D6ECE2);--on:light-dark(#F4F6F4,#13201B);
+--green:light-dark(#1F6B40,#74D29A);--gsoft:light-dark(rgba(31,107,64,.12),rgba(116,210,154,.16));--chip:light-dark(rgba(15,40,35,.06),rgba(255,255,255,.08));
+--amber:light-dark(#9A5B00,#F2C06E);--asoft:light-dark(rgba(196,127,0,.12),rgba(242,192,110,.15));
+--blue:light-dark(#1F5A8A,#9CC7EE);--bsoft:light-dark(rgba(31,90,138,.1),rgba(156,199,238,.14));--red:light-dark(#B4432F,#F29C8C);
+--gline:light-dark(rgba(255,255,255,.75),rgba(255,255,255,.10));--gshadow:light-dark(0 1px 1px rgba(15,40,35,.04),0 1px 1px rgba(0,0,0,.2)),light-dark(0 8px 28px rgba(15,40,35,.07),0 10px 30px rgba(0,0,0,.25));
+--blur:blur(26px) saturate(175%)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+body{overflow-x:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn{font-weight:600;padding:11px 20px;border-radius:999px;background:var(--teal);color:var(--on)}
+.link{color:var(--dim);font-size:14px;text-decoration:underline}
+.meta{font-size:14px;color:var(--dim);margin:0}
+.in{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:11px 13px;width:100%;outline:none}
+.mono{font:13px ui-monospace,Menlo,monospace;word-break:break-all}
+.row2{display:flex;justify-content:space-between;align-items:center;gap:10px}
+
+/* layout: phone first */
+.side{display:none}
+.main{max-width:720px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom))}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;grid-template-columns:repeat(3,1fr);background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.tabs .nv{display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:600;color:var(--dim);padding:6px 0;position:relative}
+.tabs .nv.on{color:var(--green)}
+.tabs .nv em{display:none}
+
+.vh{display:flex;align-items:center;gap:8px;margin:6px 0 14px}
+.vh .vt{flex:1}
+.vh h2{font-size:30px;line-height:1.15;letter-spacing:-.025em;margin:0;color:var(--teal)}
+.vh small{display:block;color:var(--dim);font-size:14px;margin-top:2px}
+.back{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--teal);margin-inline-start:-8px}
+.dots{width:36px;height:36px;border-radius:50%;font-size:20px;color:var(--dim);align-self:flex-start}
+.back:hover,.dots:hover{background:var(--chip)}
+
+.sec{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.045em;margin:22px 4px 7px}
+.sec .n{font-weight:500}
+.sec.check{color:var(--amber)}.sec.late{color:var(--red)}
+.list{background:var(--card);border-radius:16px;border:1px solid var(--line);overflow:hidden}
+.task{display:flex;gap:13px;align-items:flex-start;padding:13px 15px;border-top:1px solid var(--line);cursor:pointer}
+.task:first-child{border-top:0}
+.task:hover{background:color-mix(in srgb,var(--chip) 60%,transparent)}
+.task .body{flex:1}
+.task .t{font-weight:550;line-height:1.35}
+.task.done .t{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--line)}
+.task .sub{font-size:13.5px;color:var(--dim);margin-top:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.who,.tg{font-size:12px;font-weight:600;border-radius:999px;padding:2px 9px;background:var(--chip);color:var(--dim)}
+.who{background:var(--teal);color:var(--on)}
+.tg.doing{background:var(--bsoft);color:var(--blue)}
+.tg.news{background:var(--gsoft);color:var(--green)}
+.tg.wait{background:var(--asoft);color:var(--amber)}
+.due{font-size:13px;color:var(--dim);white-space:nowrap;padding-top:2px;font-variant-numeric:tabular-nums}
+.due.late{color:var(--red);font-weight:600}
+.ring{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid color-mix(in srgb,var(--dim) 70%,transparent);margin-top:1px;display:grid;place-items:center}
+.ring:hover{border-color:var(--green)}
+.ring.doing{border-color:var(--blue)}
+.ring.doing::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.ring.check{border-color:var(--amber)}
+.ring.check::after{content:"";width:10px;height:2.5px;border-radius:2px;background:var(--amber)}
+.ring.done{border-color:var(--green);background:var(--green)}
+.ring.done::after{content:"";width:9px;height:5px;border:2.5px solid var(--on);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.more{display:block;width:100%;text-align:start;padding:12px 16px;color:var(--dim);font-size:14px}
+.empty{padding:26px 18px;text-align:center;color:var(--dim);background:var(--card);border:1px dashed var(--line);border-radius:16px;margin-top:14px}
+.addrow{display:flex;align-items:center;gap:12px;padding:11px 15px;margin-top:12px;border-radius:14px;color:var(--dim)}
+.addrow:focus-within{background:var(--card);box-shadow:0 0 0 1px var(--line)}
+.addrow .plus{width:24px;text-align:center;font-size:22px;line-height:1}
+.addrow input{flex:1;border:0;background:none;outline:none}
+
+/* projects */
+.cards{display:grid;gap:10px}
+.card{display:grid;gap:2px;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.card b{font-size:17px}.card span{font-size:14px;color:var(--dim)}
+.road{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 18px;margin-bottom:6px;overflow-x:auto}
+.rl{font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:14px}
+.steps{display:grid}
+.st{display:grid;justify-items:center;align-content:start;text-align:center;gap:3px;position:relative;padding:0 4px}
+.st::before{content:"";position:absolute;top:13px;left:50%;width:100%;height:3px;background:var(--line);z-index:0}
+.st:last-child::before{display:none}
+.st.lit::before{background:var(--green)}
+.st i{width:28px;height:28px;border-radius:50%;background:var(--card);border:2px solid var(--line);position:relative;z-index:1;display:grid;place-items:center;margin-bottom:6px}
+.st.done i{background:var(--green);border-color:var(--green)}
+.st.done i::after{content:"";width:9px;height:5px;border:2.5px solid var(--on);border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
+.st.now i{border-color:var(--green);box-shadow:0 0 0 5px var(--gsoft)}
+.st.now i::after{content:"";width:12px;height:12px;border-radius:50%;background:var(--green)}
+.st b{font-size:13.5px;font-weight:600;line-height:1.25}
+.st small{font-size:12px;color:var(--dim);line-height:1.3}
+.st.now small{color:var(--green);font-weight:600}
+.files{display:grid;gap:8px}
+.file{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px 15px;color:inherit;text-decoration:none}
+.file:hover{border-color:var(--green)}
+.file svg{color:var(--green);margin-top:1px}
+.file span{display:grid}.file b{font-weight:600}.file small{color:var(--dim);font-size:13px}
+
+/* task panel */
+.veil{position:fixed;inset:0;z-index:6;background:rgba(10,20,18,.32);display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--card);width:100%;height:100%;display:flex;flex-direction:column}
+.panel.small{height:auto;border-radius:22px 22px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+.ph{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line);font-size:14px;color:var(--dim);font-weight:600}
+.panel.small .ph{padding-top:14px}
+.ph span{flex:1;text-align:center}
+.ph .x{width:36px;height:36px;border-radius:50%;font-size:24px;color:var(--dim);visibility:hidden}
+.panel.small .ph .x{visibility:visible}
+.pb{flex:1;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.ttl{font-size:22px;font-weight:650;letter-spacing:-.015em;border:0;background:none;outline:none;padding:0;width:100%}
+.about{border:0;background:none;outline:none;padding:0;color:var(--dim);width:100%;margin-top:-6px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{font-size:14px;font-weight:600;padding:8px 0;border-radius:12px;background:var(--chip);color:var(--dim)}
+.seg button.on{color:var(--on)}
+.seg .on.todo{background:var(--teal)}.seg .on.doing{background:var(--blue)}.seg .on.check{background:var(--amber)}.seg .on.done{background:var(--green)}
+.kv{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.kv label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--dim)}
+.kv input{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px;color:var(--ink);outline:none;width:100%;min-height:38px}
+.kv input:focus{border-color:var(--green)}
+.thl{font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-top:8px}
+.thread{display:flex;flex-direction:column;gap:10px}
+.hint{color:var(--dim);font-size:14px;background:var(--bg);border-radius:14px;padding:12px 14px}
+.msg{display:grid;gap:3px;max-width:86%}
+.msg .bub{padding:10px 13px;border-radius:18px;font-size:15px;line-height:1.4}
+.msg small{font-size:11.5px;color:var(--dim);padding:0 6px}
+.msg.me{align-self:flex-end;justify-items:end}
+.msg.me .bub{background:var(--teal);color:var(--on);border-bottom-right-radius:6px}
+.msg.ai .bub{background:var(--gsoft);border-bottom-left-radius:6px}
+.pending{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--amber)}
+.pending span{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.4s infinite;flex:none}
+@keyframes pulse{50%{opacity:.3}}
+.composer{display:flex;gap:8px;align-items:flex-end;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.composer textarea{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:9px 15px;outline:none;max-height:160px;line-height:1.4}
+.composer textarea:focus{border-color:var(--green)}
+.mic,.sendb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none}
+.mic{background:var(--chip);color:var(--teal)}
+.mic.rec{background:var(--red);color:#fff;animation:pulse 1.2s infinite}
+.sendb{background:var(--teal);color:var(--on)}
+
+/* login + toast */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.login form{width:min(340px,100%);display:grid;gap:12px}
+.login h1{font-size:30px;letter-spacing:-.025em;margin:0 0 6px;color:var(--teal)}
+.err{color:var(--red);font-size:14px;min-height:20px}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--teal);color:var(--on);padding:9px 16px;border-radius:999px;font-size:14px;z-index:9;white-space:nowrap}
+.toast button{color:var(--on);font-weight:700;margin-inline-start:10px;text-decoration:underline}
+
+/* desktop */
+@media (min-width:900px){
+  .tabs,.ph .back,.vh .dots{display:none}
+  .layout{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+  .side{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto;border-inline-end:1px solid var(--line);padding:24px 14px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:var(--teal);padding:0 10px 18px}
+  .brand i{width:26px;height:26px;border-radius:8px;background:var(--teal) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9.5 16.5l4.5 4.5 8.5-9' stroke='%23F2F2EE' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100%}
+  .side .nv,.pj{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;font-size:14.5px;text-align:start;width:100%}
+  .side .nv svg{width:19px;height:19px;color:var(--dim)}
+  .side .nv span,.pj span{flex:1}
+  .side em,.pj em{font-style:normal;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .side .nv:hover,.pj:hover{background:var(--chip)}
+  .side .nv.on,.pj.on{background:var(--gsoft);color:var(--green);font-weight:600}
+  .side .nv.on svg{color:var(--green)}
+  .lab{font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin:18px 10px 4px}
+  .lab:empty{margin:8px 0 0}
+  .connect{display:flex;align-items:center;gap:8px;margin-top:auto;font-size:13px;color:var(--dim);padding:8px 10px;border-radius:10px}
+  .connect:hover{background:var(--chip)}
+  .cdot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+  .main{margin:0;max-width:820px;padding:34px 48px 80px}
+  .vh{margin-top:0}.vh h2{font-size:32px}
+  .cards,.files{grid-template-columns:repeat(2,1fr)}
+  .veil{background:transparent;pointer-events:none;justify-content:flex-end;align-items:stretch}
+  .panel{pointer-events:auto;width:440px;height:100vh;border-inline-start:1px solid var(--line);box-shadow:-24px 0 60px rgba(15,53,48,.09)}
+  .panel.small{height:auto;align-self:flex-start;margin:20px;border-radius:18px;border:1px solid var(--line);width:420px}
+  .ph{padding:14px 16px}.ph span{text-align:start}.ph .x{visibility:visible}
+}
+
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+.pb p.meta b{color:var(--ink)}
+
+
+.addbtn{width:40px;height:40px;border-radius:50%;background:var(--teal);color:var(--on);font-size:26px;line-height:1;display:grid;place-items:center;flex:none;box-shadow:0 2px 8px rgb(0 0 0/.12)}
+.dtabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:4px -2px 2px;padding:2px}
+.dtabs::-webkit-scrollbar{display:none}
+.dtabs button{flex:none;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;background:var(--chip);color:var(--dim);white-space:nowrap}
+.dtabs button em{font-style:normal;font-weight:500;opacity:.75;margin-inline-start:3px}
+.dtabs button.on{background:var(--teal);color:var(--on)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 10px;padding:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;border:1px solid var(--line);color:var(--dim);background:var(--card)}
+.chip.on{border-color:var(--green);color:var(--green);background:var(--gsoft)}
+.task{align-items:center}
+.task .rt{display:flex;align-items:center;gap:8px;flex:none}
+.pill{font-size:12px;font-weight:600;color:var(--dim);background:var(--chip);border-radius:999px;padding:2px 9px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task .due{padding-top:0}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-inline-end:7px;vertical-align:1px}
+.dot.news{background:var(--green)}.dot.wait{background:var(--amber)}
+.newf{display:grid;gap:14px}
+.toast{white-space:normal!important;max-width:calc(100vw - 32px);text-align:center;line-height:1.35}
+.newf .btn{justify-self:stretch;padding:13px}
+
+/* ---------- liquid glass ---------- */
+body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 12% 8%,light-dark(rgba(116,196,150,.35),rgba(70,150,110,.22)),transparent 70%),
+  radial-gradient(38% 32% at 92% 18%,light-dark(rgba(140,190,220,.32),rgba(80,120,160,.18)),transparent 70%),
+  radial-gradient(45% 40% at 70% 95%,light-dark(rgba(200,225,200,.45),rgba(60,90,80,.22)),transparent 70%),var(--bg)}
+html,body{background:transparent}
+html{background:var(--bg)}
+.list,.road,.card,.file,.empty,.ptalk,.glass,.panel.small{background:var(--card);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gline);box-shadow:var(--gshadow)}
+.list{border-radius:20px}
+.task{border-top-color:var(--line)}
+.task:hover{background:light-dark(rgba(255,255,255,.45),rgba(255,255,255,.04))}
+.road,.ptalk{border-radius:22px}
+.card,.file{border-radius:18px}
+.tabs{background:light-dark(rgba(250,251,250,.66),rgba(40,44,46,.6));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-top:1px solid var(--gline);
+  left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:24px;border:1px solid var(--gline);box-shadow:var(--gshadow);padding:6px}
+.main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+.dtabs button,.chip{-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.dtabs button{background:var(--card);border:1px solid var(--gline)}
+.dtabs button.on{background:var(--teal);border-color:transparent}
+.chip{background:var(--card);border-color:var(--gline)}
+.addbtn{box-shadow:0 6px 18px light-dark(rgba(15,53,48,.25),rgba(0,0,0,.4))}
+.veil{background:light-dark(rgba(20,30,28,.18),rgba(0,0,0,.35));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.panel{background:light-dark(rgba(247,248,246,.86),rgba(34,38,40,.86));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.kv input,.composer textarea,.in{background:var(--chip);border-color:transparent}
+.kv input:focus,.composer textarea:focus,.notes:focus{border-color:var(--green)}
+.toast{background:light-dark(rgba(15,53,48,.92),rgba(214,236,226,.94));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.notes{width:100%;resize:none;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.45;outline:none;min-height:96px}
+.histbtn{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin-top:2px;width:100%;text-align:start}
+.histbtn .n{font-weight:500}.histbtn i{margin-inline-start:auto;font-style:normal;text-transform:none;letter-spacing:0;color:var(--green);font-size:13px;font-weight:600}
+.hist{list-style:none;margin:0;padding:0 0 0 14px;border-inline-start:2px solid var(--line);display:grid;gap:10px}
+.hist li{display:grid;gap:1px;position:relative}
+.hist li::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px var(--solid)}
+.hist b{font-weight:550;font-size:14px}.hist small{color:var(--dim);font-size:12px}
+.ptalk{padding:16px;margin:12px 0 4px;display:grid;gap:12px}
+.ptalk .rl{margin-bottom:0}
+.hint2{margin:0;color:var(--dim);font-size:14px}
+.composer.inl{padding:0;border:0}
+.side{background:light-dark(rgba(255,255,255,.35),rgba(30,33,35,.45));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.pj .dot{margin-inline-end:6px}
+@media (min-width:900px){
+  .tabs{display:none}
+  .veil{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .veil:has(.panel.small){background:light-dark(rgba(20,30,28,.12),rgba(0,0,0,.3))}
+  .side{border-inline-end:1px solid var(--gline)}
+  .panel{border-inline-start:1px solid var(--gline);box-shadow:-24px 0 60px light-dark(rgba(15,53,48,.10),rgba(0,0,0,.35))}
+  .main{padding-bottom:80px}
+}
+.brand i{background-color:light-dark(#0F3530,#1F6B40)!important}
+
+/* ---------- delight ---------- */
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.35)}100%{transform:scale(1)}}
+@keyframes slidein{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sheet{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes bubble{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@keyframes shine{0%{background-position:-200% 0}100%{background-position:200% 0}}
+.main.enter .vh,.main.enter .prog,.main.enter .chips,.main.enter .dtabs,.main.enter .road,.main.enter .ptalk,.main.enter .sec,.main.enter .task,.main.enter .card,.main.enter .file,.main.enter .empty{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.main.enter .prog{animation-delay:.04s}.main.enter .chips{animation-delay:.07s}.main.enter .dtabs,.main.enter .road{animation-delay:.09s}.main.enter .ptalk{animation-delay:.12s}
+.main.enter .task:nth-child(1){animation-delay:.14s}.main.enter .task:nth-child(2){animation-delay:.18s}.main.enter .task:nth-child(3){animation-delay:.22s}.main.enter .task:nth-child(4){animation-delay:.26s}.main.enter .task:nth-child(5){animation-delay:.3s}.main.enter .task:nth-child(n+6){animation-delay:.34s}
+.main.enter .sec{animation-delay:.12s}
+.ring{transition:transform .15s,background .25s,border-color .25s}
+.ring:hover{transform:scale(1.08);border-color:var(--green)}
+.ring:active{transform:scale(.9)}
+.task.completing .ring,.ring.popdone{background:var(--green);border-color:var(--green);animation:springin .5s cubic-bezier(.34,1.8,.5,1)}
+.ring.popdone{box-shadow:0 0 0 0 rgba(47,168,100,.5);animation:springin .5s cubic-bezier(.34,1.8,.5,1),halo .7s ease-out}
+.ring .ck{width:16px;height:16px;stroke:#fff;stroke-width:3;stroke-dasharray:20;stroke-dashoffset:20;animation:draw .32s .1s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes springin{0%{transform:scale(.7)}45%{transform:scale(1.28)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes halo{0%{box-shadow:0 0 0 0 light-dark(rgba(31,107,64,.45),rgba(116,210,154,.45))}100%{box-shadow:0 0 0 14px rgba(0,0,0,0)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tt{background:linear-gradient(var(--green),var(--green)) no-repeat 0 58%/0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .38s .22s cubic-bezier(.6,0,.2,1),color .3s .3s}
+.task.completing .tt{background-size:100% 2px;color:var(--dim)}
+.task.completing{overflow:hidden;background:light-dark(rgba(31,107,64,.06),rgba(116,210,154,.07))}
+.ring:active{transform:scale(.82)!important;transition:transform .08s}
+.seg button.done.popdone{background:var(--green);color:var(--on);animation:springin .5s cubic-bezier(.34,1.8,.5,1),halo .7s ease-out}
+.spark{position:fixed;z-index:50;width:7px;height:7px;border-radius:50%;pointer-events:none}
+.panel.opening:not(.small){animation:slidein .32s cubic-bezier(.2,.8,.2,1)}
+.panel.small.opening{animation:sheet .32s cubic-bezier(.2,.8,.2,1)}
+.fresh .msg:last-child{animation:bubble .3s cubic-bezier(.3,1.4,.5,1) both;transform-origin:bottom right}
+.fresh .msg.ai:last-child{transform-origin:bottom left}
+.addbtn{transition:transform .2s cubic-bezier(.3,1.6,.5,1)}.addbtn:hover{transform:rotate(90deg) scale(1.06)}.addbtn:active{transform:scale(.9)}
+.sendb,.mic,.dtabs button,.chip,.card{transition:transform .15s}.sendb:active,.mic:active,.dtabs button:active,.chip:active,.card:active{transform:scale(.94)}
+.prog{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:20px;margin:-2px 0 12px}
+.pnum{display:grid;justify-items:center;min-width:56px}
+.pnum b{font-size:28px;line-height:1;color:var(--green);font-variant-numeric:tabular-nums}
+.pnum small{font-size:11px;color:var(--dim);font-weight:600;white-space:nowrap}
+.pmid{flex:1;display:grid;gap:8px}
+.pmsg{font-size:14.5px;font-weight:550}
+.pbar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--green),light-dark(#3FAF6E,#9BE3B6),var(--green));background-size:200% 100%;transition:width .9s cubic-bezier(.2,.8,.2,1);animation:shine 2.4s linear infinite}
+.prog.win{background:linear-gradient(120deg,var(--gsoft),var(--card))}
+.prog.win .pnum b{animation:pop .6s .3s cubic-bezier(.3,1.6,.5,1) both}
+.starters{display:flex;gap:6px;flex-wrap:wrap}
+.starters .chip{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+@keyframes fadein{from{opacity:0}to{opacity:1}}
+.main.swap .sec,.main.swap .list,.main.swap .empty{animation:fadein .18s ease-out both}
+.dtabs button{transition:background .2s,color .2s,transform .15s}
+
+.dfold{display:flex;align-items:center;gap:8px;width:100%;margin:22px 0 8px;padding:10px 14px;border-radius:16px;background:var(--card);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gline);font-size:14px;font-weight:600;color:var(--dim);text-align:start}
+.dfold .dck{width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:12px}
+.dfold .n{font-weight:500}.dfold i{margin-inline-start:auto;font-style:normal;color:var(--green);font-size:13px}
+.dfold.bump .dck{animation:springin .5s cubic-bezier(.34,1.8,.5,1)}
+.donelist .task .tt{color:var(--dim);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--green) 60%,transparent)}
+.donelist .ring.done{background:var(--green);border-color:var(--green)}
+.dhint{margin:6px 4px 0;font-size:12.5px;color:var(--dim)}
+.toast{display:flex;align-items:center;gap:10px;width:max-content}.toast button{margin:0;flex:none}
+
+/* brief, top 3, streak, wins, nudge, swipe */
+.brief{display:flex;gap:10px;align-items:flex-start;margin:-4px 2px 12px;font-size:14.5px;line-height:1.45;color:var(--ink)}
+.brief p{margin:0}.brief b{font-weight:650}
+.bav{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;background:linear-gradient(135deg,#2FA864,#1F6B40);box-shadow:0 3px 10px rgba(31,107,64,.3)}
+.sec.top{color:var(--amber)}
+.toplist{border-color:light-dark(rgba(196,127,0,.25),rgba(242,192,110,.25))}
+.star{color:#E0A100;margin-inline-end:6px}
+.starbtn{font-size:12.5px;font-weight:650;padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--dim);flex:none;transition:transform .15s}
+.starbtn.on{background:var(--asoft);color:var(--amber)}
+.starbtn:active{transform:scale(.92)}
+.ph span{flex:1}
+.streak{display:inline-block;margin-inline-start:8px;font-size:12.5px;font-weight:650;padding:1px 8px;border-radius:999px;background:var(--asoft);color:var(--amber)}
+.wins{border-radius:20px;padding:14px 16px;margin:0 0 12px;background:linear-gradient(135deg,light-dark(rgba(242,192,110,.22),rgba(242,192,110,.12)),var(--card))}
+.wins .wt{font-weight:700;font-size:15px}.wins .wn{font-size:14px;color:var(--dim);margin:2px 0 6px}.wins .wn b{color:var(--ink);font-size:18px}
+.wins ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:14px}.wins small{color:var(--dim)}
+.nudge{font-size:12.5px;font-weight:650;padding:4px 11px;border-radius:999px;background:var(--gsoft);color:var(--green);transition:transform .15s}
+.nudge:active{transform:scale(.92)}
+.task{position:relative;transform:translateX(var(--sx,0));transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.task.swiping{transition:none}
+.list{position:relative}
+.task.swiping::before{content:"✓ Done";position:absolute;inset:0;display:flex;align-items:center;padding:0 18px;font-weight:700;font-size:14px;z-index:-1}
+.task.swiping[data-sw=done]::before{content:"✓ Done";background:var(--gsoft);color:var(--green);justify-content:flex-start;transform:translateX(calc(-1 * var(--sx)))}
+.task.swiping[data-sw=tmr]::before{content:"Tomorrow →";background:var(--bsoft);color:var(--blue);justify-content:flex-end;transform:translateX(calc(-1 * var(--sx)))}
+.task.swiping.armed[data-sw=done]::before{background:var(--green);color:#fff}
+.task.swiping.armed[data-sw=tmr]::before{background:var(--blue);color:#fff}
+
+.promptbox{display:flex;gap:8px;align-items:flex-end;background:var(--chip);border-radius:18px;padding:10px 10px 10px 14px;border:1px solid transparent}
+.promptbox:focus-within{border-color:var(--green)}
+.promptbox textarea{flex:1;border:0;background:none;outline:none;resize:none;font-size:16px;line-height:1.45;min-height:72px}
+.addok{margin:0;font-weight:650;color:var(--green)}
+.meta2{font-size:13px;color:var(--dim);margin-top:2px}
+.newf .list .task{cursor:pointer}
+
+.notes.ro{min-height:0;display:grid;gap:8px;font-size:15px;line-height:1.5}
+.dtext{white-space:normal}
+.dsrc{font-size:13.5px;color:var(--dim);font-style:italic}
+.dfoot{font-size:12px;color:var(--dim)}
+
+/* option-only pieces (hidden in the current design) */
+.wbars,.askbar{display:none}
+
+/* ================= D · Slate look (his pick, 16 Dec) ================= */
+/* shared: floating tab bar, week bars */
+[data-theme] .tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border-radius:26px;border:1px solid var(--gline);padding:6px;box-shadow:0 10px 30px rgb(0 0 0/.18)}
+[data-theme] .main{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+[data-theme=a] .wbars,[data-theme=b] .wbars,[data-theme=b2] .wbars{display:flex;gap:6px;align-items:flex-end;height:78px;flex:none}
+.wb{display:grid;justify-items:center;gap:4px}
+.wtrack{position:relative;width:16px;height:58px;border-radius:8px;background:var(--chip);display:flex;align-items:flex-end;overflow:visible}
+.wtrack i{display:block;width:100%;min-height:0;border-radius:8px;background:repeating-linear-gradient(135deg,var(--green) 0 3px,color-mix(in srgb,var(--green) 55%,transparent) 3px 6px)}
+.wtrack em{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:700;color:var(--ink)}
+.wb small{font-size:10.5px;font-weight:650;color:var(--dim)}
+.wb.on .wtrack i{background:var(--green)}
+.wb.on small{color:var(--ink)}
+.askbar{width:100%;align-items:center;gap:10px;text-align:start}
+.askbar span{flex:1;color:var(--dim)}
+.askbar i{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;font-style:normal}
+
+/* ---------- D · Slate (People/Devices screen) ---------- */
+html[data-theme=d]{
+--bg:light-dark(#C9CDD1,#1D2023);--card:light-dark(rgba(236,238,240,.8),rgba(46,50,54,.8));--solid:light-dark(#E9EBED,#272A2E);--line:light-dark(rgba(20,25,30,.08),rgba(255,255,255,.08));
+--ink:light-dark(#1B1E21,#EEF0F2);--dim:light-dark(#646B72,#A2A8AE);--teal:light-dark(#1B1E21,#F2D04B);--on:light-dark(#FFFFFF,#1B1E21);
+--green:light-dark(#2B2F33,#F2D04B);--gsoft:light-dark(rgba(242,208,75,.4),rgba(242,208,75,.16));--chip:light-dark(rgba(20,25,30,.07),rgba(255,255,255,.08));--gline:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.08))}
+html[data-theme=d] body{background:linear-gradient(180deg,light-dark(#D3D7DA,#23272A),light-dark(#B9BEC3,#17191B));background-attachment:fixed}
+[data-theme=d] .vh h2{font-size:40px;font-weight:300;letter-spacing:-.035em;color:var(--ink)}
+[data-theme=d] .wbars{display:flex;gap:5px;align-items:flex-end;height:78px;flex:none}
+[data-theme=d] .prog{background:var(--card);border:1px solid var(--gline);border-radius:30px;padding:18px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"num bars" "mid mid";gap:12px 18px;align-items:end}
+[data-theme=d] .pnum{grid-area:num;justify-items:start}[data-theme=d] .pnum b{font-size:52px;font-weight:300;color:var(--ink)}
+[data-theme=d] .wbars{grid-area:bars;justify-self:end}[data-theme=d] .pmid{grid-area:mid}
+[data-theme=d] .wtrack{width:20px;border-radius:6px}
+[data-theme=d] .wtrack i{border-radius:6px;background:repeating-linear-gradient(135deg,light-dark(#2B2F33,#cfd3d6) 0 2px,transparent 2px 5px)}
+[data-theme=d] .wb.on .wtrack i{background:#F2D04B}
+[data-theme=d] .pbar{height:30px;border-radius:15px;background:repeating-linear-gradient(135deg,var(--chip) 0 2px,transparent 2px 6px);border:1px solid var(--line)}
+[data-theme=d] .pbar i{background:linear-gradient(90deg,#1B1E21 0 55%,#F2D04B 55%);animation:none;border-radius:15px}
+[data-theme=d] .brief{background:var(--card);border-radius:24px;padding:14px 16px;border:1px solid var(--gline)}
+[data-theme=d] .bav{background:#F2D04B;color:#1B1E21;box-shadow:none}
+[data-theme=d] .list{--card:#2A2D31;--ink:#F0F1F2;--dim:#A3A8AD;--line:rgba(255,255,255,.07);--chip:rgba(255,255,255,.1);--teal:#F2D04B;--on:#1B1E21;--green:#F2D04B;background:#2A2D31;color:var(--ink);border:0;border-radius:28px;padding:6px 4px}
+[data-theme=d] .list .ring.done::after{border-color:#1B1E21}
+[data-theme=d] .sec{text-transform:none;letter-spacing:-.01em;font-size:16px;font-weight:500;color:var(--ink)}
+[data-theme=d] .dtabs button,[data-theme=d] .chip{border-radius:999px;border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.2));background:transparent}
+[data-theme=d] .dtabs button.on,[data-theme=d] .chip.on{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);border-color:transparent}
+[data-theme=d] .addbtn{background:#1B1E21;color:#fff;box-shadow:none}
+[data-theme=d] .card,[data-theme=d] .road,[data-theme=d] .wins,[data-theme=d] .ptalk,[data-theme=d] .dfold{border-radius:28px}
+[data-theme=d] .wins{background:linear-gradient(135deg,rgba(242,208,75,.35),var(--card) 70%)}
+[data-theme=d] .tabs{background:light-dark(rgba(27,30,33,.92),rgba(27,30,33,.92))}[data-theme=d] .tabs .nv{color:#9aa0a6}[data-theme=d] .tabs .nv.on{color:#F2D04B}
+
+
+/* ================= centered pop-ups (phone + desktop) ================= */
+@keyframes popin{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:none}}
+.veil,.veil:has(.panel.small){pointer-events:auto;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:light-dark(rgba(25,30,35,.28),rgba(0,0,0,.5));-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.panel,.panel.small{width:min(640px,100%);height:auto;max-height:100%;margin:0;align-self:center;border-radius:26px;border:1px solid var(--gline);box-shadow:0 30px 80px light-dark(rgba(20,25,30,.25),rgba(0,0,0,.55));overflow:hidden;background:light-dark(rgba(240,242,244,.96),rgba(36,39,43,.96));padding-bottom:0}
+.panel.small{width:min(520px,100%)}
+.panel .pb{flex:1 1 auto;min-height:0}
+.panel .ph,.panel.small .ph{padding:12px 12px 10px 18px}
+.panel .ph span{text-align:start}
+.panel .ph .back{display:none}
+.panel .ph .x{visibility:visible;display:grid;place-items:center;background:var(--chip)}
+.panel .composer{padding-bottom:12px}
+.panel.opening,.panel.small.opening,.panel.opening:not(.small){animation:popin .26s cubic-bezier(.2,.8,.2,1)}
+[data-theme=d] .brand i{background-color:light-dark(#1B1E21,#3A3F44)!important}
+.pending .cancel{margin-inline-start:auto;font-size:13px;font-weight:650;color:var(--ink);padding:4px 12px;border-radius:999px;background:var(--chip);flex:none}
+.pending .cancel:hover{background:color-mix(in srgb,var(--chip) 60%,var(--dim) 20%)}
+[data-theme=d] .toast{background:#1B1E21;color:#fff}[data-theme=d] .toast button{color:#F2D04B}
+
+/* shared pieces for pop-up options */
+.ptop{display:flex;align-items:center;gap:8px}
+.ptop .ttl{flex:1}
+.ptop .x{width:36px;height:36px;border-radius:50%;font-size:22px;color:var(--dim);background:var(--chip);display:grid;place-items:center;flex:none}
+.pcrumb{flex:1;font-size:13px;font-weight:600;color:var(--dim)}
+.starbtn{height:36px;padding:0 12px}
+.pl1 .ph,.pl2 .ph,.pl4 .ph,.pl5 .ph{display:none}
+.panel[class*=pl] .ttl{font-size:23px;font-weight:700;letter-spacing:-.02em}
+.psum{margin:0;font-size:15px;line-height:1.55;color:var(--ink)}
+.psum .dsrc{margin-top:8px;font-size:13px;color:var(--dim)}
+.pfoot{margin:-4px 0 0;font-size:12.5px;color:var(--dim)}
+.hint2{font-size:14px;color:var(--dim)}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{position:relative;display:flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;background:var(--chip);font-size:14px;font-weight:600;cursor:pointer}
+.pchip i{font-style:normal;color:var(--dim);font-size:13px}
+.pchip input{border:0;background:none;outline:none;font:inherit;color:var(--ink);width:9ch;padding:0}
+.pchip input[type=date]{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.pchip:focus-within{box-shadow:0 0 0 2px var(--green)}
+.panel[class*=pl] .seg button{padding:7px 0;font-size:13.5px}
+/* 1 clean */
+.pl1 .pb{gap:14px;padding:20px 20px 14px}
+.pl1 .histbtn{border-top:1px solid var(--line);padding-top:12px}
+/* 2 tabs */
+.pl2 .pb{gap:14px;padding:20px 20px 14px}
+.ptabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--chip)}
+.ptabs button{flex:1;padding:8px 0;border-radius:10px;font-size:14px;font-weight:600;color:var(--dim)}
+.ptabs button em{font-style:normal;font-size:12px;opacity:.7}
+.ptabs button.on{background:var(--solid);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.pask{padding:12px 16px 16px;border-top:1px solid var(--line)}
+.pchatbtn{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:999px;background:var(--teal);color:var(--on);font-weight:650}
+.pchatbtn svg{width:18px;height:18px}
+/* 3 split */
+.pl3{width:min(960px,100%)!important}
+.pl3 .ph{display:none}
+.psplit{display:grid;grid-template-columns:1fr;min-height:0;flex:1;overflow:auto}
+.pleft{padding:20px;display:flex;flex-direction:column;gap:14px}
+.pright{display:flex;flex-direction:column;border-top:1px solid var(--line);background:light-dark(rgba(0,0,0,.025),rgba(0,0,0,.15))}
+.pright .thl{padding:16px 18px 0;margin:0}
+.pchat{flex:1;padding:12px 18px;overflow:auto}
+@media (min-width:900px){.psplit{grid-template-columns:1.1fr .9fr;overflow:hidden}.pleft{overflow:auto}.pright{border-top:0;border-inline-start:1px solid var(--line);min-height:0}.pl3{height:min(640px,100%)}}
+/* 4 minimal */
+.pl4 .pb{gap:14px;padding:20px 20px 14px}
+.pstep{display:grid;grid-template-columns:repeat(4,1fr);position:relative}
+.pstep::before{content:"";position:absolute;left:12.5%;right:12.5%;top:9px;height:2px;background:var(--line)}
+.pstep button{display:grid;justify-items:center;gap:6px;position:relative;font-size:12.5px;font-weight:600;color:var(--dim)}
+.pstep i{width:20px;height:20px;border-radius:50%;background:var(--solid);border:2px solid var(--line)}
+.pstep .past i{background:var(--green);border-color:var(--green)}
+.pstep .now i{box-shadow:0 0 0 5px var(--gsoft)}
+.pstep .now span{color:var(--ink)}
+.pmore{align-self:flex-start;font-size:13.5px;font-weight:600;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
+/* 5 properties */
+.pl5 .pb{gap:14px;padding:20px 20px 14px}
+.props{display:grid;border-top:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:10px;min-height:46px;border-bottom:1px solid var(--line);font-size:14.5px}
+.prow>span{color:var(--dim);font-weight:600;font-size:13.5px}
+.prow input{border:0;background:none;outline:none;font:inherit;color:var(--ink);padding:8px 0;width:100%}
+.prow input:focus{background:var(--chip);border-radius:8px;padding:8px}
+.prow .seg{padding:6px 0}
+
+.pvsw{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:30;display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(20,20,24,.86);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:0 6px 20px rgb(0 0 0/.25);max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+.pvsw button{flex:none;font:600 12.5px/1 -apple-system,system-ui,sans-serif;color:#ddd;padding:7px 12px;border-radius:999px;white-space:nowrap}
+.pvsw button.on{background:#F2D04B;color:#111}
+.veil{padding-top:calc(56px + env(safe-area-inset-top))!important}
+.main{padding-top:calc(52px + env(safe-area-inset-top))!important}</style></head><body>
+<div class="pvsw"><button data-pl="1">1 · Clean</button><button data-pl="2">2 · Tabs</button><button data-pl="3">3 · Split</button><button data-pl="4">4 · Minimal</button><button data-pl="5">5 · List</button></div>
+<div id="app"></div>
+<script>(function(){
+window.__showWins = true;
+const DATA = {"tasks": [{"id": 1, "title": "Brief trademark lawyer", "about": "Protect the Majlis name before launch", "project": "Majlis", "status": "todo", "due": "", "owner": "", "source": "", "notes": "Find a UAE trademark lawyer and brief them on the Majlis name.\n16 Dec: name research found 16 GCC users of Majlis, 4 in meeting or team software.", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}, {"at": "2026-12-16T20:47:10.822Z", "by": "Claude", "text": "added to the details"}]}, {"id": 2, "title": "Review and finalize web app", "about": "Majlis web app design", "project": "Majlis", "status": "check", "due": "2026-12-16", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 3, "title": "Web app hand-off to Salem", "about": "Give Salem the final web design to build", "project": "Majlis", "status": "todo", "due": "", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 4, "title": "Build and launch web app", "about": "The Majlis website, after the mobile app", "project": "Majlis", "status": "todo", "due": "", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 5, "title": "Push login changes for Salem", "about": "Flow app design and login", "project": "Majlis", "status": "doing", "due": "2026-12-17", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 6, "title": "Set AI monthly budget ceiling", "about": "Monthly AI cost for 40 people", "project": "Majlis", "status": "doing", "due": "2026-12-17", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 7, "title": "Abey confirms direction", "about": "Agree the Jan\u2013Feb plan with Abey", "project": "Majlis", "status": "doing", "due": "", "owner": "Abey", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 8, "title": "Week-by-week timeline from Salem and Abey", "about": "Technical plan for internal use by end of Feb", "project": "Majlis", "status": "doing", "due": "", "owner": "Salem", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 9, "title": "Salem turns off username login", "about": "Flow login is email and password only", "project": "Majlis", "status": "doing", "due": "", "owner": "Salem", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 10, "title": "Go through mobile app and finalize architecture", "about": "Next step after the 14 Dec meeting", "project": "Majlis", "status": "todo", "due": "", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}], "star": true}, {"id": 11, "title": "Review master AI page", "about": "Master Majlis AI page", "project": "Majlis", "status": "doing", "due": "2026-12-16", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 12, "title": "Cancel Slack and monday.com", "about": "From March, everyone uses Majlis", "project": "Majlis", "status": "todo", "due": "", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 13, "title": "Salem sets up master repo and site lock", "about": "Master plan gets its own repo and proposals", "project": "Majlis", "status": "doing", "due": "", "owner": "Salem", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 14, "title": "Review updated master plan", "about": "Master Majlis AI page", "project": "Majlis", "status": "doing", "due": "2026-12-16", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 15, "title": "MakeSMMeasy safety fixes", "about": "Make makeSMMeasy safe to become the first extension", "project": "Majlis", "status": "todo", "due": "", "owner": "Developer", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 16, "title": "Salem uses makeSMMeasy in 8 Jan extension format", "about": "First Majlis extension", "project": "Majlis", "status": "todo", "due": "", "owner": "Salem", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 17, "title": "Review master update (survey, open questions)", "about": "Master plan update, 15 Dec", "project": "Majlis", "status": "done", "due": "2026-12-16", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-15T21:15:27.336585+00:00", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}], "doneAt": "2026-12-15T21:15:27.336585+00:00"}, {"id": 18, "title": "Four short interviews: Abey, Salem, Amin, Negar", "about": "Learn how the team works today", "project": "Majlis", "status": "done", "due": "", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-14T21:15:27.336585+00:00", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}], "doneAt": "2026-12-14T21:15:27.336585+00:00"}, {"id": 19, "title": "Copy master to the Mac folder (Mac offline)", "about": "Keep the Mac project folder complete", "project": "Majlis", "status": "done", "due": "", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-15T21:15:27.336585+00:00", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}], "doneAt": "2026-12-15T21:15:27.336585+00:00"}, {"id": 20, "title": "Review Sept CRM additions", "about": "September CRM files: what's still useful", "project": "Majlis", "status": "doing", "due": "2026-12-16", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 21, "title": "Does the brain reuse Perch code?", "about": "September CRM files: what's still useful", "project": "Majlis", "status": "doing", "due": "", "owner": "Salem", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 22, "title": "One company or many (in P-002)", "about": "One company or many", "project": "Majlis", "status": "todo", "due": "", "owner": "Salem", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}, {"id": 23, "title": "Share updated master with Salem and Abey", "about": "Master plan update, 15 Dec", "project": "Majlis", "status": "todo", "due": "", "owner": "", "source": "", "notes": "", "created": "2026-12-16T20:47:10.822Z", "updated": "2026-12-16T20:47:10.822Z", "by": "Start", "msgs": [], "waiting": false, "news": false, "history": [{"at": "2026-12-16T20:47:10.822Z", "by": "Start", "text": "Created"}]}], "projects": [{"name": "Majlis", "roadmap": [{"name": "Design and prototypes", "note": "Done", "state": "done"}, {"name": "Plan and architecture", "note": "December", "state": "now"}, {"name": "Ready for internal use", "note": "Jan to end Feb \u00b7 mobile first, then web", "state": "next"}, {"name": "Everyone on Majlis", "note": "March \u00b7 Slack and monday.com off", "state": "next"}, {"name": "Measure and improve", "note": "Mar to May", "state": "next"}, {"name": "Go to market", "note": "From June", "state": "next"}], "files": [{"title": "Majlis \u00b7 Master plan", "url": "https://claude.ai/artifact/7T4svFSogBfy923UHyavBW", "note": "The one master file: vision, AI, cost, roadmap, proposals"}, {"title": "Master plan (live site)", "url": "https://majlis-ai-plan.vercel.app", "note": "Salem's live copy for the team"}, {"title": "Project status", "url": "https://claude.ai/artifact/EqgbEer4dyac4b7mDw3MC4", "note": "Status page in the Claude project"}, {"title": "Web app prototype", "url": "https://claude.ai/artifact/3RxVqHMo4H3F94kCegxkYD", "note": "Board layout, first web design"}, {"title": "Web app options A, B, C", "url": "https://claude.ai/artifact/YJxbtSHnbr3kNxvBDUgSuE", "note": "Board, Stream and Rooms side by side"}, {"title": "Name check", "url": "https://claude.ai/artifact/1pJptGzaCS3GjTPzcYxcxU", "note": "Trademark research for Majlis"}]}]};
+const now = () => new Date().toISOString();
+const clone = x => JSON.parse(JSON.stringify(x));
+let seq = DATA.tasks.length;
+{ const t = DATA.tasks.find(t => t.owner && !t.archived && t.status !== "done") || DATA.tasks[0]; const ago = h => new Date(Date.now() - h * 3600e3).toISOString();
+  t.msgs = [{ from: "Muhammad", text: "Can you draft a reminder to " + (t.owner || "them") + "?", at: ago(5) }, { from: "Claude", text: "Here's a draft: “Hi " + (t.owner || "") + ", just checking where we are on this. Could you confirm by tomorrow? Thanks!” Want me to soften it?", at: ago(4) }];
+  t.history = [{ at: ago(30), by: "Muhammad", text: "Created" }, { at: ago(6), by: "Claude", text: "moved to Doing" }, { at: ago(4), by: "Claude", text: "replied on the task" }]; }
+const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
+const proj = name => { let p = DATA.projects.find(x => x.name.toLowerCase() === name.toLowerCase()); if (!p) { p = { name, roadmap: [], files: [] }; DATA.projects.push(p); } return p; };
+const listProjects = () => { const live = DATA.tasks.filter(t => !t.archived); const names = new Set(DATA.projects.map(p => p.name.toLowerCase())); live.forEach(t => { if (!names.has(t.project.toLowerCase())) { proj(t.project); names.add(t.project.toLowerCase()); } }); return DATA.projects.map(p => ({ ...p, open: live.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status !== "done").length })).sort((a, b) => b.open - a.open); };
+const ok = d => new Response(JSON.stringify(clone(d)), { status: 200, headers: { "Content-Type": "application/json" } });
+const hist = (t, text) => { t.history = [...(t.history || []), { at: now(), by: "Muhammad", text }]; };
+const real = window.fetch.bind(window);
+window.fetch = async (url, opt = {}) => {
+  const u = String(url); if (!u.startsWith("/x/")) return real(url, opt);
+  const p = u.slice(3), m = opt.method || "GET", b = opt.body ? JSON.parse(opt.body) : {};
+  let x;
+  if (p === "all") return ok({ tasks: DATA.tasks.filter(t => !t.archived), projects: listProjects() });
+  if (p === "connector") return ok({ url: "Preview only: the live site shows your real connector address here." });
+  if (p === "logout" || p === "login") return ok({ ok: true });
+  if (p === "tasks" && m === "POST") { const t = { id: ++seq, title: b.title, about: "", project: b.project || "General", status: "todo", due: b.due || "", owner: b.owner || "", notes: "", source: "", created: now(), updated: now(), by: "Muhammad", msgs: [], waiting: false, news: false, history: [{ at: now(), by: "Muhammad", text: "Created" }] }; DATA.tasks.unshift(t); return ok(t); }
+  if ((x = p.match(/^tasks\/(\d+)$/))) { const t = DATA.tasks.find(t => t.id == x[1]); const said = []; for (const k in b) { if (t[k] !== b[k]) { t[k] = b[k]; if (k === "status") { if (b[k] === "done") t.doneAt = now(); else delete t.doneAt; } said.push(k === "status" ? "moved to " + WORD[b[k]] : k === "notes" ? "updated the details" : k === "due" ? (b[k] ? "due " + b[k] : "no due date") : k === "owner" ? (b[k] ? "assigned to " + b[k] : "assigned to you") : k === "star" ? (b[k] ? "added to Top 3" : "removed from Top 3") : k === "about" ? "edited what it's for" : k + " → " + b[k]); } } if (said.length) { hist(t, said.join(", ")); t.updated = now(); } return ok(t); }
+  if ((x = p.match(/^tasks\/(\d+)\/msg$/))) { const t = DATA.tasks.find(t => t.id == x[1]); t.msgs.push({ from: "Muhammad", text: b.text, at: now(), ...(b.voice ? { voice: true } : {}) }); t.waiting = true; return ok(t); }
+  const drop = o => { const ms = o.msgs || []; let lc = -1; ms.forEach((m, i) => { if (m.from === "Claude") lc = i; }); let ix = -1; for (let i = ms.length - 1; i > lc; i--) if (ms[i].from === "Muhammad") { ix = i; break; } if (ix < 0 || !o.waiting) return null; const [g] = ms.splice(ix, 1); o.waiting = ms.slice(lc + 1).some(m => m.from === "Muhammad"); return g; };
+  if ((x = p.match(/^tasks\/(\d+)\/unsend$/))) { const t = DATA.tasks.find(t => t.id == x[1]); const g = drop(t); if (!g) return new Response('{"error":"Claude has already picked this up, so it can\'t be cancelled."}', { status: 400 }); return ok({ ...t, unsent: g.text }); }
+  if ((x = p.match(/^projects\/(.+)\/unsend$/))) { const pr = proj(decodeURIComponent(x[1])); const g = drop(pr); if (!g) return new Response('{"error":"Already picked up."}', { status: 400 }); return ok({ ...pr, unsent: g.text }); }
+  if ((x = p.match(/^tasks\/(\d+)\/seen$/))) { const t = DATA.tasks.find(t => t.id == x[1]); t.news = false; return ok(t); }
+  if ((x = p.match(/^projects\/(.+)\/msg$/))) { const pr = proj(decodeURIComponent(x[1])); pr.msgs = [...(pr.msgs || []), { from: "Muhammad", text: b.text, at: now() }]; pr.waiting = true; return ok(pr); }
+  if ((x = p.match(/^projects\/(.+)\/seen$/))) { const pr = proj(decodeURIComponent(x[1])); pr.news = false; return ok(pr); }
+  return new Response('{"error":"Not found"}', { status: 404 });
+};
+try { const k = "mt"; const s = JSON.parse(localStorage.getItem(k) || "{}"); } catch (e) {}
+})();
+</script>
+<script>"use strict";
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
+let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
+const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day })); } catch (e) {} };
+const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+
+// ---------- data ----------
+async function api(p, method = "GET", body) {
+  const r = await fetch("/x/" + p, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401 && p !== "login") { S.authed = false; render(); throw new Error("signed out"); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { toast(d.error || "Something went wrong"); throw new Error(d.error); }
+  return d;
+}
+async function load() {
+  try { const d = await api("all"); S.tasks = d.tasks; S.projects = d.projects; S.brief = d.brief || null; S.authed = true; render(); } catch (e) {}
+}
+const task = id => S.tasks.find(t => String(t.id) === String(id));
+function merge(t) { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = t; else S.tasks.unshift(t); }
+
+// ---------- dates ----------
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+function weekEnd() { const d = new Date(); return Math.max((6 - d.getDay() + 7) % 7, 2); } // UAE week ends Saturday
+function bucket(due) {
+  if (!due) return "nodate";
+  if (due < addDays(0)) return "late";
+  if (due === addDays(0)) return "today";
+  if (due === addDays(1)) return "tomorrow";
+  if (due <= addDays(weekEnd())) return "week";
+  if (due <= addDays(weekEnd() + 7)) return "nextweek";
+  return "later";
+}
+const BUCKETS = [["late", "Overdue"], ["today", "Today"], ["tomorrow", "Tomorrow"], ["week", "This week"], ["nextweek", "Next week"], ["later", "Later"], ["nodate", "No date yet"]];
+function dueLabel(due) {
+  if (!due) return "";
+  const b = bucket(due);
+  if (b === "today") return "Today"; if (b === "tomorrow") return "Tomorrow";
+  const d = new Date(due + "T00:00");
+  const s = d.toLocaleDateString(undefined, b === "week" ? { weekday: "short" } : { day: "numeric", month: "short" });
+  return b === "late" ? "Due " + s : s;
+}
+function ago(i) {
+  const m = Math.round((Date.now() - new Date(i)) / 6e4);
+  if (m < 1) return "just now"; if (m < 60) return m + " min ago";
+  const h = Math.round(m / 60); if (h < 24) return h + " h ago";
+  return new Date(i).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+// ---------- render ----------
+const ICON = {
+  work: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>',
+  waiting: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6S13.7 16 14.5 19"/><path d="M17 7v5l3 2"/></svg>',
+  projects: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
+  files: '<svg viewBox="0 0 24 24"><path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/></svg>',
+  mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
+  send: '<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
+  back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+};
+function render() {
+  const app = $("#app");
+  const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
+  if (!S.authed) {
+    app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
+    return;
+  }
+  if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
+  const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
+  const v = S.view, mine = S.tasks.filter(t => !t.owner && t.status !== "done"), theirs = S.tasks.filter(t => t.owner && t.status !== "done");
+  const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
+  let main = "";
+  if (v === "work") main = workView(mine);
+  else if (v === "waiting") main = waitingView(theirs);
+  else if (v === "projects") main = projectsView();
+  else if (v.startsWith("p:")) main = projectView(v.slice(2));
+  app.innerHTML = `<div class="layout">
+    <aside class="side"><div class="brand"><i></i>My Tasks</div>
+      ${nav("work", "My Work", "work", mine.length)}${nav("waiting", "Waiting on others", "waiting", theirs.length)}
+      <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
+      <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
+    <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
+    <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
+  </div>${S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : ""}`;
+  if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
+  document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
+  if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
+  S.anim = false; S.fresh = false;
+  const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
+
+}
+
+function head(title, sub, back, plus) {
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
+}
+function row(t, opts = {}) {
+  const late = t.due && t.due < addDays(0) && t.status !== "done";
+  const flag = t.news ? `<span class="dot news" title="Claude replied"></span>` : t.waiting ? `<span class="dot wait" title="Sent to Claude"></span>` : "";
+  const right = [
+    opts.nudge ? `<button class="nudge" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
+    !opts.noProject && !S.pf ? `<span class="pill">${esc(t.project)}</span>` : "",
+    t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "",
+  ].join("");
+  return `<div class="task ${t.status}" data-open="${t.id}">
+    <button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>
+    <div class="body"><div class="t">${flag}${t.star && t.status !== "done" ? `<span class="star">★</span>` : ""}<span class="tt">${esc(t.title)}</span></div></div>
+    ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
+}
+const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+function bucketLabel(b) {
+  const we = weekEnd();
+  if (b === "today") return `Today (${short(addDays(0))})`;
+  if (b === "tomorrow") return `Tomorrow (${short(addDays(1))})`;
+  if (b === "week") return `This week (${short(addDays(2))} to ${short(addDays(we))})`;
+  if (b === "nextweek") return `Next week (${short(addDays(we + 1))} to ${short(addDays(we + 7))})`;
+  return Object.fromEntries(BUCKETS)[b];
+}
+function grouped(list, opts) {
+  return BUCKETS.map(([b]) => {
+    const rows = list.filter(t => bucket(t.due) === b);
+    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b) })).join("")}</div>` : "";
+  }).join("");
+}
+const DAYTABS = [["today", "Today", ["late", "today"]], ["tomorrow", "Tomorrow", ["tomorrow"]], ["week", "This week", ["week"]], ["nextweek", "Next week", ["nextweek"]], ["later", "Later", ["later", "nodate"]], ["all", "All", null]];
+const inDay = (t, d) => { const x = DAYTABS.find(z => z[0] === d); return !x[2] || x[2].includes(bucket(t.due)); };
+function projFilter(list) {
+  const names = [...new Set(list.map(t => t.project))].sort();
+  if (!names.length && !S.pf) return "";
+  return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>`;
+}
+const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
+function brief(mine) {
+  const h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+  if (S.brief && S.brief.text) return `<div class="brief"><span class="bav">✦</span><p><b>${hi}, Muhammad.</b> ${esc(S.brief.text)}</p></div>`;
+  const open = mine.filter(t => t.status !== "done" && t.status !== "check");
+  const today = open.filter(t => bucket(t.due) === "today").length, late = open.filter(t => bucket(t.due) === "late").length;
+  const theirsLate = S.tasks.filter(t => t.owner && t.status !== "done" && bucket(t.due) === "late");
+  const check = mine.filter(t => t.status === "check").length;
+  const first = open.find(t => t.star) || open.find(t => bucket(t.due) === "late") || open.find(t => bucket(t.due) === "today");
+  const bits = [];
+  if (today || late) bits.push(`${today ? `${today} due today` : ""}${today && late ? ", " : ""}${late ? `${late} overdue` : ""}.`);
+  if (check) bits.push(`${check} waiting for your check.`);
+  if (theirsLate.length) bits.push(`${esc(theirsLate[0].owner)} is late on “${esc(theirsLate[0].title)}”.`);
+  if (first) bits.push(`Start with <b>${esc(first.title)}</b>.`);
+  if (!bits.length) bits.push("Your day is clear. Pick something from Tomorrow and get ahead.");
+  return `<div class="brief"><span class="bav">✦</span><p><b>${hi}, Muhammad.</b> ${bits.join(" ")}</p></div>`;
+}
+function doneDays() { return new Set(S.tasks.filter(t => t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
+function streak() {
+  const days = doneDays(); let n = 0; const d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+function wins() {
+  const wd = new Date().getDay();
+  if (!(wd === 5 || wd === 6 || window.__showWins)) return "";
+  const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const done = S.tasks.filter(t => !t.owner && t.status === "done" && new Date(t.doneAt || t.updated) >= start);
+  if (!done.length) return "";
+  const projs = [...new Set(done.map(t => t.project))];
+  return `<section class="wins glass"><div class="wt">🏆 This week's wins</div><div class="wn"><b>${done.length}</b> tasks done${projs.length ? ` across ${projs.map(esc).join(", ")}` : ""}${streak() > 1 ? ` · 🔥 ${streak()}-day streak` : ""}</div>
+    <ul>${done.slice(0, 5).map(t => `<li>✓ ${esc(t.title)}</li>`).join("")}</ul>${done.length > 5 ? `<small>and ${done.length - 5} more</small>` : ""}</section>`;
+}
+function weekBars(mine) {
+  const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const days = [...Array(7)].map((_, i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; });
+  const counts = days.map(d => mine.filter(t => t.status === "done" && new Date(t.doneAt || t.updated).toDateString() === d.toDateString()).length);
+  const max = Math.max(3, ...counts), today = new Date().toDateString();
+  return `<div class="wbars">${days.map((d, i) => `<div class="wb ${d.toDateString() === today ? "on" : ""}"><div class="wtrack"><i style="height:${Math.round(counts[i] / max * 100)}%"></i>${counts[i] ? `<em>${counts[i]}</em>` : ""}</div><small>${"MTWTFSS"[i]}</small></div>`).join("")}</div>`;
+}
+function progress() {
+  const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
+  const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
+  const left = mine.filter(t => t.status !== "done" && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
+  const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
+  const msg = !total ? "Nothing due today. Pick something from Tomorrow and get ahead." : !left ? "All clear for today. Great work! 🎉" : !done ? `${left} to go today. Tick the first one off!` : `${done} done, ${left} to go. Keep it rolling!`;
+  const st = streak();
+  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}</div>`;
+}
+function workView(mine) {
+  const pool = mine.filter(t => !S.pf || t.project === S.pf);
+  const check = pool.filter(t => t.status === "check");
+  const rest = pool.filter(t => t.status !== "check");
+  const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => !t.star && inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>`;
+  const shown = rest.filter(t => inDay(t, S.day));
+  const fp = S.pf && S.projects.find(x => x.name === S.pf);
+  const top = pool.filter(t => t.star && t.status !== "check");
+  const rest2 = rest.filter(t => !t.star);
+  const shown2 = rest2.filter(t => inDay(t, S.day));
+  return head("My Work", "", "", true) + brief(mine) + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) + (fp ? projectTalk(fp) : "") +
+    (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
+    (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
+    (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold();
+}
+function doneFor(day) {
+  const wk = addDays(-7);
+  return S.tasks.filter(t => !t.owner && t.status === "done" && (!S.pf || t.project === S.pf) && (() => {
+    const at = t.doneAt || t.updated;
+    if (day === "today") return isToday(at);
+    if (day === "all") return String(at) >= wk;
+    return !!t.due && inDay(t, day) && bucket(t.due) !== "late";
+  })()).sort((a, b) => String(b.doneAt || b.updated).localeCompare(String(a.doneAt || a.updated)));
+}
+function doneFold() {
+  const list = doneFor(S.day);
+  if (!list.length) return "";
+  const label = S.day === "today" ? "Done today" : S.day === "all" ? "Done this week" : "Done";
+  return `<button class="dfold ${S.bump ? "bump" : ""}" data-act="daydone"><span class="dck">✓</span>${label} <span class="n">${list.length}</span><i>${S.dayDone ? "Hide" : "Show"}</i></button>
+    ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to bring a task back.</p>` : ""}`;
+}
+function waitingView(theirs) {
+  const pool = theirs.filter(t => !S.pf || t.project === S.pf);
+  const people = [...new Set(pool.map(t => t.owner))].sort();
+  return head("Waiting on others", "", "", true) + projFilter(theirs) +
+    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty">Nobody owes you anything right now.</div>`);
+}
+function projectsView() {
+  return head("Projects") + `<div class="cards">${S.projects.map(p => {
+    const now = (p.roadmap || []).find(r => r.state === "now");
+    return `<button class="card" data-view="p:${esc(p.name)}"><b>${esc(p.name)}</b><span>${p.open} open${now ? ` · Now: ${esc(now.name)}` : ""}</span></button>`;
+  }).join("")}</div>`;
+}
+function roadmap(p) {
+  const r = p.roadmap || [];
+  if (!r.length) return "";
+  return `<section class="road"><div class="rl">Roadmap</div><div class="steps" style="grid-template-columns:repeat(${r.length},minmax(108px,1fr))">${r.map((s, i) => `<div class="st ${s.state}${r[i + 1] && r[i + 1].state !== "next" ? " lit" : ""}"><i></i><b>${esc(s.name)}</b><small>${esc(s.note)}</small></div>`).join("")}</div></section>`;
+}
+function filesBlock(p, titled = true) {
+  const f = p.files || [];
+  if (!f.length) return titled ? "" : `<div class="empty">No files yet. Ask Claude to add the master links here.</div>`;
+  return `${titled ? `<div class="sec">Files <span class="n">${f.length}</span></div>` : ""}<div class="files">${f.map(x => `<a class="file" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.link}<span><b>${esc(x.title)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}</span></a>`).join("")}</div>`;
+}
+function projectTalk(p) {
+  const msgs = (p.msgs || []).slice(-6).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice" : ""} · ${ago(m.at)}</small></div>`).join("");
+  return `<section class="ptalk glass${S.pfresh ? " fresh" : ""}"><div class="rl">What's new in ${esc(p.name)}?</div>
+    ${msgs ? `<div class="thread">${msgs}</div>` : `<p class="hint2">One message for many tasks, like “Finished the master review, Salem's timeline moved to Monday, add a call with Abey on Sunday”. Claude updates each task for you.</p>`}
+    ${p.waiting ? `<div class="pending"><span></span>Sent. Claude updates the tasks within the hour and answers here.<button class="cancel" data-act="punsend" data-project="${esc(p.name)}">Cancel</button></div>` : ""}
+    <form class="composer inl" id="psay" data-project="${esc(p.name)}"><textarea id="pdraft" rows="1" placeholder="What happened in ${esc(p.name)}?">${esc(S.pdraft)}</textarea>
+      <button type="button" class="mic ${S.rec && S.recFor === "pdraft" ? "rec" : ""}" data-act="pmic" aria-label="Voice">${ICON.mic}</button>
+      <button class="sendb" aria-label="Send">${ICON.send}</button></form></section>`;
+}
+function projectView(name) {
+  const p = S.projects.find(x => x.name === name) || { name, roadmap: [], files: [] };
+  const all = S.tasks.filter(t => t.project === name);
+  const open = all.filter(t => t.status !== "done"), done = all.filter(t => t.status === "done");
+  const check = open.filter(t => t.status === "check");
+  return head(name, "", "projects", true) + roadmap(p) + projectTalk(p) +
+    (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t, { noProject: true })).join("")}</div>` : "") +
+    grouped(open.filter(t => t.status !== "check"), { noProject: true }) +
+    (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, { noProject: true })).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
+    filesBlock(p);
+}
+function addSheet() {
+  const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? "Added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
+  if (S.added) {
+    const list = S.added.map(task).filter(Boolean);
+    return head + `<div class="pb newf"><p class="addok">✓ Added ${list.length} task${list.length > 1 ? "s" : ""}. Tap one to change it.</p>
+      <div class="list">${list.map(t => `<div class="task" data-open="${t.id}"><span class="ring"></span><div class="body"><div class="t"><span class="tt">${esc(t.title)}</span></div>
+        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", t.owner ? "Waiting on " + t.owner : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>
+      <div class="row2"><button class="link" data-act="undoadd">Undo</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
+  }
+  return head + `<form class="pb newf" id="add">
+      <div class="promptbox"><textarea id="nt" rows="3" placeholder="Type or say what needs doing…" enterkeyhint="send">${esc(S.nt || "")}</textarea>
+      <button type="button" class="mic ${S.rec && S.recFor === "nt" ? "rec" : ""}" data-act="ntmic" aria-label="Speak">${ICON.mic}</button></div>
+      <p class="hint2">e.g. “Call Salem about the timeline tomorrow, and Abey owes the direction by Sunday.” Each line or sentence becomes a task. Dates, people and the project are picked up for you.</p>
+      <button class="btn">Add tasks</button>
+    </form></section></div>`;
+}
+
+// ---------- turn a prompt into tasks ----------
+const WD = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+function nextWd(i, skip) { const d = new Date(); let n = (i - d.getDay() + 7) % 7; if (skip) n += 7; return addDays(n); }
+function pickDate(s) {
+  const rx = [
+    [/\b(today|tonight|this evening|this afternoon|asap)\b/i, () => addDays(0)],
+    [/\b(tomorrow|tmrw|tmr)\b/i, () => addDays(1)],
+    [/\b(day after tomorrow)\b/i, () => addDays(2)],
+    [/\bin (\d{1,2}) days?\b/i, m => addDays(+m[1])],
+    [/\bnext week\b/i, () => nextWd(1) === addDays(0) ? addDays(7) : nextWd(1)],
+    [/\b(this week|end of (the )?week|eow)\b/i, () => addDays(weekEnd())],
+    [/\bnext (sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/i, m => nextWd(WD.findIndex(w => w.startsWith(m[1].toLowerCase())), true)],
+    [/\b(?:on |by |this |before )?(sun|mon|tue|wed|thu|fri|sat)(?:day|sday|nesday|rsday|urday)?\b/i, m => nextWd(WD.findIndex(w => w.startsWith(m[1].toLowerCase())))],
+    [/\b(\d{1,2})(?:st|nd|rd|th)? (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i, m => md(+m[1], MON.indexOf(m[2].toLowerCase()))],
+    [/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})(?:st|nd|rd|th)?\b/i, m => md(+m[2], MON.indexOf(m[1].toLowerCase()))],
+    [/\b(\d{1,2})\/(\d{1,2})\b/, m => md(+m[1], +m[2] - 1)],
+  ];
+  for (const [r, f] of rx) { const m = s.match(r); if (m) { const v = f(m); if (v) return { due: v, rest: s.replace(m[0], " ").replace(/\b(by|on|before|due|for)\s*$/i, "") }; } }
+  return { due: "", rest: s };
+}
+function md(day, mon) {
+  if (!(day >= 1 && day <= 31 && mon >= 0 && mon <= 11)) return "";
+  const d = new Date(); let y = d.getFullYear();
+  if (new Date(y, mon, day) < new Date(d.getFullYear(), d.getMonth(), d.getDate())) y++;
+  return iso(new Date(y, mon, day));
+}
+function parsePrompt(text) {
+  const known = [...new Set(S.tasks.map(t => t.owner).filter(Boolean))];
+  const projects = S.projects.map(p => p.name);
+  const defProj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (projects[0] || "General");
+  const notName = new Set([...WD, ...MON, "i", "we", "me", "my", "the", "also", "then", "please", "call", "send", "email", "review", "check", "finish", "book", "ask"]);
+  const parts = text.split(/\n+|;|\.\s+|,\s*(?:and\s+)?(?:also\s+)?(?=[A-Z])|\s+and also\s+|\s+and then\s+|,?\s+and\s+(?=[A-Z][a-z]+\s+(?:owes|will|to|needs|should|has|must|is)\b)/).map(s => s.trim()).filter(s => s.replace(/[^a-z]/gi, "").length > 2);
+  return parts.map(part => {
+    let s = part, project = defProj, owner = "";
+    const tag = s.match(/#([\w-]+)/); if (tag) { project = projects.find(p => p.toLowerCase().replace(/\s+/g, "-") === tag[1].toLowerCase()) || tag[1].replace(/-/g, " "); s = s.replace(tag[0], " "); }
+    else { const hit = projects.find(p => new RegExp(`\\b(for|in|on)?\\s*${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(s)); if (hit) project = hit; }
+    const d = pickDate(s); s = d.rest;
+    let m;
+    if ((m = s.match(/^\s*(?:ask|remind|tell|get)\s+([A-Z][a-z]+)\s+to\s+(.*)$/i)) && !notName.has(m[1].toLowerCase())) { owner = m[1]; s = m[2]; }
+    else if ((m = s.match(/^\s*(?:waiting (?:on|for))\s+([A-Z][a-z]+)\s*(?:to|for)?\s*(.*)$/i))) { owner = m[1]; s = m[2] ? `${m[2]} from ${m[1]}` : s; }
+    else if ((m = s.match(/^\s*([A-Z][a-z]+)\s+(owes(?: me)?|will|needs to|should|has to|must|is going to|to)\s+(.*)$/)) && !notName.has(m[1].toLowerCase())) { owner = m[1]; s = m[2].startsWith("owes") ? `${m[3]} from ${m[1]}` : m[3]; }
+    if (owner) { const k = known.find(n => n.toLowerCase() === owner.toLowerCase()); if (k) owner = k; }
+    s = s.replace(/\s{2,}/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "").replace(/^(i need to|i have to|need to|i must|remember to|todo:?|to)\s+/i, "");
+    if (!s) s = part;
+    const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return { title: s.charAt(0).toUpperCase() + s.slice(1), project, due: d.due, owner, source: "From your prompt: " + text.slice(0, 400), notes: `${day}: added from what you said: “${part.trim()}”.${owner ? ` ${owner} owes this; you're following up.` : ""}` };
+  });
+}
+
+function details(t) {
+  const lines = [];
+  if (t.notes) lines.push(`<div class="dtext">${esc(t.notes).replace(/\n/g, "<br>")}</div>`);
+  else {
+    const bits = [t.about, `Part of ${t.project}.`, t.owner ? `${t.owner} is on it; you're following up.` : "", t.due ? `Due ${dueLabel(t.due).replace(/^Due /, "")}.` : ""].filter(Boolean);
+    lines.push(`<div class="dtext">${bits.map(esc).join(" ")}</div>`);
+    const src = String(t.source || "").replace(/^From your prompt: /, "");
+    if (src && !/^https?:/.test(src)) lines.push(`<div class="dsrc">From what you said: “${esc(src)}”</div>`);
+  }
+  lines.push(`<div class="dfoot">Claude adds updates here as things move.</div>`);
+  return lines.join("");
+}
+function hist(t) {
+  const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
+  return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
+    ${S.showHist ? `<ol class="hist">${h.map(x => `<li><b>${esc(x.text)}</b><small>${esc(x.by === "Start" ? "Added at the start" : x.by || "")} · ${ago(x.at)}</small></li>`).join("")}</ol>` : ""}`;
+}
+function panel(t) {
+  if (!t) return "";
+  const projects = S.projects.map(p => p.name);
+  const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
+  return `<div class="veil" data-act="close"><section class="panel${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog">
+    <div class="ph"><button class="back" data-act="x" aria-label="Back">${ICON.back}</button><span>${esc(t.project)}${t.owner ? ` · ${esc(t.owner)}` : ""}</span><button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★ Top 3" : "☆ Top 3"}</button><button class="x" data-act="x" aria-label="Close">×</button></div>
+    <div class="pb">
+      <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
+      ${t.about ? `<div class="about">${esc(t.about)}</div>` : ""}
+      <div class="seg">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
+      <div class="kv">
+        <label>Project<input id="f-project" data-f="project" value="${esc(t.project)}" list="pl"></label>
+        <label>Due<input id="f-due" type="date" data-f="due" value="${esc(t.due)}"></label>
+        <label>Who<input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="You"></label>
+      </div>
+      <datalist id="pl">${projects.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
+      <div class="thl">Details</div>
+      <div class="notes glass ro">${details(t)}</div>
+      ${hist(t)}
+      <div class="thl">Talk to Claude</div>
+      <div class="thread">${msgs || `<div class="hint">Ask Claude about this task or tell it what to do, like “split this into steps”, “move it to Thursday” or “draft the message to Salem”. Type, or tap the mic and speak.</div>`}
+        ${t.waiting ? `<div class="pending"><span></span>Sent. Claude picks this up within the hour and answers here.<button class="cancel" data-act="unsend">Cancel</button></div>` : ""}</div>
+    </div>
+    <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
+      <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
+      <button class="sendb" aria-label="Send">${ICON.send}</button></form>
+  </section></div>`;
+}
+function menu() {
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
+    <p class="meta">In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p>
+    <div class="in mono" id="curl">…</div>
+    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div></div></section></div>`;
+}
+
+// ---------- delight ----------
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function celebrate(el) {
+  if (calm) return;
+  const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  const colors = ["#2FA864", "#74D29A", "#F2C06E", "#6FB3E8", "#E98C7A", "#B9A3F0"];
+  for (let i = 0; i < 22; i++) {
+    const s = document.createElement("i"); s.className = "spark";
+    s.style.cssText = `left:${x}px;top:${y}px;background:${colors[i % colors.length]};${i % 3 ? "" : "border-radius:2px;width:6px;height:9px;"}`;
+    document.body.append(s);
+    const a = Math.random() * Math.PI * 2, d = 40 + Math.random() * 70;
+    s.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d - 20}px)) rotate(${Math.random() * 360}deg) scale(.6)`, opacity: 0 }], { duration: 650 + Math.random() * 300, easing: "cubic-bezier(.2,.7,.3,1)" }).onfinish = () => s.remove();
+  }
+}
+let AC;
+function ding() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = AC.currentTime + 0.01, out = AC.createGain(); out.gain.value = 0.16; out.connect(AC.destination);
+    [[660, 0], [990, 0.07], [1320, 0.13]].forEach(([f, d]) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(f, t0 + d);
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(1, t0 + d + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.32);
+      o.connect(g); g.connect(out); o.start(t0 + d); o.stop(t0 + d + 0.35);
+    });
+  } catch (e) {}
+}
+const CHECK = '<svg class="ck" viewBox="0 0 24 24"><path d="M6.5 12.5l3.6 3.6 7.4-8.2"/></svg>';
+function satisfy(btn, rowEl) {
+  ding();
+  if (navigator.vibrate) navigator.vibrate([10, 30, 16]);
+  if (calm) return;
+  if (btn.classList.contains("ring")) btn.innerHTML = CHECK;
+  btn.classList.add("popdone");
+  celebrate(btn);
+  if (rowEl) {
+    rowEl.classList.add("completing");
+    setTimeout(() => {
+      const hgt = rowEl.offsetHeight;
+      rowEl.animate([{ height: hgt + "px", opacity: 1, paddingTop: "", paddingBottom: "" }, { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px" }], { duration: 320, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+    }, 600);
+  }
+}
+function cheer() {
+  const n = S.tasks.filter(t => !t.owner && t.status === "done" && isToday(t.doneAt || t.updated)).length + 1;
+  const lines = ["Nice one! ✓", "Done! ✓", "Boom, done ✓", "One less thing ✓", "Crushed it ✓"];
+  return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
+}
+
+// ---------- swipe (phone): right = done, left = tomorrow ----------
+let sw = null, swiped = false;
+document.addEventListener("touchstart", e => {
+  const r = e.target.closest(".task"); if (!r || r.closest(".donelist") || e.touches.length > 1) return;
+  sw = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
+}, { passive: true });
+document.addEventListener("touchmove", e => {
+  if (!sw) return;
+  const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
+  if (!sw.go) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) < 12) return; sw.go = true; }
+  sw.dx = dx; sw.r.classList.add("swiping");
+  sw.r.dataset.sw = dx > 0 ? "done" : "tmr";
+  sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
+  sw.r.classList.toggle("armed", Math.abs(dx) > 80);
+}, { passive: true });
+document.addEventListener("touchend", () => {
+  if (!sw) return; const { r, dx, go } = sw; sw = null;
+  if (!go) return;
+  swiped = true; setTimeout(() => { swiped = false; }, 350);
+  r.classList.remove("swiping", "armed"); r.style.setProperty("--sx", "0px");
+  const t = task(r.dataset.open); if (!t) return;
+  if (dx > 80) { r.style.setProperty("--sx", "0px"); satisfy(r.querySelector(".ring"), r); setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950); }
+  else if (dx < -80) { if (navigator.vibrate) navigator.vibrate(12); update(t.id, { due: addDays(1) }, "Moved to tomorrow →"); }
+});
+
+// ---------- actions ----------
+let toastTimer;
+function toast(text, undo) {
+  document.querySelectorAll(".toast").forEach(t => t.remove());
+  const el = document.createElement("div"); el.className = "toast"; el.textContent = text;
+  if (undo) { const b = document.createElement("button"); b.textContent = "Undo"; b.onclick = () => { el.remove(); undo(); }; el.append(b); }
+  document.body.append(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), undo ? 7000 : 4000);
+}
+async function unsendTask(id, quiet) {
+  try { const t = await api(`tasks/${id}/unsend`, "POST"); const text = t.unsent; delete t.unsent; merge(t); render(); if (!quiet) toast("Message cancelled", async () => { merge(await api(`tasks/${id}/msg`, "POST", { text })); render(); }); } catch (e) {}
+}
+async function unsendProject(name) {
+  try { const pr = await api(`projects/${encodeURIComponent(name)}/unsend`, "POST"); const text = pr.unsent; delete pr.unsent; S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); render(); toast("Update cancelled", () => sendProject(name, text)); } catch (e) {}
+}
+async function sendProject(name, text, voice) {
+  const pr = await api(`projects/${encodeURIComponent(name)}/msg`, "POST", { text, voice });
+  S.projects = S.projects.map(x => x.name === pr.name ? { ...x, ...pr } : x); S.pfresh = true; render(); S.pfresh = false;
+  toast("Sent to Claude", () => unsendProject(name));
+}
+function removeTasks(ids) {
+  S.tasks = S.tasks.filter(t => !ids.includes(t.id)); render();
+  Promise.all(ids.map(id => api("tasks/" + id, "PATCH", { archived: true }).catch(() => {})));
+  toast(`Removed ${ids.length} task${ids.length > 1 ? "s" : ""}`, async () => { for (const id of ids) merge(await api("tasks/" + id, "PATCH", { archived: false })); render(); });
+}
+async function update(id, patch, msg) {
+  const t = task(id), old = { ...t };
+  Object.assign(t, patch); render();
+  try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
+  if (msg) toast(msg, () => update(id, Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]))));
+}
+async function openTask(id) {
+  const t = task(id); if (!t) return;
+  S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
+  if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
+}
+function closeTask() { stopRec(); S.open = null; S.menu = false; S.adding = false; S.added = null; render(); }
+
+function startRec(target = "draft") {
+  S.recFor = target;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast("Voice works in Safari and Chrome. On iPhone you can also tap the mic on your keyboard."); return; }
+  const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = navigator.language || "en-US";
+  const box = $("#" + target), base = (box.value ? box.value + " " : "");
+  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; const b = $("#" + target); if (b) { b.value = base + s; S[target] = b.value; } };
+  r.onend = () => { S.rec = null; document.querySelectorAll(".mic").forEach(m => m.classList.remove("rec")); };
+  r.onerror = e => { if (e.error !== "aborted" && e.error !== "no-speech") toast("Couldn't use the mic. Check the browser's mic permission."); };
+  r.start(); S.rec = r; S.voice = true; const m = $(target === "pdraft" ? "[data-act=pmic]" : "[data-act=mic]"); if (m) m.classList.add("rec");
+}
+function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
+
+document.addEventListener("click", async e => {
+  if (swiped) { swiped = false; return; }
+  const el = e.target.closest("[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf]");
+  if (!el) return;
+  if (el.dataset.nudge) {
+    e.stopPropagation(); const t = task(el.dataset.nudge); if (t.waiting) return toast("Claude is already drafting this one.");
+    merge(await api(`tasks/${t.id}/msg`, "POST", { text: `Nudge: please draft a short, polite follow-up message to ${t.owner} about “${t.title}”${t.due ? ` (due ${t.due})` : ""} for me to send. Don't send it.` }));
+    render(); return toast(`Claude will draft a follow-up to ${t.owner} for you`, () => unsendTask(t.id, true));
+  }
+  if (el.dataset.tick) {
+    e.stopPropagation(); const t = task(el.dataset.tick);
+    if (t.status === "done") { const r = el.closest(".task"); if (r && !calm) { r.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], { duration: 220, easing: "ease-in", fill: "forwards" }); } return setTimeout(() => update(t.id, { status: "todo" }, "Back on your list ↩"), calm ? 0 : 200); }
+    const rowEl = el.closest(".task");
+    satisfy(el, rowEl);
+    return setTimeout(() => { S.bump = true; update(t.id, { status: "done" }, cheer()); setTimeout(() => { S.bump = false; }, 50); }, calm ? 0 : 950);
+  }
+  if (el.dataset.day) { if (S.day === el.dataset.day) return; S.day = el.dataset.day; remember(); S.anim = "list"; return render(); }
+  if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
+  if (el.dataset.view) {
+    S.view = el.dataset.view; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
+    const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
+    if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
+    return;
+  }
+  if (el.dataset.open) { e.preventDefault(); return openTask(el.dataset.open); }
+  if (el.dataset.status) {
+    if (el.dataset.status === "done" && task(S.open).status !== "done") { satisfy(el); setTimeout(() => update(S.open, { status: "done" }, cheer()), calm ? 0 : 420); return; }
+    return update(S.open, { status: el.dataset.status }, `Moved to ${WORD[el.dataset.status]}`);
+  }
+  const a = el.dataset.act;
+  if (a === "x" || (a === "close" && e.target === el)) { const ids = S.added; closeTask(); if (ids && ids.length) toast(`Added ${ids.length} task${ids.length > 1 ? "s" : ""}`, () => removeTasks(ids)); }
+  if (a === "unsend") return unsendTask(S.open);
+  if (a === "punsend") return unsendProject(el.dataset.project);
+  if (a === "done") { S.showDone = !S.showDone; render(); }
+  if (a === "mic") S.rec ? stopRec() : startRec("draft");
+  if (a === "pmic") S.rec ? stopRec() : startRec("pdraft");
+  if (a === "ntmic") S.rec ? stopRec() : startRec("nt");
+  if (a === "undoadd") { const ids = S.added || []; S.added = null; S.adding = false; removeTasks(ids); }
+  if (a === "star") {
+    const t = task(S.open);
+    if (!t.star && S.tasks.filter(x => x.star && x.status !== "done" && x.id !== t.id).length >= 3) { toast("Top 3 is full. Unstar one first."); return; }
+    if (!t.star) { ding(); }
+    return update(t.id, { star: !t.star }, t.star ? "Removed from Top 3" : "★ Added to Top 3");
+  }
+  if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
+  if (a === "hist") { S.showHist = !S.showHist; render(); }
+  if (a === "add") { S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
+  if (a === "menu") { S.menu = true; S.fresh = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
+  if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
+  if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
+});
+document.addEventListener("change", e => { const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
+document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
+  if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
+  if (e.key === "Enter" && !e.shiftKey && e.target.id === "nt") { e.preventDefault(); $("#add").requestSubmit(); }
+  if (e.key === "Enter" && !e.shiftKey && e.target.id === "pdraft") { e.preventDefault(); $("#psay").requestSubmit(); }
+  if (e.key === "Enter" && e.target.dataset && e.target.dataset.f && e.target.tagName !== "TEXTAREA") e.target.blur();
+});
+document.addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === "login") {
+    const r = await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: f.p.value }) });
+    if (!r.ok) { $("#err").textContent = "That password didn't work."; return; }
+    S.authed = true; load();
+  }
+  if (f.id === "add") {
+    stopRec();
+    const v = $("#nt").value.trim(); if (!v) return $("#nt").focus();
+    const items = parsePrompt(v); if (!items.length) return toast("I couldn't find a task in that. Try a short sentence.");
+    const btn = f.querySelector(".btn"); btn.disabled = true; btn.textContent = "Adding…";
+    const ids = [];
+    try { for (const it of items) { const t = await api("tasks", "POST", it); merge(t); ids.push(t.id); } } catch (err) {}
+    S.nt = ""; S.added = ids; S.fresh = "msg"; ding(); render();
+  }
+  if (f.id === "psay") {
+    stopRec();
+    const text = $("#pdraft").value.trim(); if (!text) return;
+    const voice = S.voice; S.pdraft = ""; S.voice = false; $("#pdraft").value = ""; $("#pdraft").blur();
+    await sendProject(f.dataset.project, text, voice);
+  }
+  if (f.id === "say") {
+    stopRec();
+    const text = $("#draft").value.trim(); if (!text) return;
+    const voice = S.voice; S.draft = ""; S.voice = false; $("#draft").value = ""; $("#draft").blur();
+    const id = S.open; merge(await api(`tasks/${id}/msg`, "POST", { text, voice })); S.fresh = "msg"; render(); toast("Sent to Claude", () => unsendTask(id, true));
+  }
+});
+
+load();
+setInterval(() => { if (document.hidden || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+</script>
+<script>// Five layouts for the task pop-up (preview only). Each keeps every function of the current one.
+(function () {
+  const L = () => document.documentElement.dataset.pl || "1";
+  const cls = () => `panel pl${L()}${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}`;
+  const pretty = d => { if (!d) return "No date"; const x = new Date(d + "T12:00"); return x.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); };
+  const sum = t => {
+    if (t.notes) return esc(t.notes).replace(/\n/g, "<br>");
+    const bits = [t.about && !/[.!?]$/.test(t.about) ? t.about + "." : t.about, t.owner ? `${t.owner} is on it; you're following up.` : "", t.due ? `Due ${dueLabel(t.due).replace(/^Due /, "")}.` : ""].filter(Boolean);
+    const src = String(t.source || "").replace(/^From your prompt: /, "");
+    return bits.map(esc).join(" ") + (src && !/^https?:/.test(src) ? `<div class="dsrc">From what you said: “${esc(src)}”</div>` : "");
+  };
+  const seg = t => `<div class="seg">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>`;
+  const star = t => `<button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"}<span> Top 3</span></button>`;
+  const x = `<button class="x" data-act="x" aria-label="Close">×</button>`;
+  const title = t => `<input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">`;
+  const dl = `<datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
+  const chips = t => `<div class="pchips">
+      <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" style="width:${Math.max(5, t.project.length + 1)}ch"></label>
+      <label class="pchip"><i>◷</i><span>${pretty(t.due)}</span><input id="f-due" type="date" data-f="due" value="${esc(t.due)}" aria-label="Due"></label>
+      <label class="pchip"><i>◉</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="You" aria-label="Who" style="width:${Math.max(4, (t.owner || "").length + 1)}ch"></label></div>${dl}`;
+  const kv = t => `<div class="kv"><label>Project<input id="f-project" data-f="project" value="${esc(t.project)}" list="pl"></label><label>Due<input id="f-due" type="date" data-f="due" value="${esc(t.due)}"></label><label>Who<input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="You"></label></div>${dl}`;
+  const msgs = t => (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
+  const pend = t => t.waiting ? `<div class="pending"><span></span>Sent. Claude answers within the hour.<button class="cancel" data-act="unsend">Cancel</button></div>` : "";
+  const chat = (t, hint = true) => `<div class="thread">${msgs(t) || (hint ? `<div class="hint2">Ask Claude anything about this task, like “split this into steps” or “draft the message to ${esc(t.owner || "Salem")}”.</div>` : "")}${pend(t)}</div>`;
+  const comp = `<form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
+  const hlist = t => (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
+  const wrap = (t, inner) => `<div class="veil" data-act="close"><section class="${cls()}" role="dialog">${inner}</section></div>`;
+
+  const V = {
+    // 1 · Clean card: title first, info as small chips, no boxes, history folded
+    "1": t => wrap(t, `<div class="pb">
+        <div class="ptop"><span class="pcrumb">${esc(t.project)}</span>${star(t)}${x}</div>${title(t)}
+        ${chips(t)}
+        ${seg(t)}
+        <p class="psum">${sum(t)}</p>
+        ${hist(t)}
+        <div class="thl">Claude</div>${chat(t)}
+      </div>${comp}`),
+    // 2 · Tabs: Details / Chat / History, one at a time
+    "2": t => { const tab = S.ptab || "details"; const n = (t.msgs || []).length;
+      return wrap(t, `<div class="pb">
+        <div class="ptop"><span class="pcrumb">${esc(t.project)}</span>${star(t)}${x}</div>${title(t)}
+        ${chips(t)}${seg(t)}
+        <div class="ptabs">${[["details", "Details"], ["chat", `Chat${n ? ` <em>${n}</em>` : ""}`], ["history", "History"]].map(([k, l]) => `<button class="${tab === k ? "on" : ""}" data-ptab="${k}">${l}</button>`).join("")}</div>
+        ${tab === "details" ? `<p class="psum">${sum(t)}</p><p class="pfoot">Claude keeps this up to date.</p>` : tab === "chat" ? chat(t) : `<ol class="hist">${hlist(t).map(h => `<li><b>${esc(h.text)}</b><small>${esc(h.by || "")} · ${ago(h.at)}</small></li>`).join("")}</ol>`}
+      </div>${tab === "chat" || S.draft ? comp : `<div class="pask"><button class="pchatbtn" data-ptab="chat">${ICON.mic}<span>Talk to Claude about this</span></button></div>`}`); },
+    // 3 · Split: task on the left, Claude chat on the right (stacks on phone)
+    "3": t => wrap(t, `<div class="psplit"><div class="pleft">
+        <div class="ptop"><span class="pcrumb">${esc(t.project)}</span>${star(t)}${x}</div>
+        ${title(t)}${seg(t)}${kv(t)}
+        <div class="thl">Details</div><p class="psum">${sum(t)}</p>${hist(t)}
+      </div><div class="pright"><div class="thl">Talk to Claude</div><div class="pchat">${chat(t)}</div>${comp}</div></div>`),
+    // 4 · Minimal: status as a progress line, details on demand
+    "4": t => { const order = Object.keys(WORD), at = order.indexOf(t.status);
+      return wrap(t, `<div class="pb">
+        <div class="ptop"><span class="pcrumb">${esc(t.project)}${t.owner ? ` · ${esc(t.owner)}` : ""} · ${pretty(t.due)}</span>${star(t)}${x}</div>
+        ${title(t)}
+        <div class="pstep">${order.map((s, i) => `<button class="${i <= at ? "past" : ""} ${i === at ? "now" : ""}" data-status="${s}"><i></i><span>${WORD[s]}</span></button>`).join("")}</div>
+        <p class="psum">${sum(t)}</p>
+        <button class="pmore" data-pedit="1">${S.pedit ? "Hide" : "Edit"} project, date or person</button>
+        ${S.pedit ? kv(t) : ""}
+        ${hist(t)}
+        ${(t.msgs || []).length || t.waiting ? chat(t, false) : ""}
+      </div>${comp}`); },
+    // 5 · Properties list: label on the left, value on the right (like Notion)
+    "5": t => wrap(t, `<div class="pb">
+        <div class="ptop"><span class="pcrumb">Task</span>${star(t)}${x}</div>
+        ${title(t)}
+        <div class="props">
+          <div class="prow"><span>Status</span>${seg(t)}</div>
+          <label class="prow"><span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl"></label>
+          <label class="prow"><span>Due</span><input id="f-due" type="date" data-f="due" value="${esc(t.due)}"></label>
+          <label class="prow"><span>Who</span><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="You"></label>
+        </div>${dl}
+        <div class="thl">About</div><p class="psum">${sum(t)}</p>
+        ${hist(t)}
+        <div class="thl">Claude</div>${chat(t)}
+      </div>${comp}`),
+  };
+  panel = function (t) { if (!t) return ""; return V[L()](t); };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-ptab],[data-pedit]"); if (!b) return;
+    if (b.dataset.ptab) { S.ptab = b.dataset.ptab; render(); if (b.dataset.ptab === "chat") setTimeout(() => { const d = document.getElementById("draft"); d && d.focus(); }, 50); }
+    if (b.dataset.pedit) { S.pedit = !S.pedit; render(); }
+  });
+  window.__setPL = v => { document.documentElement.dataset.pl = v; S.ptab = "details"; S.pedit = false; render(); };
+  // open a sample task so the pop-up shows straight away
+  const iv = setInterval(() => { if (S.tasks && S.tasks.length) { clearInterval(iv); const t = S.tasks.find(t => t.msgs && t.msgs.length) || S.tasks[0]; openTask(t.id); } }, 100);
+})();
+</script>
+<script>(function(){const sw=document.querySelector('.pvsw');const set=v=>{sw.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.pl===v));window.__setPL(v);};sw.querySelector('[data-pl="1"]').classList.add('on');sw.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();set(b.dataset.pl);if(!S.open){const t=S.tasks.find(t=>t.msgs&&t.msgs.length)||S.tasks[0];openTask(t.id);}});})();</script>
+</body></html>
