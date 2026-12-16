@@ -405,3 +405,53 @@ html[data-theme=d] body{background:linear-gradient(180deg,light-dark(#D3D7DA,#23
 .pending .cancel{margin-inline-start:auto;font-size:13px;font-weight:650;color:var(--ink);padding:4px 12px;border-radius:999px;background:var(--chip);flex:none}
 .pending .cancel:hover{background:color-mix(in srgb,var(--chip) 60%,var(--dim) 20%)}
 [data-theme=d] .toast{background:#1B1E21;color:#fff}[data-theme=d] .toast button{color:#F2D04B}
+
+/* ================= task pop-up: Bare split (his pick, 16 Dec) ================= */
+.panel.bare{width:min(980px,100%)}
+.panel.bare .psplit{display:grid;grid-template-columns:1fr;min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
+.panel.bare .pleft{padding:18px 20px;display:flex;flex-direction:column;gap:14px}
+.panel.bare .pright{display:flex;flex-direction:column;min-height:0}
+.panel.bare .pchat{flex:1;padding:4px 18px 10px;overflow:auto;overscroll-behavior:contain}
+.panel.bare .composer{border-top:0;padding:10px 12px 12px}
+.ptop{display:flex;align-items:center;gap:8px}
+.pcrumb{flex:1;font-size:13px;font-weight:600;color:var(--dim)}
+.ptop .x{width:36px;height:36px;border-radius:50%;font-size:22px;color:var(--dim);background:var(--chip);display:grid;place-items:center;flex:none;visibility:visible}
+.ptop .starbtn{height:36px;padding:0 12px}
+.panel.bare .ttl{font-size:23px;font-weight:700;letter-spacing:-.02em}
+.psum{margin:0;font-size:15px;line-height:1.55;color:var(--ink)}
+.psum .dsrc{display:block;margin-top:8px;font-size:13px;color:var(--dim)}
+.hint2{font-size:14px;color:var(--dim)}
+.pchips{display:flex;flex-wrap:wrap;gap:8px}
+.pchip{position:relative;display:flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:999px;background:var(--chip);font-size:14px;font-weight:600;cursor:pointer;max-width:100%}
+.pchip i{font-style:normal;color:var(--dim);font-size:13px}
+.pchip input{border:0;background:none;outline:none;font:inherit;color:var(--ink);padding:0;max-width:22ch}
+.pchip input[type=date]{position:absolute;inset:0;opacity:0;width:100%;max-width:none;cursor:pointer}
+.pchip:focus-within{box-shadow:0 0 0 2px var(--green)}
+.pdots{display:flex;gap:6px;flex-wrap:wrap}
+.pdots button{font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:999px;color:var(--dim);border:1px solid var(--line)}
+.pdots button.on{color:var(--on);border-color:transparent}
+.pdots .on.todo{background:var(--teal)}.pdots .on.doing{background:var(--blue)}.pdots .on.check{background:var(--amber)}.pdots .on.done{background:var(--green)}
+.panel.bare .histbtn{border:0;margin-top:0}
+@media (min-width:900px){
+  .panel.bare{height:min(620px,100%)}
+  .panel.bare .psplit{grid-template-columns:1fr 1fr;overflow:hidden}
+  .panel.bare .pleft{overflow:auto;padding:22px 24px}
+  .panel.bare .pright{margin:12px;border-radius:20px;background:light-dark(rgba(0,0,0,.035),rgba(255,255,255,.035))}
+  .panel.bare .pchat{padding-top:16px}
+}
+@media (max-width:899px){
+  .panel.bare .pright{border-top:1px solid var(--line)}
+  .panel.bare .pchat{overflow:visible;padding-top:14px}
+  .panel.bare .composer{position:sticky;bottom:0;background:inherit;background:light-dark(rgba(240,242,244,.98),rgba(36,39,43,.98))}
+}
+/* lock the page behind pop-ups */
+html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
+/* phone: days and projects as a list (dropdown) instead of swiping */
+.msel{display:none}
+@media (max-width:899px){
+  .main .dtabs,.main .chips{display:none}
+  .msel{display:flex;align-items:center;gap:10px;margin:8px 0 10px;padding:0 14px;height:48px;border-radius:16px;background:var(--card);border:1px solid var(--gline);position:relative}
+  .msel span{font-size:13px;font-weight:600;color:var(--dim);flex:none;width:56px}
+  .msel select{flex:1;appearance:none;-webkit-appearance:none;border:0;background:none;font:600 16px/1.2 inherit;font-family:inherit;color:var(--ink);outline:none;height:100%;padding-right:22px}
+  .msel::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid var(--dim);border-bottom:2px solid var(--dim);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+}

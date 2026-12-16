@@ -62,6 +62,7 @@ const ICON = {
 };
 function render() {
   const app = $("#app");
+  document.documentElement.classList.toggle("lock", !!(S.open || S.adding || S.menu));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
@@ -128,7 +129,8 @@ const inDay = (t, d) => { const x = DAYTABS.find(z => z[0] === d); return !x[2] 
 function projFilter(list) {
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
-  return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>`;
+  return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
+    `<label class="msel"><span>Project</span><select data-sel="pf">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<option value="${esc(k)}" ${S.pf === k ? "selected" : ""}>${esc(l)} (${k ? list.filter(t => t.project === k && t.status !== "done").length : list.filter(t => t.status !== "done").length})</option>`).join("")}</select></label>`;
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
 function brief(mine) {
@@ -184,7 +186,8 @@ function workView(mine) {
   const pool = mine.filter(t => !S.pf || t.project === S.pf);
   const check = pool.filter(t => t.status === "check");
   const rest = pool.filter(t => t.status !== "check");
-  const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => !t.star && inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>`;
+  const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => !t.star && inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>` +
+    `<label class="msel"><span>Show</span><select data-sel="day">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => !t.star && inDay(t, k)).length; return `<option value="${k}" ${S.day === k ? "selected" : ""}>${l}${k !== "all" ? ` (${n})` : ""}</option>`; }).join("")}</select></label>`;
   const shown = rest.filter(t => inDay(t, S.day));
   const fp = S.pf && S.projects.find(x => x.name === S.pf);
   const top = pool.filter(t => t.star && t.status !== "check");
@@ -337,33 +340,37 @@ function hist(t) {
   return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
     ${S.showHist ? `<ol class="hist">${h.map(x => `<li><b>${esc(x.text)}</b><small>${esc(x.by === "Start" ? "Added at the start" : x.by || "")} · ${ago(x.at)}</small></li>`).join("")}</ol>` : ""}`;
 }
+function prettyDue(d) { if (!d) return "No date"; return new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
+function summary(t) {
+  if (t.notes) return esc(t.notes).replace(/\n/g, "<br>");
+  const about = t.about && !/[.!?]$/.test(t.about) ? t.about + "." : t.about;
+  const bits = [about, t.owner ? `${t.owner} is on it; you're following up.` : "", t.due ? `Due ${dueLabel(t.due).replace(/^Due /, "")}.` : ""].filter(Boolean);
+  const src = String(t.source || "").replace(/^From your prompt: /, "");
+  return (bits.map(esc).join(" ") || "Claude adds a summary here as things move.") + (src && !/^https?:/.test(src) ? `<span class="dsrc">From what you said: “${esc(src)}”</span>` : "");
+}
 function panel(t) {
   if (!t) return "";
-  const projects = S.projects.map(p => p.name);
   const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
-  return `<div class="veil" data-act="close"><section class="panel${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog">
-    <div class="ph"><button class="back" data-act="x" aria-label="Back">${ICON.back}</button><span>${esc(t.project)}${t.owner ? ` · ${esc(t.owner)}` : ""}</span><button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★ Top 3" : "☆ Top 3"}</button><button class="x" data-act="x" aria-label="Close">×</button></div>
-    <div class="pb">
+  return `<div class="veil" data-act="close"><section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
+    <div class="pleft">
+      <div class="ptop"><span class="pcrumb">${esc(t.project)}</span><button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
       <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
-      ${t.about ? `<div class="about">${esc(t.about)}</div>` : ""}
-      <div class="seg">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
-      <div class="kv">
-        <label>Project<input id="f-project" data-f="project" value="${esc(t.project)}" list="pl"></label>
-        <label>Due<input id="f-due" type="date" data-f="due" value="${esc(t.due)}"></label>
-        <label>Who<input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="You"></label>
+      <div class="pchips">
+        <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" style="width:${Math.max(5, t.project.length + 1)}ch"></label>
+        <label class="pchip"><i>◷</i><span>${prettyDue(t.due)}</span><input id="f-due" type="date" data-f="due" value="${esc(t.due)}" aria-label="Due date"></label>
+        <label class="pchip"><i>◉</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="You" aria-label="Who" style="width:${Math.max(4, (t.owner || "").length + 1)}ch"></label>
       </div>
-      <datalist id="pl">${projects.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
-      <div class="thl">Details</div>
-      <div class="notes glass ro">${details(t)}</div>
+      <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
+      <div class="pdots">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
+      <p class="psum">${summary(t)}</p>
       ${hist(t)}
-      <div class="thl">Talk to Claude</div>
-      <div class="thread">${msgs || `<div class="hint">Ask Claude about this task or tell it what to do, like “split this into steps”, “move it to Thursday” or “draft the message to Salem”. Type, or tap the mic and speak.</div>`}
-        ${t.waiting ? `<div class="pending"><span></span>Sent. Claude picks this up within the hour and answers here.<button class="cancel" data-act="unsend">Cancel</button></div>` : ""}</div>
     </div>
-    <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
-      <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
-      <button class="sendb" aria-label="Send">${ICON.send}</button></form>
-  </section></div>`;
+    <div class="pright"><div class="pchat"><div class="thread">${msgs || `<div class="hint2">Ask Claude anything about this task, like “split this into steps” or “draft the message to ${esc(t.owner || "Salem")}”. Type, or tap the mic and speak.</div>`}
+      ${t.waiting ? `<div class="pending"><span></span>Sent. Claude answers within the hour.<button class="cancel" data-act="unsend">Cancel</button></div>` : ""}</div></div>
+      <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
+        <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
+        <button class="sendb" aria-label="Send">${ICON.send}</button></form></div>
+  </div></section></div>`;
 }
 function menu() {
   return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
@@ -388,6 +395,7 @@ function celebrate(el) {
 }
 let AC;
 function ding() {
+  return; // sounds off (his ask, 16 Dec)
   try {
     AC = AC || new (window.AudioContext || window.webkitAudioContext)();
     const t0 = AC.currentTime + 0.01, out = AC.createGain(); out.gain.value = 0.16; out.connect(AC.destination);
@@ -547,7 +555,10 @@ document.addEventListener("click", async e => {
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
 });
-document.addEventListener("change", e => { const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
+document.addEventListener("change", e => {
+  const sel = e.target.dataset.sel;
+  if (sel === "day") { S.day = e.target.value; remember(); S.anim = "list"; return render(); }
+  if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); } const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
