@@ -89,7 +89,7 @@ function render() {
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
   S.anim = false; S.fresh = false;
   const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
-  const nt = $("#f-notes"); if (nt) nt.style.height = Math.max(nt.scrollHeight + 2, 96) + "px";
+
 }
 
 function head(title, sub, back, plus) {
@@ -308,10 +308,23 @@ function parsePrompt(text) {
     if (owner) { const k = known.find(n => n.toLowerCase() === owner.toLowerCase()); if (k) owner = k; }
     s = s.replace(/\s{2,}/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "").replace(/^(i need to|i have to|need to|i must|remember to|todo:?|to)\s+/i, "");
     if (!s) s = part;
-    return { title: s.charAt(0).toUpperCase() + s.slice(1), project, due: d.due, owner, source: "From your prompt: " + text.slice(0, 400) };
+    const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+    return { title: s.charAt(0).toUpperCase() + s.slice(1), project, due: d.due, owner, source: "From your prompt: " + text.slice(0, 400), notes: `${day}: added from what you said: “${part.trim()}”.${owner ? ` ${owner} owes this; you're following up.` : ""}` };
   });
 }
 
+function details(t) {
+  const lines = [];
+  if (t.notes) lines.push(`<div class="dtext">${esc(t.notes).replace(/\n/g, "<br>")}</div>`);
+  else {
+    const bits = [t.about, `Part of ${t.project}.`, t.owner ? `${t.owner} is on it; you're following up.` : "", t.due ? `Due ${dueLabel(t.due).replace(/^Due /, "")}.` : ""].filter(Boolean);
+    lines.push(`<div class="dtext">${bits.map(esc).join(" ")}</div>`);
+    const src = String(t.source || "").replace(/^From your prompt: /, "");
+    if (src && !/^https?:/.test(src)) lines.push(`<div class="dsrc">From what you said: “${esc(src)}”</div>`);
+  }
+  lines.push(`<div class="dfoot">Claude adds updates here as things move.</div>`);
+  return lines.join("");
+}
 function hist(t) {
   const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
   return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
@@ -325,7 +338,7 @@ function panel(t) {
     <div class="ph"><button class="back" data-act="x" aria-label="Back">${ICON.back}</button><span>${esc(t.project)}${t.owner ? ` · ${esc(t.owner)}` : ""}</span><button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★ Top 3" : "☆ Top 3"}</button><button class="x" data-act="x" aria-label="Close">×</button></div>
     <div class="pb">
       <input class="ttl" id="f-title" data-f="title" value="${esc(t.title)}" aria-label="Task">
-      <input class="about" id="f-about" data-f="about" value="${esc(t.about)}" placeholder="What it's for">
+      ${t.about ? `<div class="about">${esc(t.about)}</div>` : ""}
       <div class="seg">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
       <div class="kv">
         <label>Project<input id="f-project" data-f="project" value="${esc(t.project)}" list="pl"></label>
@@ -334,7 +347,7 @@ function panel(t) {
       </div>
       <datalist id="pl">${projects.map(p => `<option value="${esc(p)}">`).join("")}</datalist>
       <div class="thl">Details</div>
-      <textarea class="notes glass" id="f-notes" data-f="notes" rows="4" placeholder="What this is about, background, decisions, people, links. Claude keeps this up to date too.">${esc(t.notes || "")}</textarea>
+      <div class="notes glass ro">${details(t)}</div>
       ${hist(t)}
       <div class="thl">Talk to Claude</div>
       <div class="thread">${msgs || `<div class="hint">Ask Claude about this task or tell it what to do, like “split this into steps”, “move it to Thursday” or “draft the message to Salem”. Type, or tap the mic and speak.</div>`}
@@ -510,7 +523,7 @@ document.addEventListener("click", async e => {
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
 });
 document.addEventListener("change", e => { const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }); });
-document.addEventListener("input", e => { if (e.target.id === "f-notes") { e.target.style.height = "auto"; e.target.style.height = e.target.scrollHeight + 2 + "px"; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
+document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; } });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && (S.open || S.menu || S.adding)) closeTask();
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
