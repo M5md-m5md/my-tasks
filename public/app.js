@@ -40,9 +40,13 @@ function render() {
   const inView = S.tasks.filter(t => S.filter === "All" || (S.filter === "check" ? t.status === "check" : t.project === S.filter));
   const open = inView.filter(t => t.status !== "done").length;
   const checkN = S.tasks.filter(t => t.status === "check").length;
-  const chip = (id, label) => `<button class="chip ${S.filter === id ? "on" : ""}" data-filter="${esc(id)}">${esc(label)}</button>`;
-  let html = `<div class="wrap"><div class="head"><h1>My Tasks</h1><span class="hr"><small>${open} open</small><button class="dots" data-act="menu" aria-label="Settings">⋯</button></span></div>
-    <div class="chips">${chip("All", "All")}${checkN ? chip("check", `Needs my check · ${checkN}`) : ""}${projects.map(p => chip(p, p)).join("")}</div>`;
+  const chip = (id, label, n, cls = "") => `<button class="chip ${cls} ${S.filter === id ? "on" : ""}" data-filter="${esc(id)}"><span>${esc(label)}</span><span class="cn">${n ?? ""}</span></button>`;
+  const count = id => S.tasks.filter(t => t.status !== "done" && (id === "All" || t.project === id)).length;
+  const viewName = S.filter === "All" ? "All tasks" : S.filter === "check" ? "Needs my check" : S.filter;
+  let html = `<div class="layout"><aside class="side"><div class="head"><h1>My Tasks</h1><button class="dots" data-act="menu" aria-label="Connect Claude">⋯</button></div>
+    <nav class="chips">${chip("All", "All", count("All"))}${checkN ? chip("check", "Needs my check", checkN, "warn") : ""}<span class="lab">Projects</span>${projects.map(p => chip(p, p, count(p))).join("")}</nav>
+    <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
+    <main class="wrap"><div class="vh"><h2>${esc(viewName)}</h2><small>${open} open</small></div>`;
   for (const [s, label] of GROUPS) {
     const rows = inView.filter(t => t.status === s);
     if (!rows.length) continue;
@@ -52,7 +56,7 @@ function render() {
   if (!open && !done.length) html += `<div class="list"><div class="empty">Nothing here yet. Add a task below, or ask Claude in any chat.</div></div>`;
   else if (!open) html += `<div class="list"><div class="empty">All clear.</div></div>`;
   if (done.length) html += `<div class="sec">Done <span class="n">${done.length}</span></div><div class="list">${(S.showDone ? done : []).map(row).join("")}<button class="more" data-act="done">${S.showDone ? "Hide done" : "Show done"}</button></div>`;
-  html += `</div><div class="add"><form id="add"><input id="new" placeholder="${S.filter !== "All" && S.filter !== "check" ? `Add to ${esc(S.filter)}…` : "Add a task…  #project"}" autocomplete="off" enterkeyhint="done"><button class="plus" aria-label="Add">+</button></form></div>`;
+  html += `</main></div><div class="add"><form id="add"><input id="new" placeholder="${S.filter !== "All" && S.filter !== "check" ? `Add to ${esc(S.filter)}…` : "Add a task…  #project"}" autocomplete="off" enterkeyhint="done"><button class="plus" aria-label="Add">+</button></form></div>`;
   html += S.edit ? sheet() : S.menu ? menu() : "";
   app.innerHTML = html;
   const on = document.querySelector(".chip.on"); if (on) on.scrollIntoView({ inline: "nearest", block: "nearest" });
@@ -67,7 +71,7 @@ function row(t) {
 
 function sheet() {
   const t = S.edit;
-  return `<div class="veil" data-act="close"><form class="sheet" id="edit"><div class="grab"></div>
+  return `<div class="veil" data-act="close"><form class="sheet" id="edit"><div class="grab"></div><div class="sh"><span class="meta">Task</span><button type="button" class="x" data-act="x" aria-label="Close">×</button></div>
     <input class="in big" name="title" value="${esc(t.title)}" aria-label="Task">
     <label>What it's for<input class="in" name="about" value="${esc(t.about)}" placeholder="One line"></label>
     <label>Project<input class="in" name="project" value="${esc(t.project)}" list="projects"></label>
@@ -99,7 +103,7 @@ document.addEventListener("click", async e => {
   if (el.dataset.edit) { S.edit = { ...S.tasks.find(x => x.id == el.dataset.edit) }; return render(); }
   if (el.dataset.status) { readSheet(); S.edit.status = el.dataset.status; return render(); }
   const a = el.dataset.act;
-  if (a === "close" && e.target === el) { S.edit = null; S.menu = false; render(); }
+  if (a === "x" || (a === "close" && e.target === el)) { S.edit = null; S.menu = false; render(); }
   if (a === "done") { S.showDone = !S.showDone; render(); }
   if (a === "archive") { const id = S.edit.id; S.edit = null; S.tasks = S.tasks.filter(t => t.id !== id); render(); await api("tasks/" + id, "PATCH", { archived: true }); toast("Removed", async () => { await api("tasks/" + id, "PATCH", { archived: false }); load(); }); }
   if (a === "menu") { S.menu = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
