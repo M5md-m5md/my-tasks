@@ -117,7 +117,7 @@ async function updateTask(who, id, a) {
   }
   if (a.due != null) { const v = normDue(a.due); if (v !== t.due) { t.due = v; said.push(v ? `due ${v}` : "no due date"); } }
   if (a.owner != null) { const v = normOwner(a.owner); if (v !== t.owner) { t.owner = v; said.push(v ? `assigned to ${v}` : "assigned to you"); } }
-  if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { t.status = s; said.push(`moved to ${WORD[s]}`); } }
+  if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { t.status = s; if (s === "done") t.doneAt = now(); else delete t.doneAt; said.push(`moved to ${WORD[s]}`); } }
   if (a.notes != null) { const v = clean(a.notes, 6000); if (v !== (t.notes || "")) { t.notes = v; said.push("updated the details"); } }
   if (a.add_note != null && clean(a.add_note)) { const d = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); t.notes = clean(`${t.notes ? t.notes + "\n" : ""}${d}: ${clean(a.add_note, 1500)}`, 6000); said.push("added to the details"); }
   if (a.archived != null && !!a.archived !== !!t.archived) { t.archived = !!a.archived; said.push(t.archived ? "removed" : "restored"); }

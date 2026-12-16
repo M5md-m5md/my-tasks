@@ -4,7 +4,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day })); } catch (e) {} };
-const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -132,7 +132,7 @@ function projFilter(list) {
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
 function progress() {
   const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
-  const done = mine.filter(t => t.status === "done" && isToday(t.updated)).length;
+  const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
   const left = mine.filter(t => t.status !== "done" && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
   const msg = !total ? "Nothing due today. Pick something from Tomorrow and get ahead." : !left ? "All clear for today. Great work! 🎉" : !done ? `${left} to go today. Tick the first one off!` : `${done} done, ${left} to go. Keep it rolling!`;
@@ -147,7 +147,23 @@ function workView(mine) {
   const fp = S.pf && S.projects.find(x => x.name === S.pf);
   return head("My Work", "", "", true) + progress() + projFilter(mine) + (fp ? projectTalk(fp) : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
-    (shown.length ? grouped(shown) : `<div class="empty">Nothing here. Tap + to add a task, or tell Claude after your next meeting.</div>`);
+    (shown.length ? grouped(shown) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold();
+}
+function doneFor(day) {
+  const wk = addDays(-7);
+  return S.tasks.filter(t => !t.owner && t.status === "done" && (!S.pf || t.project === S.pf) && (() => {
+    const at = t.doneAt || t.updated;
+    if (day === "today") return isToday(at);
+    if (day === "all") return String(at) >= wk;
+    return !!t.due && inDay(t, day) && bucket(t.due) !== "late";
+  })()).sort((a, b) => String(b.doneAt || b.updated).localeCompare(String(a.doneAt || a.updated)));
+}
+function doneFold() {
+  const list = doneFor(S.day);
+  if (!list.length) return "";
+  const label = S.day === "today" ? "Done today" : S.day === "all" ? "Done this week" : "Done";
+  return `<button class="dfold ${S.bump ? "bump" : ""}" data-act="daydone"><span class="dck">✓</span>${label} <span class="n">${list.length}</span><i>${S.dayDone ? "Hide" : "Show"}</i></button>
+    ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to bring a task back.</p>` : ""}`;
 }
 function waitingView(theirs) {
   const pool = theirs.filter(t => !S.pf || t.project === S.pf);
@@ -291,7 +307,7 @@ function satisfy(btn, rowEl) {
   }
 }
 function cheer() {
-  const n = S.tasks.filter(t => !t.owner && t.status === "done" && isToday(t.updated)).length + 1;
+  const n = S.tasks.filter(t => !t.owner && t.status === "done" && isToday(t.doneAt || t.updated)).length + 1;
   const lines = ["Nice one! ✓", "Done! ✓", "Boom, done ✓", "One less thing ✓", "Crushed it ✓"];
   return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
 }
@@ -335,10 +351,10 @@ document.addEventListener("click", async e => {
   if (!el) return;
   if (el.dataset.tick) {
     e.stopPropagation(); const t = task(el.dataset.tick);
-    if (t.status === "done") return update(t.id, { status: "todo" }, "Back to To do");
+    if (t.status === "done") { const r = el.closest(".task"); if (r && !calm) { r.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], { duration: 220, easing: "ease-in", fill: "forwards" }); } return setTimeout(() => update(t.id, { status: "todo" }, "Back on your list ↩"), calm ? 0 : 200); }
     const rowEl = el.closest(".task");
     satisfy(el, rowEl);
-    return setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950);
+    return setTimeout(() => { S.bump = true; update(t.id, { status: "done" }, cheer()); setTimeout(() => { S.bump = false; }, 50); }, calm ? 0 : 950);
   }
   if (el.dataset.day) { if (S.day === el.dataset.day) return; S.day = el.dataset.day; remember(); S.anim = "list"; return render(); }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
@@ -358,6 +374,7 @@ document.addEventListener("click", async e => {
   if (a === "done") { S.showDone = !S.showDone; render(); }
   if (a === "mic") S.rec ? stopRec() : startRec("draft");
   if (a === "pmic") S.rec ? stopRec() : startRec("pdraft");
+  if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "add") { S.adding = true; S.fresh = true; render(); setTimeout(() => { const i = $("#newtask"); if (i) i.focus(); }, 30); }
   if (a === "menu") { S.menu = true; S.fresh = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
