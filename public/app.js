@@ -193,7 +193,7 @@ function workView(mine) {
   const top = pool.filter(t => t.star && t.status !== "check");
   const rest2 = rest.filter(t => !t.star);
   const shown2 = rest2.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + brief(mine) + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) + (fp ? projectTalk(fp) : "") +
+  return head("My Work", "", "", true) + brief(mine) + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
     (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold();
@@ -250,7 +250,7 @@ function projectView(name) {
   const all = S.tasks.filter(t => t.project === name);
   const open = all.filter(t => t.status !== "done"), done = all.filter(t => t.status === "done");
   const check = open.filter(t => t.status === "check");
-  return head(name, "", "projects", true) + roadmap(p) + projectTalk(p) +
+  return head(name, "", "projects", true) + roadmap(p) +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t, { noProject: true })).join("")}</div>` : "") +
     grouped(open.filter(t => t.status !== "check"), { noProject: true }) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, { noProject: true })).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
