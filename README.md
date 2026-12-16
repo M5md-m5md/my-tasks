@@ -1,10 +1,11 @@
 # My Tasks
 
-A simple online to-do list that any Claude chat can read and update. Temporary, until Majlis is ready.
+Muhammad's work board: every task across all his Claude projects, kept by Claude, with a two-way line to Claude inside each task. Temporary, until Majlis is ready.
 
-- **Website:** one clean list, phone first. Each task has what it is, what it's for, the project, and a status (To do, Doing, Check, Done). Tap the circle to tick a task off, tap the task to edit it.
-- **Claude connector:** `/mcp/<MCP_KEY>`. Add it once in Claude (Settings → Connectors → Add custom connector) and every chat, in every project, can list, add and update tasks.
-- **Data:** Upstash Redis (free), added from Vercel's Storage tab. The first open of the site loads the open Majlis tasks.
+- **Website:** My Work (your tasks by day: overdue, today, tomorrow, this week…), Waiting on others, Projects (roadmap, tasks by day, completed folded, Files) and Files. Tap a task to edit it and talk to Claude about it, typed or by voice (the phone's own dictation).
+- **Claude connector:** `/mcp/<MCP_KEY>`. Add it once in Claude (Settings → Connectors → Add custom connector) and every chat, in every project, can add tasks from meetings, update them, reply on tasks, and keep roadmaps and file links current. Tools: list_tasks, get_task, add_tasks, update_task, inbox, reply_on_task, list_projects, set_roadmap, add_file, remove_file, recent_changes.
+- **Two-way:** messages you leave on a task wait in Claude's inbox. A scheduled Claude run checks the inbox every 15 minutes, does the work and answers on the task.
+- **Data:** Upstash Redis (free), added from Vercel's Storage tab. The first open loads the open Majlis tasks, the Majlis roadmap and its master links.
 
 ## Put it on Vercel (about 10 minutes, all clicks)
 
@@ -24,7 +25,7 @@ Then in any chat: "what's on my list?", "add a task to send the hotel list, proj
 | File | What it is |
 |---|---|
 | `api/app.js` | The whole server: login, the website's API and the Claude connector |
-| `api/_seed.js` | The starting tasks (open Majlis tasks, 16 Dec 2026) |
+| `api/_seed.js` | Starting data: open Majlis tasks, roadmap and key links (16 Dec 2026) |
 | `public/` | The website |
 | `vercel.json` | Two address rules: `/x/...` for the website, `/mcp/...` for Claude |
 | `tools/dev.mjs` | Run locally: `APP_PASSWORD=test MCP_KEY=k node tools/dev.mjs` (keeps tasks in memory) |
