@@ -258,10 +258,17 @@ html{background:var(--bg)}
 .ring{transition:transform .15s,background .25s,border-color .25s}
 .ring:hover{transform:scale(1.08);border-color:var(--green)}
 .ring:active{transform:scale(.9)}
-.task.completing .ring{background:var(--green);border-color:var(--green);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
-.task.completing .ring::after{content:"";width:10px;height:5px;border:2.5px solid #fff;border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
-.task.completing .t{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--green);transition:color .3s}
-.task.completing{transition:opacity .35s .2s,transform .35s .2s;opacity:.35;transform:translateX(8px)}
+.task.completing .ring,.ring.popdone{background:var(--green);border-color:var(--green);animation:springin .5s cubic-bezier(.34,1.8,.5,1)}
+.ring.popdone{box-shadow:0 0 0 0 rgba(47,168,100,.5);animation:springin .5s cubic-bezier(.34,1.8,.5,1),halo .7s ease-out}
+.ring .ck{width:16px;height:16px;stroke:#fff;stroke-width:3;stroke-dasharray:20;stroke-dashoffset:20;animation:draw .32s .1s cubic-bezier(.6,0,.2,1) forwards}
+@keyframes springin{0%{transform:scale(.7)}45%{transform:scale(1.28)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+@keyframes halo{0%{box-shadow:0 0 0 0 light-dark(rgba(31,107,64,.45),rgba(116,210,154,.45))}100%{box-shadow:0 0 0 14px rgba(0,0,0,0)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+.tt{background:linear-gradient(var(--green),var(--green)) no-repeat 0 58%/0 2px;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:background-size .38s .22s cubic-bezier(.6,0,.2,1),color .3s .3s}
+.task.completing .tt{background-size:100% 2px;color:var(--dim)}
+.task.completing{overflow:hidden;background:light-dark(rgba(31,107,64,.06),rgba(116,210,154,.07))}
+.ring:active{transform:scale(.82)!important;transition:transform .08s}
+.seg button.done.popdone{background:var(--green);color:var(--on);animation:springin .5s cubic-bezier(.34,1.8,.5,1),halo .7s ease-out}
 .spark{position:fixed;z-index:50;width:7px;height:7px;border-radius:50%;pointer-events:none}
 .panel.opening:not(.small){animation:slidein .32s cubic-bezier(.2,.8,.2,1)}
 .panel.small.opening{animation:sheet .32s cubic-bezier(.2,.8,.2,1)}

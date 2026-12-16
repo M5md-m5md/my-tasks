@@ -101,7 +101,7 @@ function row(t, opts = {}) {
   ].join("");
   return `<div class="task ${t.status}" data-open="${t.id}">
     <button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>
-    <div class="body"><div class="t">${flag}${esc(t.title)}</div></div>
+    <div class="body"><div class="t">${flag}<span class="tt">${esc(t.title)}</span></div></div>
     ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
 }
 const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -259,6 +259,35 @@ function celebrate(el) {
     s.animate([{ transform: "translate(-50%,-50%) scale(1)", opacity: 1 }, { transform: `translate(calc(-50% + ${Math.cos(a) * d}px), calc(-50% + ${Math.sin(a) * d - 20}px)) rotate(${Math.random() * 360}deg) scale(.6)`, opacity: 0 }], { duration: 650 + Math.random() * 300, easing: "cubic-bezier(.2,.7,.3,1)" }).onfinish = () => s.remove();
   }
 }
+let AC;
+function ding() {
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t0 = AC.currentTime + 0.01, out = AC.createGain(); out.gain.value = 0.16; out.connect(AC.destination);
+    [[660, 0], [990, 0.07], [1320, 0.13]].forEach(([f, d]) => {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(f, t0 + d);
+      g.gain.setValueAtTime(0.0001, t0 + d); g.gain.exponentialRampToValueAtTime(1, t0 + d + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.32);
+      o.connect(g); g.connect(out); o.start(t0 + d); o.stop(t0 + d + 0.35);
+    });
+  } catch (e) {}
+}
+const CHECK = '<svg class="ck" viewBox="0 0 24 24"><path d="M6.5 12.5l3.6 3.6 7.4-8.2"/></svg>';
+function satisfy(btn, rowEl) {
+  ding();
+  if (navigator.vibrate) navigator.vibrate([10, 30, 16]);
+  if (calm) return;
+  if (btn.classList.contains("ring")) btn.innerHTML = CHECK;
+  btn.classList.add("popdone");
+  celebrate(btn);
+  if (rowEl) {
+    rowEl.classList.add("completing");
+    setTimeout(() => {
+      const hgt = rowEl.offsetHeight;
+      rowEl.animate([{ height: hgt + "px", opacity: 1, paddingTop: "", paddingBottom: "" }, { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px" }], { duration: 320, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" });
+    }, 600);
+  }
+}
 function cheer() {
   const n = S.tasks.filter(t => !t.owner && t.status === "done" && isToday(t.updated)).length + 1;
   const lines = ["Nice one! ✓", "Done! ✓", "Boom, done ✓", "One less thing ✓", "Crushed it ✓"];
@@ -306,9 +335,9 @@ document.addEventListener("click", async e => {
   if (el.dataset.tick) {
     e.stopPropagation(); const t = task(el.dataset.tick);
     if (t.status === "done") return update(t.id, { status: "todo" }, "Back to To do");
-    const rowEl = el.closest(".task"); if (rowEl) rowEl.classList.add("completing");
-    celebrate(el); if (navigator.vibrate) navigator.vibrate(18);
-    return setTimeout(() => update(t.id, { status: "done" }, cheer()), 520);
+    const rowEl = el.closest(".task");
+    satisfy(el, rowEl);
+    return setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950);
   }
   if (el.dataset.day) { S.day = el.dataset.day; remember(); S.anim = true; return render(); }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = true; return render(); }
@@ -319,7 +348,10 @@ document.addEventListener("click", async e => {
     return;
   }
   if (el.dataset.open) { e.preventDefault(); return openTask(el.dataset.open); }
-  if (el.dataset.status) return update(S.open, { status: el.dataset.status });
+  if (el.dataset.status) {
+    if (el.dataset.status === "done" && task(S.open).status !== "done") { satisfy(el); setTimeout(() => update(S.open, { status: "done" }, cheer()), calm ? 0 : 420); return; }
+    return update(S.open, { status: el.dataset.status });
+  }
   const a = el.dataset.act;
   if (a === "x" || (a === "close" && e.target === el)) closeTask();
   if (a === "done") { S.showDone = !S.showDone; render(); }
