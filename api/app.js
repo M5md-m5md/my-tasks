@@ -187,7 +187,7 @@ const INSTRUCTIONS = `Muhammad's work board: every task across all his projects,
 async function runTool(name, a = {}) {
   const who = "Claude";
   if (name === "list_tasks") { const t = await listTasks(a); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, ...x }) => ({ ...x, has_details: !!notes, messages: (msgs || []).length })) }; }
-  if (name === "get_task") return oneTask(a.id);
+  if (name === "get_task") { const t = await oneTask(a.id); return { notes: "", star: false, history: [{ at: t.created, by: t.by, text: "Created" }], ...t }; }
   if (name === "add_tasks" || name === "add_task") {
     const list = name === "add_task" ? [a] : a.tasks;
     if (!Array.isArray(list) || !list.length || list.length > 50) throw new UserError("Send 1 to 50 tasks.");
@@ -234,7 +234,7 @@ async function rpc(msg) {
   try {
     if (method === "initialize") {
       const v = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"].includes(params.protocolVersion) ? params.protocolVersion : "2025-06-18";
-      return ok({ protocolVersion: v, capabilities: { tools: {} }, serverInfo: { name: "my-tasks", title: "My Tasks", version: "3.0.0" }, instructions: INSTRUCTIONS });
+      return ok({ protocolVersion: v, capabilities: { tools: {} }, serverInfo: { name: "my-tasks", title: "My Tasks", version: "3.1.0" }, instructions: INSTRUCTIONS });
     }
     if (method === "ping") return ok({});
     if (method === "tools/list") return ok({ tools: TOOLS });
