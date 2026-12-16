@@ -1,0 +1,6 @@
+{
+  "name": "my-tasks",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}

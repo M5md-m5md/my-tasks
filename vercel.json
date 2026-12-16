@@ -1,0 +1,7 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/mcp/:key", "destination": "/api/app?mcp=:key" },
+    { "source": "/x/:path*", "destination": "/api/app?p=:path*" }
+  ]
+}
