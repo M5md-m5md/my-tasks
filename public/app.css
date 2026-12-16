@@ -302,3 +302,29 @@ html{background:var(--bg)}
 .donelist .ring.done{background:var(--green);border-color:var(--green)}
 .dhint{margin:6px 4px 0;font-size:12.5px;color:var(--dim)}
 .toast{display:flex;align-items:center;gap:10px;width:max-content}.toast button{margin:0;flex:none}
+
+/* brief, top 3, streak, wins, nudge, swipe */
+.brief{display:flex;gap:10px;align-items:flex-start;margin:-4px 2px 12px;font-size:14.5px;line-height:1.45;color:var(--ink)}
+.brief p{margin:0}.brief b{font-weight:650}
+.bav{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;background:linear-gradient(135deg,#2FA864,#1F6B40);box-shadow:0 3px 10px rgba(31,107,64,.3)}
+.sec.top{color:var(--amber)}
+.toplist{border-color:light-dark(rgba(196,127,0,.25),rgba(242,192,110,.25))}
+.star{color:#E0A100;margin-inline-end:6px}
+.starbtn{font-size:12.5px;font-weight:650;padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--dim);flex:none;transition:transform .15s}
+.starbtn.on{background:var(--asoft);color:var(--amber)}
+.starbtn:active{transform:scale(.92)}
+.ph span{flex:1}
+.streak{display:inline-block;margin-inline-start:8px;font-size:12.5px;font-weight:650;padding:1px 8px;border-radius:999px;background:var(--asoft);color:var(--amber)}
+.wins{border-radius:20px;padding:14px 16px;margin:0 0 12px;background:linear-gradient(135deg,light-dark(rgba(242,192,110,.22),rgba(242,192,110,.12)),var(--card))}
+.wins .wt{font-weight:700;font-size:15px}.wins .wn{font-size:14px;color:var(--dim);margin:2px 0 6px}.wins .wn b{color:var(--ink);font-size:18px}
+.wins ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:14px}.wins small{color:var(--dim)}
+.nudge{font-size:12.5px;font-weight:650;padding:4px 11px;border-radius:999px;background:var(--gsoft);color:var(--green);transition:transform .15s}
+.nudge:active{transform:scale(.92)}
+.task{position:relative;transform:translateX(var(--sx,0));transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+.task.swiping{transition:none}
+.list{position:relative}
+.task.swiping::before{content:"✓ Done";position:absolute;inset:0;display:flex;align-items:center;padding:0 18px;font-weight:700;font-size:14px;z-index:-1}
+.task.swiping[data-sw=done]::before{content:"✓ Done";background:var(--gsoft);color:var(--green);justify-content:flex-start;transform:translateX(calc(-1 * var(--sx)))}
+.task.swiping[data-sw=tmr]::before{content:"Tomorrow →";background:var(--bsoft);color:var(--blue);justify-content:flex-end;transform:translateX(calc(-1 * var(--sx)))}
+.task.swiping.armed[data-sw=done]::before{background:var(--green);color:#fff}
+.task.swiping.armed[data-sw=tmr]::before{background:var(--blue);color:#fff}

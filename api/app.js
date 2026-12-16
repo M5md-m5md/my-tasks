@@ -11,6 +11,7 @@ const STATUSES = ["todo", "doing", "check", "done"];
 const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
 const ME = "Muhammad";
 const now = () => new Date().toISOString();
+const dubaiDay = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
 class UserError extends Error {}
 
 // ---------- storage ----------
@@ -120,6 +121,7 @@ async function updateTask(who, id, a) {
   if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { t.status = s; if (s === "done") t.doneAt = now(); else delete t.doneAt; said.push(`moved to ${WORD[s]}`); } }
   if (a.notes != null) { const v = clean(a.notes, 6000); if (v !== (t.notes || "")) { t.notes = v; said.push("updated the details"); } }
   if (a.add_note != null && clean(a.add_note)) { const d = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); t.notes = clean(`${t.notes ? t.notes + "\n" : ""}${d}: ${clean(a.add_note, 1500)}`, 6000); said.push("added to the details"); }
+  if (a.star != null && !!a.star !== !!t.star) { t.star = !!a.star; said.push(t.star ? "added to Top 3" : "removed from Top 3"); }
   if (a.archived != null && !!a.archived !== !!t.archived) { t.archived = !!a.archived; said.push(t.archived ? "removed" : "restored"); }
   if (!said.length && a.source == null) return t;
   t.updated = now(); t.by = who;
@@ -162,6 +164,7 @@ const F = {
   owner: { type: "string", description: "Who does it. Leave empty for Muhammad himself; a name (Salem, Abey…) means it's assigned to someone else and Muhammad is following up." },
   source: { type: "string", description: "Link to the chat or thread this came from, if you have one" },
   notes: { type: "string", description: "The task's details, kept current: what it is, the background, decisions, people involved, links, what's left. Replaces the whole text; to add one dated line use add_note instead." },
+  star: { type: "boolean", description: "Top 3: Muhammad's most important tasks, pinned on top of My Work. Max 3 open starred tasks." },
   add_note: { type: "string", description: "Append one dated line to the task's details (e.g. 'Salem confirmed the 8 Jan date')." },
 };
 const TOOLS = [
@@ -173,13 +176,14 @@ const TOOLS = [
   { name: "inbox", description: "Everything waiting for Claude: tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project).", inputSchema: { type: "object", properties: {} }, annotations: { title: "Inbox", readOnlyHint: true } },
   { name: "reply_on_task", description: "Post Claude's answer or an update in a task's conversation (Muhammad sees it on the website). Optionally change status in the same step.", inputSchema: { type: "object", properties: { id: { type: "number" }, text: { type: "string" }, status: F.status }, required: ["id", "text"] }, annotations: { title: "Reply on task" } },
   { name: "reply_on_project", description: "Post Claude's answer on a project's update thread (Muhammad sees it on the project page), e.g. a short list of what you changed.", inputSchema: { type: "object", properties: { project: F.project, text: { type: "string" } }, required: ["project", "text"] }, annotations: { title: "Reply on project" } },
+  { name: "set_brief", description: "Write today's short morning brief shown at the top of My Work (1-2 plain sentences: what's due, what's late, who to chase, what to start with). It shows for the current Dubai day only.", inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] }, annotations: { title: "Set morning brief" } },
   { name: "list_projects", description: "Projects with their roadmap, files and number of open tasks.", inputSchema: { type: "object", properties: {} }, annotations: { title: "List projects", readOnlyHint: true } },
   { name: "set_roadmap", description: "Replace a project's roadmap. Stages in order; state done, now or next; note is a short date or detail like 'Jan to end Feb'.", inputSchema: { type: "object", properties: { project: F.project, stages: { type: "array", items: { type: "object", properties: { name: { type: "string" }, note: { type: "string" }, state: { type: "string", enum: ["done", "now", "next"] } }, required: ["name", "state"] } } }, required: ["project", "stages"] }, annotations: { title: "Set roadmap", destructiveHint: false } },
   { name: "add_file", description: "Add or update a quick link in a project's Files (master artifacts, docs, sites). Same title replaces the old link.", inputSchema: { type: "object", properties: { project: F.project, title: { type: "string" }, url: { type: "string" }, note: { type: "string" } }, required: ["project", "title", "url"] }, annotations: { title: "Add file link" } },
   { name: "remove_file", description: "Remove a quick link from a project's Files.", inputSchema: { type: "object", properties: { project: F.project, title: { type: "string" } }, required: ["project", "title"] }, annotations: { title: "Remove file link", destructiveHint: true } },
   { name: "recent_changes", description: "The latest changes, newest first.", inputSchema: { type: "object", properties: {} }, annotations: { title: "Recent changes", readOnlyHint: true } },
 ];
-const INSTRUCTIONS = `Muhammad's work board: every task across all his projects, used by Claude chats in any project as his personal assistant. Muhammad does not type tasks himself: after a meeting or a brainstorm, add the action items with add_tasks (project, about, due date and owner when known). Tasks with an owner other than Muhammad are ones he is following up on: track their due dates and remind him. Statuses: todo, doing, check (finished, waiting for his OK), done (only after he approves). Keep each project's roadmap (set_roadmap) and key links (add_file) current. Keep each task's details current: whenever you learn something about a task (background, decisions, who's involved, links, what's left), save it with add_note or notes, so any chat can answer questions about it later; read get_task before answering about a task. When you work on a task, post a short update with reply_on_task. Check inbox for messages he left on tasks and for whole-project updates (one message covering many tasks: apply them with update_tasks/add_tasks, then reply_on_project with what changed). Dates are Dubai time (UTC+4).`;
+const INSTRUCTIONS = `Muhammad's work board: every task across all his projects, used by Claude chats in any project as his personal assistant. Muhammad does not type tasks himself: after a meeting or a brainstorm, add the action items with add_tasks (project, about, due date and owner when known). Tasks with an owner other than Muhammad are ones he is following up on: track their due dates and remind him. Statuses: todo, doing, check (finished, waiting for his OK), done (only after he approves). Keep each project's roadmap (set_roadmap) and key links (add_file) current. Keep each task's details current: whenever you learn something about a task (background, decisions, who's involved, links, what's left), save it with add_note or notes, so any chat can answer questions about it later; read get_task before answering about a task. When you work on a task, post a short update with reply_on_task. Each morning, write a short brief with set_brief. Muhammad can star up to 3 tasks (Top 3); respect them when suggesting what to do first. When he asks for a nudge on someone else's task, draft a polite follow-up message he can send himself (never send it). Check inbox for messages he left on tasks and for whole-project updates (one message covering many tasks: apply them with update_tasks/add_tasks, then reply_on_project with what changed). Dates are Dubai time (UTC+4).`;
 async function runTool(name, a = {}) {
   const who = "Claude";
   if (name === "list_tasks") { const t = await listTasks(a); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, ...x }) => ({ ...x, has_details: !!notes, messages: (msgs || []).length })) }; }
@@ -207,6 +211,7 @@ async function runTool(name, a = {}) {
   }
   if (name === "reply_on_task") { let t = await postMessage(who, a.id, a.text); if (a.status) t = await updateTask(who, a.id, { status: a.status }); return { id: t.id, status: t.status, messages: t.msgs.length }; }
   if (name === "list_projects") return listProjects();
+  if (name === "set_brief") { const b = { text: clean(a.text, 400), day: dubaiDay(), at: now() }; await redis("HSET", "mt:meta", "brief", JSON.stringify(b)); return b; }
   if (name === "set_roadmap") {
     const p = await getProject(a.project);
     p.roadmap = (a.stages || []).slice(0, 12).map(s => ({ name: clean(s.name, 60), note: clean(s.note, 80), state: ["done", "now", "next"].includes(s.state) ? s.state : "next" }));
@@ -275,7 +280,7 @@ async function site(req, url, path) {
   if (path === "logout") return Response.json({ ok: true }, { headers: { "Set-Cookie": "mt=; Path=/; Max-Age=0" } });
   if (!OPEN_PREVIEW && (!process.env.APP_PASSWORD || !eq(cookie(req, "mt"), await token()))) return Response.json({ error: "Sign in" }, { status: 401 });
   try {
-    if (path === "all" && req.method === "GET") return Response.json({ tasks: await listTasks(), projects: await listProjects() });
+    if (path === "all" && req.method === "GET") { const b = JSON.parse((await redis("HGET", "mt:meta", "brief")) || "null"); return Response.json({ tasks: await listTasks(), projects: await listProjects(), brief: b && b.day === dubaiDay() ? b : null }); }
     if (path === "tasks" && req.method === "POST") return Response.json(await createTask(ME, await req.json()));
     let m;
     if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(ME, m[1], await req.json()));
