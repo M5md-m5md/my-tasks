@@ -468,9 +468,24 @@ function hist(t) {
     ${S.showHist ? `<ol class="hist">${h.map(x => `<li><b>${esc(x.text)}</b><small>${esc(x.by === "Start" ? "Added at the start" : x.by || "")} · ${ago(x.at)}</small></li>`).join("")}</ol>` : ""}`;
 }
 function prettyDue(d) { if (!d) return "No date"; return new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
+// Turn raw links into short tappable chips, so long URLs never spill out
+function linkify(html) {
+  return html.replace(/https?:\/\/[^\s<]+/g, u => { const m = u.match(/^(.*?)([.,;:)]*)$/), url = m[1], tail = m[2];
+    let label = "Open link"; try { const h = new URL(url.replace(/&amp;/g, "&")).hostname.replace(/^www\./, ""); label = /claude\.ai$/.test(h) && /artifact/.test(url) ? "Open page" : h; } catch (e) {}
+    return `<a class="lnk" href="${url}" target="_blank" rel="noopener">${label} ↗</a>${tail}`; });
+}
+// Details: the summary lines first, then dated updates as a short timeline (newest first, older ones folded)
+function notesView(notes, id) {
+  const lines = String(notes).split("\n").map(x => x.trim()).filter(Boolean), sum = [], ups = [];
+  lines.forEach(l => { const m = l.match(/^(\d{4}-\d{2}-\d{2}):\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+\d{1,2}\s+\w{3}\w*:\s*)?(.*)$/); if (m) ups.push([m[1], m[2]]); else sum.push(l); });
+  ups.reverse();
+  const open = S.allUps === id, shown = open ? ups : ups.slice(0, 1);
+  return (sum.length ? `<div class="nsum">${sum.map(l => `<p>${linkify(esc(l))}</p>`).join("")}</div>` : "") +
+    (ups.length ? `<div class="nups"><div class="nuh">Updates <span class="n">${ups.length}</span>${ups.length > 1 ? `<button data-act="allups">${open ? "Show less" : "Show all"}</button>` : ""}</div>${shown.map(([d, x]) => `<div class="nup"><small>${prettyDue(d)}</small><p>${linkify(esc(x))}</p></div>`).join("")}</div>` : "");
+}
 // Auto summary in the Majlis voice: the point first, one idea per line, short active sentences, dates as "Thu 17 Dec"
 function summary(t) {
-  if (t.notes) return esc(t.notes).replace(/\n/g, "<br>");
+  if (t.notes) return notesView(t.notes, t.id);
   const about = t.about && !/[.!?]$/.test(t.about) ? t.about + "." : t.about;
   const b = t.due ? bucket(t.due) : "", day = t.due ? prettyDue(t.due) : "";
   const due = !t.due ? "" : t.status === "done" ? "" : b === "late" ? `Late. It was due ${day}.` : b === "today" ? `Due today, ${day}.` : b === "tomorrow" ? `Due tomorrow, ${day}.` : `Due ${day}.`;
@@ -482,7 +497,7 @@ function summary(t) {
 }
 function panel(t) {
   if (!t) return "";
-  const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
+  const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${linkify(esc(m.text)).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
   const seqS = (S.seq || []).filter(id => task(id)), at = seqS.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seqS.length - 1 - at);
   return `<div class="veil" data-act="close"><div class="stack">${behind > 1 ? `<div class="ghost g2"></div>` : ""}${behind > 0 ? `<div class="ghost g1"></div>` : ""}<section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
     <div class="pleft">
@@ -495,7 +510,7 @@ function panel(t) {
       </div>
       <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
       <div class="pdots">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
-      <p class="psum">${summary(t)}</p>
+      <div class="psum">${summary(t)}</div>
       ${hist(t)}
     </div>
     <div class="pright"><div class="pchat"><div class="thread">${msgs}
@@ -737,6 +752,7 @@ document.addEventListener("click", async e => {
     return update(t.id, { star: !t.star }, t.star ? "Removed from Top 3" : "★ Added to Top 3");
   }
   if (a === "jump") { const to = document.getElementById(el.dataset.to); if (to) to.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "add") { S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
