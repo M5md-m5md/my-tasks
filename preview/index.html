@@ -1600,21 +1600,22 @@ function grouped(list, opts) {
 const DAYTABS = [["today", "Today", ["late", "today"]], ["tomorrow", "Tomorrow", ["tomorrow"]], ["week", "This week", ["week"]], ["nextweek", "Next week", ["nextweek"]], ["later", "Later", ["later", "nodate"]], ["all", "All", null]];
 const inDay = (t, d) => { const x = DAYTABS.find(z => z[0] === d); return !x[2] || x[2].includes(bucket(t.due)); };
 const PICK = {};
-function mselBtn(kind, label, opts, cur) {
-  PICK[kind] = { label, opts, cur };
+function mselBtn(kind, label, opts, cur, sub) {
+  PICK[kind] = { label, opts, cur, sub };
   const o = opts.find(x => x[0] === cur) || opts[0];
   return `<button class="msel ${o[0] === "" || o[0] === "all" ? "isall" : ""}" data-act="pick" data-kind="${kind}"><span>${label}</span><b>${esc(o[1])}</b>${o[2] != null ? `<em>${o[2]}</em>` : ""}<i></i></button>`;
 }
 function pickSheet() {
   const P = PICK[S.pick]; if (!P) return "";
-  return `<div class="veil" data-act="close"><section class="panel small pick${S.fresh === true ? " opening" : ""}" role="dialog"><div class="ph"><span>${P.label === "Show" ? "Show tasks for" : "Project"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>
+  return `<div class="veil" data-act="close"><section class="panel small pick${S.fresh === true ? " opening" : ""}" role="dialog"><div class="ph"><span>${P.label === "Show" ? "Show tasks for" : "Project"}${P.sub ? ` · <small>${esc(P.sub)}</small>` : ""}</span><button class="x" data-act="x" aria-label="Close">×</button></div>
     <div class="pb picklist">${P.opts.map(([k, l, n]) => `<button class="pko ${P.cur === k ? "on" : ""} ${k === "" || k === "all" ? "all" : ""}" data-pickv="${esc(k)}"><span>${esc(l)}</span>${n != null ? `<em>${n}</em>` : ""}<i>${P.cur === k ? "✓" : ""}</i></button>`).join("")}</div></section></div>`;
 }
-function projFilter(list) {
+function projFilter(list, day) {
+  const open = t => t.status !== "done" && (!day || inDay(t, day));
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
   return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""} ${k === "" ? "allc" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
-    mselBtn("pf", "Project", [["", "All projects", list.filter(t => t.status !== "done").length], ...names.map(n => [n, n, list.filter(t => t.project === n && t.status !== "done").length])], S.pf);
+    mselBtn("pf", "Project", [["", "All projects", list.filter(open).length], ...names.map(n => [n, n, list.filter(t => t.project === n && open(t)).length])], S.pf, day ? (day === "all" ? "All dates" : (DAYTABS.find(z => z[0] === day) || [])[1]) : "");
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
 function brief(mine) {
@@ -1677,7 +1678,7 @@ function workView(mine) {
   const top = pool.filter(t => t.star && t.status !== "check");
   const rest2 = rest.filter(t => !t.star);
   const shown2 = rest2.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + wide( `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) +
+  return head("My Work", "", "", true) + wide( `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine, S.day) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
     (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && t.status !== "done" && (!S.pf || t.project === S.pf))));
