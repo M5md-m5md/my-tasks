@@ -3,7 +3,7 @@
 Muhammad's work board: every task across all his Claude projects, kept by Claude, with a two-way line to Claude inside each task. Temporary, until Majlis is ready.
 
 - **Website:** My Work (day tabs Today, Tomorrow, This week, Next week, Later, All; project filter; + to add), Waiting on others (by person, project filter), Projects (roadmap, tasks by day, completed folded, Files inside each project). Tap a task to edit it and talk to Claude about it, typed or by voice (Safari and Chrome dictation).
-- **Claude connector:** `/mcp/<MCP_KEY>`. Add it once in Claude (Settings → Connectors → Add custom connector) and every chat, in every project, can add tasks from meetings, update them, reply on tasks, and keep roadmaps and file links current. Tools: list_tasks, get_task, add_tasks, update_task, update_tasks, inbox, reply_on_task, reply_on_project, list_projects, set_roadmap, add_file, remove_file, recent_changes. Each task keeps Details (notes Claude maintains) and a History of changes.
+- **Claude connector:** `/mcp/<MCP_KEY>`. Add it once in Claude (Settings → Connectors → Add custom connector) and every chat, in every project, can add tasks from meetings, update them, reply on tasks, and keep roadmaps and file links current. Tools: list_tasks, get_task, add_tasks, update_task, update_tasks, inbox, reply_on_task, reply_on_project, list_projects, set_roadmap, add_file, remove_file, recent_changes, plus questions: add_question, list_questions, get_question, answer_question, mark_saved, update_question. Each task keeps Details (notes Claude maintains) and a History of changes.
 - **Two-way:** messages you leave on a task wait in Claude's inbox. A scheduled Claude run checks the inbox every hour (task messages and whole-project updates), does the work and answers on the task.
 - **Data:** Upstash Redis (free), added from Vercel's Storage tab. The first open loads the open Majlis tasks, the Majlis roadmap and its master links.
 
@@ -43,3 +43,7 @@ Each Claude project checks My Tasks for its own notes on a schedule (every 30 mi
 It calls the inbox tool with `project: "<My Tasks project name>"`, answers on the tasks, and posts a short update in its own chat.
 The Majlis checks call `inbox` with `others: true`: Majlis plus any project whose own postman hasn't checked in for 3 hours.
 The register lives in Redis hash `mt:postmen` (project name -> last check time).
+
+## Shared questions box
+
+Each shared project has a **Questions** tab. Salem and Abey ask through their own Claude with a team key, which only opens questions in shared projects. Muhammad answers by number with Claude, and answers move into the master plan. Make and switch off team keys under Connect Claude → Team keys. Full guide: `docs/team-questions.md`.

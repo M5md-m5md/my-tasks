@@ -3,8 +3,8 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
-const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day })); } catch (e) {} };
-const S = { day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day, ptab: S.ptab })); } catch (e) {} };
+const S = { questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -15,7 +15,7 @@ async function api(p, method = "GET", body) {
   return d;
 }
 async function load() {
-  try { const d = await api("all"); S.tasks = d.tasks; S.projects = d.projects; S.brief = d.brief || null; S.authed = true; render(); } catch (e) {}
+  try { const d = await api("all"); S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.brief = d.brief || null; S.authed = true; render(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
 function merge(t) { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = t; else S.tasks.unshift(t); }
@@ -67,7 +67,7 @@ function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.quer
 
 function render() {
   const app = $("#app");
-  document.documentElement.classList.toggle("lock", !!(S.open || S.adding || S.menu || S.pick));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
@@ -89,7 +89,7 @@ function render() {
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
-  </div>${S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : ""}`;
+  </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : ""}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
@@ -271,7 +271,8 @@ function waitingView(theirs) {
 function projectsView() {
   return head("Projects") + `<div class="cards">${S.projects.map(p => {
     const now = (p.roadmap || []).find(r => r.state === "now");
-    return `<button class="card" data-view="p:${esc(p.name)}"><b>${esc(p.name)}</b><span>${p.open} open${now ? ` · Now: ${esc(now.name)}` : ""}</span></button>`;
+    const qo = projQs(p.name).filter(q => q.status === "open").length;
+    return `<button class="card" data-view="p:${esc(p.name)}"><b>${esc(p.name)}</b><span>${p.open} open${qo ? ` · ${qo} question${qo > 1 ? "s" : ""} to answer` : ""}${now ? ` · Now: ${esc(now.name)}` : ""}</span></button>`;
   }).join("")}</div>`;
 }
 function roadmap(p) {
@@ -298,11 +299,89 @@ function projectView(name) {
   const all = S.tasks.filter(t => t.project === name);
   const open = all.filter(t => t.status !== "done"), done = all.filter(t => t.status === "done");
   const check = open.filter(t => t.status === "check");
-  return head(name, "", "projects", true) + wide(roadmap(p) +
+  const qs = projQs(name), shared = isShared(name);
+  const qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
+  const tabs = qs.length || shared ? `<div class="dtabs ptabs"><button class="${S.ptab !== "q" ? "on" : ""}" data-ptab="tasks">Tasks <em>${open.length || ""}</em></button><button class="${S.ptab === "q" ? "on" : ""}" data-ptab="q">Questions${qopen ? ` <em>${qopen}</em>` : ""}</button></div>` : "";
+  if (tabs && S.ptab === "q") return head(name, "", "projects", false) + tabs + questionsView(p, qs);
+  return head(name, "", "projects", true) + tabs + wide(roadmap(p) +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t, { noProject: true })).join("")}</div>` : "") +
     grouped(open.filter(t => t.status !== "check"), { noProject: true }) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, { noProject: true })).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
     `<div class="nowide">${filesBlock(p)}</div>`, progressCard(all) + weekCard(open, false) + peopleCard(open, false) + filesCard(p));
+}
+// ---------- shared questions ----------
+const QWORD = { open: "Open", discussing: "Discussing", answered: "Answered", saved: "Saved in master" };
+const projQs = name => (S.questions || []).filter(q => !q.archived && q.project.toLowerCase() === String(name).toLowerCase());
+const isShared = name => (S.team || []).some(m => !m.off && m.projects.some(x => x.toLowerCase() === String(name).toLowerCase()));
+const qById = id => (S.questions || []).find(q => String(q.id) === String(id));
+function qRow(q) {
+  return `<div class="task qrow ${q.status}" data-q="${q.id}"><span class="qn">Q${q.id}</span>
+    <div class="body"><div class="t"><span class="tt">${esc(q.text)}</span></div><div class="qby">${esc(q.asked_by)} · ${prettyDue(q.asked_at.slice(0, 10))}${q.answer && q.status !== "open" ? ` · <span class="qa">${esc(q.answer.split("\n")[0].slice(0, 90))}</span>` : ""}</div></div></div>`;
+}
+function questionsView(p, qs) {
+  const by = s => qs.filter(q => q.status === s);
+  const sec = (s, label, hint) => { const l = by(s); return l.length ? `<div class="sec ${s === "open" ? "check" : ""}">${label} <span class="n">${l.length}</span></div>${hint ? `<p class="dhint qh">${hint}</p>` : ""}<div class="list">${l.map(qRow).join("")}</div>` : ""; };
+  const saved = by("saved");
+  const main = (qs.length ? "" : `<div class="empty">No questions yet. When Salem or Abey ask something, it lands here.</div>`) +
+    sec("open", "Open", "Say “check Majlis questions” to Claude. Answer by number, like “3 yes, 5 let's brainstorm”.") + sec("discussing", "Discussing") + sec("answered", "Answered", "Claude writes these into the master plan next.") +
+    (saved.length ? `<div class="sec">Saved in master <span class="n">${saved.length}</span></div><div class="list">${S.showSaved ? saved.map(qRow).join("") : ""}<button class="more" data-act="saved">${S.showSaved ? "Hide" : "Show"} saved</button></div>` : "");
+  return wide(main, qCountCard(qs) + qPeopleCard(qs) + qHowCard(p));
+}
+function qCountCard(qs) {
+  const n = s => qs.filter(q => q.status === s).length;
+  return `<section class="scard"><div class="sh">Questions</div><div class="slist">${["open", "discussing", "answered", "saved"].map(s => `<div class="srow ${n(s) ? "" : "free"}"><span class="sl">${QWORD[s]}</span><em>${n(s)}</em></div>`).join("")}</div></section>`;
+}
+function qPeopleCard(qs) {
+  const ppl = [...new Set(qs.map(q => q.asked_by))].map(o => [o, qs.filter(q => q.asked_by === o && (q.status === "open" || q.status === "discussing")).length, qs.filter(q => q.asked_by === o).length]);
+  if (!ppl.length) return "";
+  return `<section class="scard"><div class="sh">Who asked</div><div class="slist">${ppl.map(([o, w, n]) => `<div class="sperson"><span class="av">${esc(o.slice(0, 1).toUpperCase())}</span><b>${esc(o)}</b><small>${n} asked${w ? ` · <span class="late">${w} waiting</span>` : ""}</small></div>`).join("")}</div></section>`;
+}
+function qHowCard(p) {
+  const team = (S.team || []).filter(m => m.projects.some(x => x.toLowerCase() === p.name.toLowerCase()));
+  return `<section class="scard"><div class="sh">How it works</div><div class="qhow"><p>1. The team asks through their own Claude.</p><p>2. You answer with Claude, by number.</p><p>3. Answers go into the master plan.</p>
+    <p class="dim">${team.length ? `Shared with ${team.map(m => esc(m.name) + (m.off ? " (off)" : "")).join(", ")}.` : "Not shared with anyone yet."} <button class="lnk" data-act="menu">Team keys</button></p></div></section>`;
+}
+function qPanel(q) {
+  if (!q) return "";
+  const draft = S.qdraft ?? q.answer;
+  return `<div class="veil" data-act="close"><section class="panel small qpanel${S.fresh === true ? " fresh opening" : ""}" role="dialog"><div class="ph"><span>Q${q.id} · ${esc(q.project)}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
+    <p class="qtext">${esc(q.text).replace(/\n/g, "<br>")}</p>
+    <p class="meta">${esc(q.asked_by)} asked on ${prettyDue(q.asked_at.slice(0, 10))}${q.topic ? ` · ${esc(q.topic)}` : ""}</p>
+    ${q.context ? `<p class="qctx">${esc(q.context).replace(/\n/g, "<br>")}</p>` : ""}
+    ${q.maybe_answered && ((q.maybe_answered.questions || []).length || (q.maybe_answered.master || []).length) ? `<p class="qwarn">Maybe answered already: ${(q.maybe_answered.questions || []).map(x => `Q${x.number}`).join(", ")}${(q.maybe_answered.master || []).length ? `${(q.maybe_answered.questions || []).length ? ", " : ""}the master plan (“${esc(q.maybe_answered.master[0].text.slice(0, 120))}…”)` : ""}</p>` : ""}
+    <div class="pdots qdots">${["open", "discussing", "answered", "saved"].map(s => `<button class="${s} ${q.status === s ? "on" : ""}" data-qstatus="${s}">${QWORD[s]}</button>`).join("")}</div>
+    <label class="qlab" for="qans">Answer</label>
+    <textarea class="in qans" id="qans" rows="3" placeholder="Tell Claude the answer, or type it here.">${esc(draft)}</textarea>
+    ${S.qdraft != null && S.qdraft !== q.answer ? `<div class="row2"><button class="link" data-act="qcancel">Cancel</button><button class="btn" data-act="qsave">Save answer</button></div>` : ""}
+    ${q.status === "saved" ? `<p class="meta">Saved in the master: ${q.master_link ? `<a href="${esc(q.master_link)}" target="_blank" rel="noopener">${esc(q.master_section || "open")}</a>` : esc(q.master_section)}</p>` : ""}
+    ${q.notes ? `<p class="qctx dim">${esc(q.notes).replace(/\n/g, "<br>")}</p>` : ""}
+    <div class="row2"><button class="link" data-act="qremove">Remove question</button></div>
+  </div></section></div>`;
+}
+async function qUpdate(id, patch, msg) {
+  const before = qById(id), undo = { status: before.status }; for (const k in patch) undo[k] = k === "archived" ? false : before[k === "question" ? "text" : k];
+  const q = await api(`questions/${id}`, "PATCH", patch);
+  const i = S.questions.findIndex(x => x.id === q.id); if (i >= 0) S.questions[i] = q; else S.questions.push(q);
+  render(); if (msg) toast(msg, async () => { const r = await api(`questions/${id}`, "PATCH", undo); const j = S.questions.findIndex(x => x.id === r.id); S.questions[j] = r; render(); });
+}
+function teamBlock() {
+  const t = S.team || [];
+  const made = S.newKey;
+  return `<div class="tblock"><div class="sec">Team keys <span class="n">${t.length || ""}</span></div>
+    <p class="meta">A team key lets Salem or Abey ask you questions from their own Claude. It only opens the Questions tab of shared projects. It never shows your tasks.</p>
+    ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}"><span class="av">${esc(m.name.slice(0, 1).toUpperCase())}</span><span><b>${esc(m.name)}</b><small>${m.off ? "Switched off" : esc(m.projects.join(", "))}</small></span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
+    ${made ? `<div class="newkey"><p class="meta"><b>Key for ${esc(made.name)} is ready.</b> Copy the message and send it to ${esc(made.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="5" readonly>${esc(setupMessage(made))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`
+      : `<form class="tadd" id="tadd"><input class="in" name="n" placeholder="Name, e.g. Salem" autocomplete="off"><input class="in" name="p" value="Majlis" aria-label="Shared projects"><button class="btn">Make key</button></form>`}</div>`;
+}
+function setupMessage(m) {
+  return `Hi ${m.name}, here is your access to the shared Majlis questions box.
+
+1. In Claude: Settings > Connectors > Add custom connector.
+2. Name: My Tasks questions. URL: ${m.url}
+3. Keep this link private. It works like a key.
+
+Then paste this into a Claude chat:
+"Use the My Tasks questions connector as my line to Muhammad for ${m.projects.join(", ")}. When I need a decision or a fact only Muhammad can give, first search list_questions and the master plan for an answer. If there is none, ask it with add_question: one clear question per call, with context (what I'm building, what the answer unblocks, the options I see). When I say "any new answers?", call list_questions with status answered,saved and show me what changed since I last checked. Answered questions are final. The master plan stays the single source of truth."`;
 }
 function addSheet() {
   const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? "Added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
@@ -437,8 +516,8 @@ function datePick(t) {
 function menu() {
   return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
     <p class="meta">In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p>
-    <div class="in mono" id="curl">…</div>
-    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div></div></section></div>`;
+    <div class="in mono" id="curl">${esc(S.curl || "…")}</div>
+    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div>${teamBlock()}</div></section></div>`;
 }
 
 // ---------- delight ----------
@@ -515,7 +594,7 @@ document.addEventListener("touchend", () => {
 // ---------- swipe (phone): right = done, left = tomorrow ----------
 let sw = null, swiped = false; const swUndo = new Map(); // task id -> due before a swipe to tomorrow
 document.addEventListener("touchstart", e => {
-  const r = e.target.closest(".task"); if (!r || r.closest(".donelist") || e.touches.length > 1) return;
+  const r = e.target.closest(".task"); if (!r || r.classList.contains("qrow") || r.closest(".donelist") || e.touches.length > 1) return;
   sw = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
@@ -588,7 +667,7 @@ async function openTask(id) {
   S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
   if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
 }
-function closeTask() { stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render(); }
+function closeTask() { S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render(); }
 
 function startRec(target = "draft") {
   S.recFor = target;
@@ -605,9 +684,12 @@ function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
-  const el = e.target.closest("[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
+  const el = e.target.closest("[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
   if (!el) return; const a0 = el.dataset.act;
   if (!el) return;
+  if (el.dataset.ptab) { S.ptab = el.dataset.ptab; remember(); S.anim = "list"; return render(); }
+  if (el.dataset.q) { S.oq = +el.dataset.q; S.qdraft = null; S.fresh = true; return render(); }
+  if (el.dataset.qstatus) { const q = qById(S.oq), s = el.dataset.qstatus; if (q.status === s) return; if (s === "saved" && !q.answer) return toast("Answer it first. Claude saves it in the master."); return qUpdate(q.id, { status: s }, `Moved to ${QWORD[s]}`); }
   if (el.dataset.nudge) {
     e.stopPropagation(); const t = task(el.dataset.nudge); if (t.waiting) return toast("Claude is already drafting this one.");
     merge(await api(`tasks/${t.id}/msg`, "POST", { text: `Nudge: please draft a short, polite follow-up message to ${t.owner} about “${t.title}”${t.due ? ` (due ${t.due})` : ""} for me to send. Don't send it.` }));
@@ -658,8 +740,15 @@ document.addEventListener("click", async e => {
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "add") { S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
-  if (a === "menu") { S.menu = true; S.fresh = true; render(); const d = await api("connector"); $("#curl").textContent = d.url || "Not set up yet (add MCP_KEY in Vercel)"; }
+  if (a === "menu") { S.oq = null; S.menu = true; S.fresh = true; render(); const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
+  if (a === "saved") { S.showSaved = !S.showSaved; render(); }
+  if (a === "qsave") { const v = S.qdraft; S.qdraft = null; return qUpdate(S.oq, { answer: v }, v ? "Answer saved" : "Answer cleared"); }
+  if (a === "qcancel") { S.qdraft = null; render(); }
+  if (a === "qremove") { const id = S.oq; S.oq = null; S.qdraft = null; return qUpdate(id, { archived: true }, `Q${id} removed`); }
+  if (a === "toff") { const m = await api(`team/${encodeURIComponent(el.dataset.name)}`, "PATCH", { off: !(S.team.find(x => x.name === el.dataset.name) || {}).off }); S.team = S.team.map(x => x.name === m.name ? m : x); render(); toast(m.off ? `${m.name}'s key is off` : `${m.name}'s key is on`, async () => { const r = await api(`team/${encodeURIComponent(m.name)}`, "PATCH", { off: !m.off }); S.team = S.team.map(x => x.name === r.name ? r : x); render(); }); }
+  if (a === "copysetup") navigator.clipboard.writeText($("#setupmsg").value).then(() => toast("Copied. Send it privately."));
+  if (a === "keydone") { S.newKey = null; render(); }
   if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
 });
 document.addEventListener("change", e => {
@@ -667,10 +756,10 @@ document.addEventListener("change", e => {
   if (sel === "day") { S.day = e.target.value; remember(); S.anim = "list"; return render(); }
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
   if (e.target.id === "f-due") S.dpick = false; const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
-document.addEventListener("input", e => { if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
+document.addEventListener("input", e => { if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.open || S.menu || S.adding || S.pick)) closeTask();
+  if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick)) closeTask();
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "nt") { e.preventDefault(); $("#add").requestSubmit(); }
@@ -684,6 +773,12 @@ document.addEventListener("submit", async e => {
     const r = await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: f.p.value }) });
     if (!r.ok) { $("#err").textContent = "That password didn't work."; return; }
     S.authed = true; load();
+  }
+  if (f.id === "tadd") {
+    const name = f.n.value.trim(); if (!name) return f.n.focus();
+    const r = await api("team", "POST", { name, projects: f.p.value });
+    S.team = [...S.team.filter(x => x.name.toLowerCase() !== r.name.toLowerCase()), { name: r.name, projects: r.projects, created: r.created, off: false }];
+    S.newKey = r; render(); return;
   }
   if (f.id === "add") {
     stopRec();

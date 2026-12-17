@@ -14,7 +14,10 @@ window.fetch = async (url, opt = {}) => {
   const u = String(url); if (!u.startsWith("/x/")) return real(url, opt);
   const p = u.slice(3), m = opt.method || "GET", b = opt.body ? JSON.parse(opt.body) : {};
   let x;
-  if (p === "all") return ok({ tasks: DATA.tasks.filter(t => !t.archived), projects: listProjects() });
+  if (p === "all") return ok({ tasks: DATA.tasks.filter(t => !t.archived), projects: listProjects(), questions: DATA.questions || [], team: DATA.team || [] });
+  if ((x = p.match(/^questions\/(\d+)$/))) { const q = DATA.questions.find(q => q.id == x[1]); for (const k in b) { if (k === "answer") { q.answer = b.answer; if (b.answer && b.status == null && q.status !== "saved") q.status = "answered"; } else q[k] = b[k]; } q.history = [...(q.history || []), { at: now(), by: "Muhammad", text: "updated" }]; return ok(q); }
+  if (p === "team" && m === "POST") { const key = "preview-key-not-real"; const r = { name: b.name, projects: String(b.projects || "Majlis").split(",").map(s => s.trim()).filter(Boolean), created: now(), off: false }; DATA.team = [...DATA.team.filter(t => t.name.toLowerCase() !== r.name.toLowerCase()), r]; return ok({ ...r, key, url: "https://my-tasks-sandy-delta.vercel.app/mcp/(the real key shows here)" }); }
+  if ((x = p.match(/^team\/(.+)$/))) { const t = DATA.team.find(t => t.name === decodeURIComponent(x[1])); t.off = !!b.off; return ok(t); }
   if (p === "connector") return ok({ url: "Preview only: the live site shows your real connector address here." });
   if (p === "logout" || p === "login") return ok({ ok: true });
   if (p === "tasks" && m === "POST") { const t = { id: ++seq, title: b.title, about: "", project: b.project || "General", status: "todo", due: b.due || "", owner: b.owner || "", notes: "", source: "", created: now(), updated: now(), by: "Muhammad", msgs: [], waiting: false, news: false, history: [{ at: now(), by: "Muhammad", text: "Created" }] }; DATA.tasks.unshift(t); return ok(t); }
