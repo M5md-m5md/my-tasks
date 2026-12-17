@@ -290,7 +290,7 @@ const teamPublic = m => ({ name: m.name, projects: m.projects, created: m.create
 
 // ---------- Claude connector (MCP) ----------
 const F = {
-  title: { type: "string" }, about: { type: "string", description: "One line: what the task is for" },
+  title: { type: "string" }, about: { type: "string", description: "WHAT IT IS: a few plain words saying what the task is about (e.g. 'Check our website hosting account is clean and safe.'). Shown first on the task card." },
   project: { type: "string", description: "Project name, e.g. Majlis, WPS 2026, Personal. Use the same spelling as list_projects." },
   status: { type: "string", enum: STATUSES }, due: { type: "string", description: "YYYY-MM-DD" },
   owner: { type: "string", description: "Who does it. Leave empty for Muhammad himself; a name (Salem, Abey…) means it's assigned to someone else and Muhammad is following up." },
