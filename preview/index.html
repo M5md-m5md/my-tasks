@@ -528,6 +528,32 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .ptop .pcrumb:empty{flex:1}
 @media (max-width:899px){.pchips{gap:6px}.pchip,button.pchip{padding:0 11px;gap:5px}}
 
+/* Wide laptop: right-hand column next to My Work */
+.wside{display:none}
+@media (min-width:1180px){
+  .main:has(.wgrid){max-width:1280px}
+  .wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:28px;align-items:start}
+  .wside{display:grid;gap:16px;position:sticky;top:34px;max-height:calc(100vh - 68px);overflow:auto;scrollbar-width:none}
+}
+.scard{background:var(--card);border:1px solid var(--gline,var(--line));border-radius:24px;padding:16px 14px 10px}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:0 6px 8px;font-size:15px;font-weight:650;color:var(--ink)}
+.smore{font-size:13px;font-weight:600;color:var(--dim)}
+.slist{display:grid}
+.srow{display:grid;grid-template-columns:86px 1fr 26px;align-items:center;gap:10px;padding:8px 6px;border-radius:12px;text-align:start;font-size:14px;color:var(--ink)}
+.srow .sl{font-weight:550}
+.srow .sbar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+.srow .sbar i{display:block;height:100%;border-radius:99px;background:var(--ink);opacity:.75}
+.srow em{font-style:normal;text-align:end;color:var(--dim);font-weight:600}
+.srow.late .sl,.srow.late em{color:var(--red,#d0453a)}.srow.late .sbar i{background:var(--red,#d0453a)}
+.srow.on{background:var(--chip)}
+.sitem{display:grid;gap:2px;padding:9px 6px;border-radius:12px;text-align:start;color:var(--ink);border-top:1px solid var(--line)}
+.slist .sitem:first-child{border-top:0}
+.sitem b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem small{font-size:12.5px;color:var(--dim)}.sitem small.late{color:var(--red,#d0453a)}
+.sitem .sq{font-size:13px;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (hover:hover){.srow:hover,.sitem:hover{background:var(--chip)}.smore:hover{color:var(--ink)}}
+.main.enter .scard{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:.1s}.main.enter .scard+.scard{animation-delay:.16s}.main.enter .scard+.scard+.scard{animation-delay:.22s}
+
 .pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--asoft);color:var(--amber);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);pointer-events:none;white-space:nowrap}
 body:has(.veil) .pvbar{display:none}
 .main{padding-top:calc(46px + env(safe-area-inset-top))!important}</style></head><body><div class="pvbar">Preview · copy of your tasks, changes aren't saved</div><div id="app"></div>
@@ -776,10 +802,30 @@ function workView(mine) {
   const top = pool.filter(t => t.star && t.status !== "check");
   const rest2 = rest.filter(t => !t.star);
   const shown2 = rest2.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) +
+  return head("My Work", "", "", true) + `<div class="wgrid"><div class="wcol">` + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
-    (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold();
+    (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold() + `</div>${sideCol()}</div>`;
+}
+// Right-hand column on wide laptop screens: the next 7 days, waiting on others, latest from Claude
+function sideCol() {
+  const inPf = t => !S.pf || t.project === S.pf;
+  const open = S.tasks.filter(t => !t.owner && t.status !== "done" && t.status !== "check" && inPf(t));
+  const late = open.filter(t => t.due && t.due < addDays(0)).length;
+  const days = [...Array(7)].map((_, n) => { const d = addDays(n); return [d, open.filter(t => t.due === d).length]; });
+  const max = Math.max(1, late, ...days.map(x => x[1]));
+  const tab = d => { const b = bucket(d); return b === "late" || b === "today" ? "today" : b; };
+  const dayRow = (label, n, key, cls = "") => `<button class="srow ${cls} ${S.day === key ? "on" : ""}" data-day="${key}"><span class="sl">${label}</span><span class="sbar"><i style="width:${n ? Math.max(8, n / max * 100) : 0}%"></i></span><em>${n || "–"}</em></button>`;
+  const week = (late ? dayRow("Late", late, "today", "late") : "") + days.map(([d, n], k) => dayRow(k === 0 ? "Today" : k === 1 ? "Tomorrow" : prettyDue(d), n, tab(d))).join("");
+  const theirs = S.tasks.filter(t => t.owner && t.status !== "done" && inPf(t)).sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
+  const wrows = theirs.slice(0, 5).map(t => { const lt = t.due && t.due < addDays(0); return `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b><small class="${lt ? "late" : ""}">${esc(t.owner)}${t.due ? ` · ${lt ? "late, " : ""}${prettyDue(t.due)}` : ""}</small></button>`; }).join("");
+  const said = S.tasks.filter(inPf).flatMap(t => (t.msgs || []).filter(m => m.from === "Claude").map(m => ({ t, m }))).sort((a, b) => String(b.m.at).localeCompare(String(a.m.at))).slice(0, 3);
+  const crows = said.map(({ t, m }) => `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b><span class="sq">${esc(String(m.text).split("\n")[0])}</span><small>${ago(m.at)}</small></button>`).join("");
+  return `<aside class="wside">
+    <section class="scard"><div class="sh">Next 7 days</div><div class="slist">${week}</div></section>
+    ${theirs.length ? `<section class="scard"><div class="sh">Waiting on others <button class="smore" data-view="waiting">See all ${theirs.length}</button></div><div class="slist">${wrows}</div></section>` : ""}
+    ${said.length ? `<section class="scard"><div class="sh">Latest from Claude</div><div class="slist">${crows}</div></section>` : ""}
+  </aside>`;
 }
 function doneFor(day) {
   const wk = addDays(-7);
