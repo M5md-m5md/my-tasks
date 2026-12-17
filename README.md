@@ -36,13 +36,10 @@ Then in any chat: "what's on my list?", "add a task to send the hotel list, proj
 - Leave Vercel's "Deployment Protection" as it is (it only locks preview links). If it's ever turned on for the main address, Claude can't reach the connector.
 - Removing a task hides it (archived); nothing is deleted for good.
 
-## Instant wake-up (Claude answers right away)
 
-When you write on a task or a project, the site rings a standby Claude scheduled task
-("My Tasks instant inbox (website wake-up)"). It rings at most once a minute. The 30-minute
-inbox checks stay on as a backup. Two Vercel environment variables switch it on:
+## Postman per project
 
-- `CLAUDE_WAKE_URL`: the scheduled task's Fire URL (`https://api.anthropic.com/v1/claude_code/routines/trig_.../fire`)
-- `CLAUDE_WAKE_TOKEN`: the token from that task's API trigger (starts `sk-ant-oat01-`). Never put it in the repo.
-
-Without them the site works as before. The last ring is saved in Redis `mt:meta` field `wake`.
+Each Claude project checks My Tasks for its own notes on a schedule (every 30 minutes).
+It calls the inbox tool with `project: "<My Tasks project name>"`, answers on the tasks, and posts a short update in its own chat.
+The Majlis checks call `inbox` with `others: true`: Majlis plus any project whose own postman hasn't checked in for 3 hours.
+The register lives in Redis hash `mt:postmen` (project name -> last check time).

@@ -131,27 +131,6 @@ async function updateTask(who, id, a) {
   await saveTask(t); if (said.length) await log(who, `${said.join(", ")} · “${t.title}”`);
   return t;
 }
-// Wake Claude right away when Muhammad writes on a task or project (like a doorbell).
-// CLAUDE_WAKE_URL + CLAUDE_WAKE_TOKEN come from the scheduled task's API trigger and live only in Vercel env vars.
-// Calm-down: at most one ring per 60 seconds, so a burst of messages wakes Claude once. The 30-minute checks stay as a backup.
-async function wakeClaude(what) {
-  const url = process.env.CLAUDE_WAKE_URL, tok = process.env.CLAUDE_WAKE_TOKEN;
-  if (!url || !tok) return "off";
-  const ring = (async () => {
-    try {
-      if ((await redis("SET", "mt:wake", now(), "NX", "EX", "60")) !== "OK") return "skipped";
-      const r = await fetch(url, { method: "POST", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${tok}`, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json" }, body: JSON.stringify({ text: `New in the My Tasks inbox: ${what}` }) });
-      const out = r.ok ? "rang" : `failed ${r.status}`;
-      if (!r.ok) { console.error("wakeClaude", r.status, (await r.text()).slice(0, 300)); if (r.status !== 429) await redis("DEL", "mt:wake").catch(() => {}); }
-      await redis("HSET", "mt:meta", "wake", JSON.stringify({ at: now(), out }));
-      return out;
-    } catch (e) { console.error("wakeClaude", e); return "error"; }
-  })();
-  // Let the reply to the browser go out at once; Vercel keeps the function alive until the ring finishes.
-  const ctx = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
-  if (ctx?.waitUntil) { ctx.waitUntil(ring); return "queued"; }
-  return ring;
-}
 async function postMessage(who, id, text, extra = {}) {
   const t = await oneTask(id);
   const body = clean(text, 8000);
@@ -161,7 +140,6 @@ async function postMessage(who, id, text, extra = {}) {
   if (who === "Claude") { t.waiting = false; t.news = true; } else { t.waiting = true; }
   t.updated = now(); t.by = who;
   await saveTask(t); await log(who, `${who === "Claude" ? "replied on" : "wrote to Claude on"} “${t.title}”`);
-  if (who !== "Claude") await wakeClaude(`message on task ${t.id} “${t.title}”`);
   return t;
 }
 async function projectMessage(who, name, text, extra = {}) {
@@ -171,7 +149,6 @@ async function projectMessage(who, name, text, extra = {}) {
   p.msgs = [...(p.msgs || []), { from: who, text: body, at: now(), ...(extra.voice ? { voice: true } : {}) }].slice(-60);
   if (who === "Claude") { p.waiting = false; p.news = true; } else { p.waiting = true; }
   await saveProject(p); await log(who, `${who === "Claude" ? "replied on" : "sent an update for"} ${p.name}`);
-  if (who !== "Claude") await wakeClaude(`update on project ${p.name}`);
   return p;
 }
 // cancel the newest message Muhammad sent that Claude hasn't answered yet
@@ -218,7 +195,7 @@ const TOOLS = [
   { name: "add_tasks", description: "Add one or more tasks (e.g. everything that came out of a meeting). Search first to avoid duplicates. Always set project, about and, when known, due and owner.", inputSchema: { type: "object", properties: { tasks: { type: "array", items: { type: "object", properties: F, required: ["title"] } } }, required: ["tasks"] }, annotations: { title: "Add tasks" } },
   { name: "update_task", description: "Change a task: title, about, project, status, due, owner, source, archived. Send only what changes. When work is finished but Muhammad hasn't approved it, use status check, not done.", inputSchema: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] }, annotations: { title: "Update task", destructiveHint: false } },
   { name: "update_tasks", description: "Change many tasks in one go (e.g. after Muhammad gives a whole-project update). Each item takes id plus only the fields that change.", inputSchema: { type: "object", properties: { updates: { type: "array", items: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] } } }, required: ["updates"] }, annotations: { title: "Update many tasks", destructiveHint: false } },
-  { name: "inbox", description: "Everything waiting for Claude: tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project).", inputSchema: { type: "object", properties: {} }, annotations: { title: "Inbox", readOnlyHint: true } },
+  { name: "inbox", description: "Everything waiting for Claude: tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project). Each Claude project checks its own notes: pass project (one My Tasks project name, or several separated by commas) to see only those, which also marks them as having their own postman. Pass others: true to see only notes from projects with no postman of their own (one that hasn't checked in for 3 hours counts as none).", inputSchema: { type: "object", properties: { project: { type: "string", description: "My Tasks project name(s) this chat looks after, comma-separated" }, others: { type: "boolean", description: "Only notes from projects without their own postman" } } }, annotations: { title: "Inbox", readOnlyHint: true } },
   { name: "reply_on_task", description: "Post Claude's answer or an update in a task's conversation (Muhammad sees it on the website). Optionally change status in the same step. Always pass note: one short dated-worthy line for the task's Details (what changed or was decided), because Muhammad reads Details, not the whole chat.", inputSchema: { type: "object", properties: { id: { type: "number" }, text: { type: "string" }, status: F.status, note: { type: "string", description: "One line added to the task's Details" } }, required: ["id", "text"] }, annotations: { title: "Reply on task" } },
   { name: "reply_on_project", description: "Post Claude's answer on a project's update thread (Muhammad sees it on the project page), e.g. a short list of what you changed.", inputSchema: { type: "object", properties: { project: F.project, text: { type: "string" } }, required: ["project", "text"] }, annotations: { title: "Reply on project" } },
   { name: "set_brief", description: "Write today's short morning brief shown at the top of My Work (1-2 plain sentences: what's due, what's late, who to chase, what to start with). It shows for the current Dubai day only.", inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] }, annotations: { title: "Set morning brief" } },
@@ -248,8 +225,15 @@ async function runTool(name, a = {}) {
   if (name === "reply_on_project") { const p = await projectMessage(who, a.project, a.text); return { project: p.name, messages: p.msgs.length }; }
   if (name === "inbox") {
     const all = (await hall("mt:tasks")).filter(x => !x.archived);
-    const t = all.filter(x => x.waiting);
-    const p = (await hall("mt:projects")).filter(x => x.waiting);
+    const lc = x => String(x || "").trim().toLowerCase();
+    const mine = String(a.project || "").split(",").map(lc).filter(Boolean);
+    // postman register: a project counts as "covered" when its own chat checked the inbox in the last 3 hours
+    if (mine.length) await redis("HSET", "mt:postmen", ...mine.flatMap(n => [n, now()]));
+    let covered = new Set();
+    if (a.others) { const reg = await redis("HGETALL", "mt:postmen") || []; for (let i = 0; i < reg.length; i += 2) if (Date.now() - Date.parse(reg[i + 1]) < 3 * 3600e3) covered.add(reg[i]); }
+    const want = name => (!mine.length || mine.includes(lc(name))) && !(a.others && covered.has(lc(name)));
+    const t = all.filter(x => x.waiting && want(x.project));
+    const p = (await hall("mt:projects")).filter(x => x.waiting && want(x.name));
     return { count: t.length + p.length,
       tasks: t.map(x => ({ id: x.id, title: x.title, project: x.project, status: x.status, due: x.due, owner: x.owner, details: x.notes || "", source: x.source, conversation: x.msgs })),
       project_updates: p.map(x => ({ project: x.name, conversation: x.msgs, open_tasks: all.filter(y => y.project.toLowerCase() === x.name.toLowerCase() && y.status !== "done").map(y => ({ id: y.id, title: y.title, status: y.status, due: y.due, owner: y.owner })) })) };
