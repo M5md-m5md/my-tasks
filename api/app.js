@@ -27,6 +27,8 @@ async function redis(...cmd) {
     if (op === "HGET") return h.get(String(a[0])) ?? null;
     if (op === "HSET") { for (let i = 0; i < a.length; i += 2) h.set(String(a[i]), a[i + 1]); return 1; }
     if (op === "INCR") { const v = (Number(h.get("v")) || 0) + 1; h.set("v", v); return v; }
+    if (op === "SET") { const nx = a.includes("NX"); if (nx && h.has("v") && (h.get("exp") || 0) > Date.now()) return null; const ex = a.indexOf("EX"); h.set("v", a[0]); h.set("exp", ex >= 0 ? Date.now() + Number(a[ex + 1]) * 1000 : Infinity); return "OK"; }
+    if (op === "DEL") { mem.delete(key); return 1; }
     if (op === "SETNX") { if (h.has("v")) return 0; h.set("v", a[0]); return 1; }
     if (op === "LPUSH") { const l = h.get("l") || []; l.unshift(a[0]); h.set("l", l); return l.length; }
     if (op === "LTRIM") { h.set("l", (h.get("l") || []).slice(0, Number(a[1]) + 1)); return "OK"; }
@@ -129,6 +131,27 @@ async function updateTask(who, id, a) {
   await saveTask(t); if (said.length) await log(who, `${said.join(", ")} · “${t.title}”`);
   return t;
 }
+// Wake Claude right away when Muhammad writes on a task or project (like a doorbell).
+// CLAUDE_WAKE_URL + CLAUDE_WAKE_TOKEN come from the scheduled task's API trigger and live only in Vercel env vars.
+// Calm-down: at most one ring per 60 seconds, so a burst of messages wakes Claude once. The 30-minute checks stay as a backup.
+async function wakeClaude(what) {
+  const url = process.env.CLAUDE_WAKE_URL, tok = process.env.CLAUDE_WAKE_TOKEN;
+  if (!url || !tok) return "off";
+  const ring = (async () => {
+    try {
+      if ((await redis("SET", "mt:wake", now(), "NX", "EX", "60")) !== "OK") return "skipped";
+      const r = await fetch(url, { method: "POST", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${tok}`, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json" }, body: JSON.stringify({ text: `New in the My Tasks inbox: ${what}` }) });
+      const out = r.ok ? "rang" : `failed ${r.status}`;
+      if (!r.ok) { console.error("wakeClaude", r.status, (await r.text()).slice(0, 300)); if (r.status !== 429) await redis("DEL", "mt:wake").catch(() => {}); }
+      await redis("HSET", "mt:meta", "wake", JSON.stringify({ at: now(), out }));
+      return out;
+    } catch (e) { console.error("wakeClaude", e); return "error"; }
+  })();
+  // Let the reply to the browser go out at once; Vercel keeps the function alive until the ring finishes.
+  const ctx = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
+  if (ctx?.waitUntil) { ctx.waitUntil(ring); return "queued"; }
+  return ring;
+}
 async function postMessage(who, id, text, extra = {}) {
   const t = await oneTask(id);
   const body = clean(text, 8000);
@@ -138,6 +161,7 @@ async function postMessage(who, id, text, extra = {}) {
   if (who === "Claude") { t.waiting = false; t.news = true; } else { t.waiting = true; }
   t.updated = now(); t.by = who;
   await saveTask(t); await log(who, `${who === "Claude" ? "replied on" : "wrote to Claude on"} “${t.title}”`);
+  if (who !== "Claude") await wakeClaude(`message on task ${t.id} “${t.title}”`);
   return t;
 }
 async function projectMessage(who, name, text, extra = {}) {
@@ -147,6 +171,7 @@ async function projectMessage(who, name, text, extra = {}) {
   p.msgs = [...(p.msgs || []), { from: who, text: body, at: now(), ...(extra.voice ? { voice: true } : {}) }].slice(-60);
   if (who === "Claude") { p.waiting = false; p.news = true; } else { p.waiting = true; }
   await saveProject(p); await log(who, `${who === "Claude" ? "replied on" : "sent an update for"} ${p.name}`);
+  if (who !== "Claude") await wakeClaude(`update on project ${p.name}`);
   return p;
 }
 // cancel the newest message Muhammad sent that Claude hasn't answered yet

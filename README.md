@@ -35,3 +35,14 @@ Then in any chat: "what's on my list?", "add a task to send the hotel list, proj
 - Anyone with the connector address can change tasks: keep it private. To change it, edit `MCP_KEY` in Vercel and redeploy, then update the connector in Claude.
 - Leave Vercel's "Deployment Protection" as it is (it only locks preview links). If it's ever turned on for the main address, Claude can't reach the connector.
 - Removing a task hides it (archived); nothing is deleted for good.
+
+## Instant wake-up (Claude answers right away)
+
+When you write on a task or a project, the site rings a standby Claude scheduled task
+("My Tasks instant inbox (website wake-up)"). It rings at most once a minute. The 30-minute
+inbox checks stay on as a backup. Two Vercel environment variables switch it on:
+
+- `CLAUDE_WAKE_URL`: the scheduled task's Fire URL (`https://api.anthropic.com/v1/claude_code/routines/trig_.../fire`)
+- `CLAUDE_WAKE_TOKEN`: the token from that task's API trigger (starts `sk-ant-oat01-`). Never put it in the repo.
+
+Without them the site works as before. The last ring is saved in Redis `mt:meta` field `wake`.
