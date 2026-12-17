@@ -63,7 +63,8 @@ const ICON = {
 // Size the title to its text and each chip input to its words
 function fitTitle(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
 function fitChip(el) { const v = el.value; if (!v) el.value = el.placeholder || ""; el.style.width = "1px"; const w = el.scrollWidth; el.value = v; el.style.width = (w + 6) + "px"; }
-function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
+function fitDraft(e) { e.style.height = "auto"; e.style.height = Math.min(e.scrollHeight + 2, 160) + "px"; }
+function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll("#draft,#pdraft").forEach(fitDraft); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
 
 function render() {
   const app = $("#app");

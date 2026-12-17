@@ -667,3 +667,4 @@ a.sitem{text-decoration:none}
 .picklist .pko.all{box-shadow:0 9px 0 -8px var(--line)}
 .chip.allc{font-weight:700}
 .msel.isall b{color:#F2D04B}
+.composer textarea{field-sizing:content;min-height:42px;max-height:160px;overflow-y:auto}
