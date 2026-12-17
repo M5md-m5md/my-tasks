@@ -462,6 +462,16 @@ function details(t) {
   lines.push(`<div class="dfoot">Claude adds updates here as things move.</div>`);
   return lines.join("");
 }
+// The task card answers 3 questions first: where it is, what Muhammad must do, what's next (Majlis voice)
+function cardBrief(t) {
+  const lastAi = [...(t.msgs || [])].reverse().find(m => m.from === "Claude"), due = t.due ? prettyDue(t.due) : "", lateD = t.due && t.due < addDays(0);
+  const own = !t.owner, written = !!(t.now && t.now.trim());
+  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own ? "Not started yet." : `With ${t.owner}. Not started yet.`;
+  const ask = written ? (t.ask || "") : t.status === "check" ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
+  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "check" ? "The task closes when you tap Done." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}. You follow up.` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
+  const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
+  return `<div class="tbrief">${row("now", "Where it is", now)}${ask ? row("ask", "Your part", ask) : t.status !== "done" ? row("none", "Your part", "Nothing needed from you now.") : ""}${next ? row("next", "Next", next) : ""}</div>`;
+}
 function hist(t) {
   const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
   return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
@@ -511,7 +521,9 @@ function panel(t) {
       </div>
       <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
       <div class="pdots">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
-      <div class="psum">${summary(t)}</div>
+      ${cardBrief(t)}
+      <button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>
+      ${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}
       ${hist(t)}
     </div>
     <div class="pright"><div class="pchat"><div class="thread">${msgs}
@@ -753,6 +765,7 @@ document.addEventListener("click", async e => {
     return update(t.id, { star: !t.star }, t.star ? "Removed from Top 3" : "★ Added to Top 3");
   }
   if (a === "jump") { const to = document.getElementById(el.dataset.to); if (to) to.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (a === "det") { S.showDet = !S.showDet; return render(); }
   if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
