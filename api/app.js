@@ -132,22 +132,31 @@ async function updateTask(who, id, a) {
   return t;
 }
 // Wake Claude right away when Muhammad writes on a task or project (like a doorbell).
-// CLAUDE_WAKE_URL + CLAUDE_WAKE_TOKEN come from the scheduled task's API trigger and live only in Vercel env vars.
-// Calm-down: at most one ring per 60 seconds, so a burst of messages wakes Claude once. The 30-minute checks stay as a backup.
-async function wakeClaude(what) {
-  const url = process.env.CLAUDE_WAKE_URL, tok = process.env.CLAUDE_WAKE_TOKEN;
+// Each My Tasks project can have its own doorbell, which wakes the Claude project it belongs to:
+//   CLAUDE_WAKE_<KEY>_URL + CLAUDE_WAKE_<KEY>_TOKEN, KEY = project name in capitals, other characters as "_"
+//   ("Project - DirectFlow" -> CLAUDE_WAKE_PROJECT_DIRECTFLOW_URL). Projects without one use CLAUDE_WAKE_URL + CLAUDE_WAKE_TOKEN (Majlis).
+// Values come from each scheduled task's API trigger and live only in Vercel env vars.
+// Calm-down: at most one ring per doorbell per 60 seconds. The 30-minute checks stay as a backup.
+const bellKey = name => String(name || "").toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+function bellFor(project) {
+  const k = bellKey(project), url = process.env[`CLAUDE_WAKE_${k}_URL`], tok = process.env[`CLAUDE_WAKE_${k}_TOKEN`];
+  if (k && url && tok) return { key: k, own: true, url, tok };
+  return { key: "DEFAULT", own: false, url: process.env.CLAUDE_WAKE_URL, tok: process.env.CLAUDE_WAKE_TOKEN };
+}
+async function wakeClaude(project, what) {
+  const { key, url, tok } = bellFor(project);
   if (!url || !tok) return "off";
+  const lock = `mt:wake:${key}`;
   const ring = (async () => {
     try {
-      if ((await redis("SET", "mt:wake", now(), "NX", "EX", "60")) !== "OK") return "skipped";
-      const r = await fetch(url, { method: "POST", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${tok}`, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json" }, body: JSON.stringify({ text: `New in the My Tasks inbox: ${what}` }) });
+      if ((await redis("SET", lock, now(), "NX", "EX", "60")) !== "OK") return "skipped";
+      const r = await fetch(url, { method: "POST", signal: AbortSignal.timeout(8000), headers: { Authorization: `Bearer ${tok}`, "anthropic-version": "2023-06-01", "anthropic-beta": "experimental-cc-routine-2026-04-01", "Content-Type": "application/json" }, body: JSON.stringify({ text: `New in the My Tasks inbox for project "${project}": ${what}` }) });
       const out = r.ok ? "rang" : `failed ${r.status}`;
-      if (!r.ok) { console.error("wakeClaude", r.status, (await r.text()).slice(0, 300)); if (r.status !== 429) await redis("DEL", "mt:wake").catch(() => {}); }
-      await redis("HSET", "mt:meta", "wake", JSON.stringify({ at: now(), out }));
+      if (!r.ok) { console.error("wakeClaude", key, r.status, (await r.text()).slice(0, 300)); if (r.status !== 429) await redis("DEL", lock).catch(() => {}); }
+      await redis("HSET", "mt:meta", `wake:${key}`, JSON.stringify({ at: now(), out }));
       return out;
-    } catch (e) { console.error("wakeClaude", e); return "error"; }
+    } catch (e) { console.error("wakeClaude", key, e); return "error"; }
   })();
-  // Let the reply to the browser go out at once; Vercel keeps the function alive until the ring finishes.
   const ctx = globalThis[Symbol.for("@vercel/request-context")]?.get?.();
   if (ctx?.waitUntil) { ctx.waitUntil(ring); return "queued"; }
   return ring;
@@ -161,7 +170,7 @@ async function postMessage(who, id, text, extra = {}) {
   if (who === "Claude") { t.waiting = false; t.news = true; } else { t.waiting = true; }
   t.updated = now(); t.by = who;
   await saveTask(t); await log(who, `${who === "Claude" ? "replied on" : "wrote to Claude on"} “${t.title}”`);
-  if (who !== "Claude") await wakeClaude(`message on task ${t.id} “${t.title}”`);
+  if (who !== "Claude") await wakeClaude(t.project, `message on task ${t.id} “${t.title}”`);
   return t;
 }
 async function projectMessage(who, name, text, extra = {}) {
@@ -171,7 +180,7 @@ async function projectMessage(who, name, text, extra = {}) {
   p.msgs = [...(p.msgs || []), { from: who, text: body, at: now(), ...(extra.voice ? { voice: true } : {}) }].slice(-60);
   if (who === "Claude") { p.waiting = false; p.news = true; } else { p.waiting = true; }
   await saveProject(p); await log(who, `${who === "Claude" ? "replied on" : "sent an update for"} ${p.name}`);
-  if (who !== "Claude") await wakeClaude(`update on project ${p.name}`);
+  if (who !== "Claude") await wakeClaude(p.name, `update on project ${p.name}`);
   return p;
 }
 // cancel the newest message Muhammad sent that Claude hasn't answered yet
@@ -218,7 +227,7 @@ const TOOLS = [
   { name: "add_tasks", description: "Add one or more tasks (e.g. everything that came out of a meeting). Search first to avoid duplicates. Always set project, about and, when known, due and owner.", inputSchema: { type: "object", properties: { tasks: { type: "array", items: { type: "object", properties: F, required: ["title"] } } }, required: ["tasks"] }, annotations: { title: "Add tasks" } },
   { name: "update_task", description: "Change a task: title, about, project, status, due, owner, source, archived. Send only what changes. When work is finished but Muhammad hasn't approved it, use status check, not done.", inputSchema: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] }, annotations: { title: "Update task", destructiveHint: false } },
   { name: "update_tasks", description: "Change many tasks in one go (e.g. after Muhammad gives a whole-project update). Each item takes id plus only the fields that change.", inputSchema: { type: "object", properties: { updates: { type: "array", items: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] } } }, required: ["updates"] }, annotations: { title: "Update many tasks", destructiveHint: false } },
-  { name: "inbox", description: "Everything waiting for Claude: tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project).", inputSchema: { type: "object", properties: {} }, annotations: { title: "Inbox", readOnlyHint: true } },
+  { name: "inbox", description: "Everything waiting for Claude: tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project). Pass project to see only that project's items, or others: true to see only items from projects that have no doorbell of their own (the Majlis doorbell handles those).", inputSchema: { type: "object", properties: { project: F.project, others: { type: "boolean", description: "Only items from projects without their own doorbell" } } }, annotations: { title: "Inbox", readOnlyHint: true } },
   { name: "reply_on_task", description: "Post Claude's answer or an update in a task's conversation (Muhammad sees it on the website). Optionally change status in the same step. Always pass note: one short dated-worthy line for the task's Details (what changed or was decided), because Muhammad reads Details, not the whole chat.", inputSchema: { type: "object", properties: { id: { type: "number" }, text: { type: "string" }, status: F.status, note: { type: "string", description: "One line added to the task's Details" } }, required: ["id", "text"] }, annotations: { title: "Reply on task" } },
   { name: "reply_on_project", description: "Post Claude's answer on a project's update thread (Muhammad sees it on the project page), e.g. a short list of what you changed.", inputSchema: { type: "object", properties: { project: F.project, text: { type: "string" } }, required: ["project", "text"] }, annotations: { title: "Reply on project" } },
   { name: "set_brief", description: "Write today's short morning brief shown at the top of My Work (1-2 plain sentences: what's due, what's late, who to chase, what to start with). It shows for the current Dubai day only.", inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] }, annotations: { title: "Set morning brief" } },
@@ -248,8 +257,9 @@ async function runTool(name, a = {}) {
   if (name === "reply_on_project") { const p = await projectMessage(who, a.project, a.text); return { project: p.name, messages: p.msgs.length }; }
   if (name === "inbox") {
     const all = (await hall("mt:tasks")).filter(x => !x.archived);
-    const t = all.filter(x => x.waiting);
-    const p = (await hall("mt:projects")).filter(x => x.waiting);
+    const want = name => (!a.project || name.toLowerCase() === String(a.project).toLowerCase()) && (!a.others || !bellFor(name).own);
+    const t = all.filter(x => x.waiting && want(x.project));
+    const p = (await hall("mt:projects")).filter(x => x.waiting && want(x.name));
     return { count: t.length + p.length,
       tasks: t.map(x => ({ id: x.id, title: x.title, project: x.project, status: x.status, due: x.due, owner: x.owner, details: x.notes || "", source: x.source, conversation: x.msgs })),
       project_updates: p.map(x => ({ project: x.name, conversation: x.msgs, open_tasks: all.filter(y => y.project.toLowerCase() === x.name.toLowerCase() && y.status !== "done").map(y => ({ id: y.id, title: y.title, status: y.status, due: y.due, owner: y.owner })) })) };
