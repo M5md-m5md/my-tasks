@@ -523,3 +523,29 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .pchip.empty input::placeholder{color:var(--dim);opacity:1}
 .ptop .pcrumb:empty{flex:1}
 @media (max-width:899px){.pchips{gap:6px}.pchip,button.pchip{padding:0 11px;gap:5px}}
+
+/* Wide laptop: right-hand column next to My Work */
+.wside{display:none}
+@media (min-width:1180px){
+  .main:has(.wgrid){max-width:1280px}
+  .wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:28px;align-items:start}
+  .wside{display:grid;gap:16px;position:sticky;top:34px;max-height:calc(100vh - 68px);overflow:auto;scrollbar-width:none}
+}
+.scard{background:var(--card);border:1px solid var(--gline,var(--line));border-radius:24px;padding:16px 14px 10px}
+.sh{display:flex;align-items:center;justify-content:space-between;padding:0 6px 8px;font-size:15px;font-weight:650;color:var(--ink)}
+.smore{font-size:13px;font-weight:600;color:var(--dim)}
+.slist{display:grid}
+.srow{display:grid;grid-template-columns:86px 1fr 26px;align-items:center;gap:10px;padding:8px 6px;border-radius:12px;text-align:start;font-size:14px;color:var(--ink)}
+.srow .sl{font-weight:550}
+.srow .sbar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
+.srow .sbar i{display:block;height:100%;border-radius:99px;background:var(--ink);opacity:.75}
+.srow em{font-style:normal;text-align:end;color:var(--dim);font-weight:600}
+.srow.late .sl,.srow.late em{color:var(--red,#d0453a)}.srow.late .sbar i{background:var(--red,#d0453a)}
+.srow.on{background:var(--chip)}
+.sitem{display:grid;gap:2px;padding:9px 6px;border-radius:12px;text-align:start;color:var(--ink);border-top:1px solid var(--line)}
+.slist .sitem:first-child{border-top:0}
+.sitem b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem small{font-size:12.5px;color:var(--dim)}.sitem small.late{color:var(--red,#d0453a)}
+.sitem .sq{font-size:13px;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (hover:hover){.srow:hover,.sitem:hover{background:var(--chip)}.smore:hover{color:var(--ink)}}
+.main.enter .scard{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:.1s}.main.enter .scard+.scard{animation-delay:.16s}.main.enter .scard+.scard+.scard{animation-delay:.22s}

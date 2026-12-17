@@ -210,10 +210,30 @@ function workView(mine) {
   const top = pool.filter(t => t.star && t.status !== "check");
   const rest2 = rest.filter(t => !t.star);
   const shown2 = rest2.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) +
+  return head("My Work", "", "", true) + `<div class="wgrid"><div class="wcol">` + `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
-    (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold();
+    (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold() + `</div>${sideCol()}</div>`;
+}
+// Right-hand column on wide laptop screens: the next 7 days, waiting on others, latest from Claude
+function sideCol() {
+  const inPf = t => !S.pf || t.project === S.pf;
+  const open = S.tasks.filter(t => !t.owner && t.status !== "done" && t.status !== "check" && inPf(t));
+  const late = open.filter(t => t.due && t.due < addDays(0)).length;
+  const days = [...Array(7)].map((_, n) => { const d = addDays(n); return [d, open.filter(t => t.due === d).length]; });
+  const max = Math.max(1, late, ...days.map(x => x[1]));
+  const tab = d => { const b = bucket(d); return b === "late" || b === "today" ? "today" : b; };
+  const dayRow = (label, n, key, cls = "") => `<button class="srow ${cls} ${S.day === key ? "on" : ""}" data-day="${key}"><span class="sl">${label}</span><span class="sbar"><i style="width:${n ? Math.max(8, n / max * 100) : 0}%"></i></span><em>${n || "–"}</em></button>`;
+  const week = (late ? dayRow("Late", late, "today", "late") : "") + days.map(([d, n], k) => dayRow(k === 0 ? "Today" : k === 1 ? "Tomorrow" : prettyDue(d), n, tab(d))).join("");
+  const theirs = S.tasks.filter(t => t.owner && t.status !== "done" && inPf(t)).sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
+  const wrows = theirs.slice(0, 5).map(t => { const lt = t.due && t.due < addDays(0); return `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b><small class="${lt ? "late" : ""}">${esc(t.owner)}${t.due ? ` · ${lt ? "late, " : ""}${prettyDue(t.due)}` : ""}</small></button>`; }).join("");
+  const said = S.tasks.filter(inPf).flatMap(t => (t.msgs || []).filter(m => m.from === "Claude").map(m => ({ t, m }))).sort((a, b) => String(b.m.at).localeCompare(String(a.m.at))).slice(0, 3);
+  const crows = said.map(({ t, m }) => `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b><span class="sq">${esc(String(m.text).split("\n")[0])}</span><small>${ago(m.at)}</small></button>`).join("");
+  return `<aside class="wside">
+    <section class="scard"><div class="sh">Next 7 days</div><div class="slist">${week}</div></section>
+    ${theirs.length ? `<section class="scard"><div class="sh">Waiting on others <button class="smore" data-view="waiting">See all ${theirs.length}</button></div><div class="slist">${wrows}</div></section>` : ""}
+    ${said.length ? `<section class="scard"><div class="sh">Latest from Claude</div><div class="slist">${crows}</div></section>` : ""}
+  </aside>`;
 }
 function doneFor(day) {
   const wk = addDays(-7);
