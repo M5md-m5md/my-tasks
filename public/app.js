@@ -15,7 +15,7 @@ async function api(p, method = "GET", body) {
   return d;
 }
 async function load() {
-  try { const d = await api("all"); S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.brief = d.brief || null; S.authed = true; render(); } catch (e) {}
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.brief = d.brief || null; S.authed = true; render(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
 function merge(t) { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = t; else S.tasks.unshift(t); }
@@ -69,6 +69,8 @@ function render() {
   const app = $("#app");
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
+  // Keep the pop-up where you scrolled it when the page refreshes in the background
+  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
     return;
@@ -93,9 +95,12 @@ function render() {
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
+  const restore = !S.fresh;
+  S.keptOpen = S.open;
   S.anim = false; S.fresh = false;
   const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
   fitPanel();
+  if (restore) keepIn.forEach(([c, y]) => { const e = document.querySelector("." + c); if (e) e.scrollTop = y; });
 
 }
 
@@ -104,7 +109,8 @@ function head(title, sub, back, plus) {
 }
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && t.status !== "done";
-  const flag = t.news ? `<span class="dot news" title="Claude replied"></span>` : t.waiting ? `<span class="dot wait" title="Sent to Claude"></span>` : "";
+  const flag = "";
+  const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const right = [
     opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
     !opts.noProject && !S.pf ? `<span class="pill">${esc(t.project)}</span>` : "",
@@ -112,7 +118,7 @@ function row(t, opts = {}) {
   ].join("");
   return `<div class="task ${t.status}" data-open="${t.id}">
     <button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>
-    <div class="body"><div class="t">${flag}${t.star && t.status !== "done" ? `<span class="star">★</span>` : ""}<span class="tt">${esc(t.title)}</span></div></div>
+    <div class="body"><div class="t">${flag}${t.star && t.status !== "done" ? `<span class="star">★</span>` : ""}<span class="tt">${esc(t.title)}</span></div>${tag ? `<div class="mline">${tag}</div>` : ""}</div>
     ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
 }
 const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -136,17 +142,17 @@ const PICK = {};
 function mselBtn(kind, label, opts, cur) {
   PICK[kind] = { label, opts, cur };
   const o = opts.find(x => x[0] === cur) || opts[0];
-  return `<button class="msel" data-act="pick" data-kind="${kind}"><span>${label}</span><b>${esc(o[1])}</b>${o[2] != null ? `<em>${o[2]}</em>` : ""}<i></i></button>`;
+  return `<button class="msel ${o[0] === "" || o[0] === "all" ? "isall" : ""}" data-act="pick" data-kind="${kind}"><span>${label}</span><b>${esc(o[1])}</b>${o[2] != null ? `<em>${o[2]}</em>` : ""}<i></i></button>`;
 }
 function pickSheet() {
   const P = PICK[S.pick]; if (!P) return "";
   return `<div class="veil" data-act="close"><section class="panel small pick${S.fresh === true ? " opening" : ""}" role="dialog"><div class="ph"><span>${P.label === "Show" ? "Show tasks for" : "Project"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>
-    <div class="pb picklist">${P.opts.map(([k, l, n]) => `<button class="pko ${P.cur === k ? "on" : ""}" data-pickv="${esc(k)}"><span>${esc(l)}</span>${n != null ? `<em>${n}</em>` : ""}<i>${P.cur === k ? "✓" : ""}</i></button>`).join("")}</div></section></div>`;
+    <div class="pb picklist">${P.opts.map(([k, l, n]) => `<button class="pko ${P.cur === k ? "on" : ""} ${k === "" || k === "all" ? "all" : ""}" data-pickv="${esc(k)}"><span>${esc(l)}</span>${n != null ? `<em>${n}</em>` : ""}<i>${P.cur === k ? "✓" : ""}</i></button>`).join("")}</div></section></div>`;
 }
 function projFilter(list) {
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
-  return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
+  return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""} ${k === "" ? "allc" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
     mselBtn("pf", "Project", [["", "All projects", list.filter(t => t.status !== "done").length], ...names.map(n => [n, n, list.filter(t => t.project === n && t.status !== "done").length])], S.pf);
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
@@ -163,7 +169,7 @@ function brief(mine) {
   if (check) bits.push(`${check} waiting for your check.`);
   if (theirsLate.length) bits.push(`${esc(theirsLate[0].owner)} is late on “${esc(theirsLate[0].title)}”.`);
   if (first) bits.push(`Start with <b>${esc(first.title)}</b>.`);
-  if (!bits.length) bits.push("Your day is clear. Pick something from Tomorrow and get ahead.");
+  if (!bits.length) bits.push("Your day is clear.");
   return `<div class="brief"><span class="bav">✦</span><p><b>${hi}, Muhammad.</b> ${bits.join(" ")}</p></div>`;
 }
 function doneDays() { return new Set(S.tasks.filter(t => t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
@@ -195,7 +201,7 @@ function progress() {
   const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
   const left = mine.filter(t => t.status !== "done" && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
-  const msg = !total ? "Nothing due today. Pick something from Tomorrow and get ahead." : !left ? "All clear for today. Great work! 🎉" : !done ? `${left} to go today. Tick the first one off!` : `${done} done, ${left} to go. Keep it rolling!`;
+  const msg = !total ? "Nothing due today." : !left ? "All clear today ✅" : !done ? `${left} left today.` : `${done} done. ${left} left.`;
   const st = streak();
   return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}</div>`;
 }
@@ -213,7 +219,7 @@ function workView(mine) {
   return head("My Work", "", "", true) + wide( `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
-    (shown2.length ? grouped(shown2) : `<div class="empty">Nothing open here. Tap + to add a task, or tell Claude after your next meeting.</div>`) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && t.status !== "done" && (!S.pf || t.project === S.pf))));
+    (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && t.status !== "done" && (!S.pf || t.project === S.pf))));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
 const wide = (main, side) => `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>`;
@@ -260,13 +266,13 @@ function doneFold() {
   if (!list.length) return "";
   const label = S.day === "today" ? "Done today" : S.day === "all" ? "Done this week" : "Done";
   return `<button class="dfold ${S.bump ? "bump" : ""}" data-act="daydone"><span class="dck">✓</span>${label} <span class="n">${list.length}</span><i>${S.dayDone ? "Hide" : "Show"}</i></button>
-    ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to bring a task back.</p>` : ""}`;
+    ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to undo.</p>` : ""}`;
 }
 function waitingView(theirs) {
   const pool = theirs.filter(t => !S.pf || t.project === S.pf);
   const people = [...new Set(pool.map(t => t.owner))].sort();
   return head("Waiting on others", "", "", true) + wide(projFilter(theirs) +
-    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty">Nobody owes you anything right now.</div>`), weekCard(pool, false) + peopleCard(pool, true));
+    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`), weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
   return head("Projects") + `<div class="cards">${S.projects.map(p => {
@@ -282,7 +288,7 @@ function roadmap(p) {
 }
 function filesBlock(p, titled = true) {
   const f = p.files || [];
-  if (!f.length) return titled ? "" : `<div class="empty">No files yet. Ask Claude to add the master links here.</div>`;
+  if (!f.length) return titled ? "" : `<div class="empty"><b>No files yet</b><span>Claude adds key links here.</span></div>`;
   return `${titled ? `<div class="sec">Files <span class="n">${f.length}</span></div>` : ""}<div class="files">${f.map(x => `<a class="file" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.link}<span><b>${esc(x.title)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}</span></a>`).join("")}</div>`;
 }
 function projectTalk(p) {
@@ -322,7 +328,7 @@ function questionsView(p, qs) {
   const by = s => qs.filter(q => q.status === s);
   const sec = (s, label, hint) => { const l = by(s); return l.length ? `<div class="sec ${s === "open" ? "check" : ""}">${label} <span class="n">${l.length}</span></div>${hint ? `<p class="dhint qh">${hint}</p>` : ""}<div class="list">${l.map(qRow).join("")}</div>` : ""; };
   const saved = by("saved");
-  const main = (qs.length ? "" : `<div class="empty">No questions yet. When Salem or Abey ask something, it lands here.</div>`) +
+  const main = (qs.length ? "" : `<div class="empty"><b>No questions yet</b><span>Questions from the team land here.</span></div>`) +
     sec("open", "Open", "Say “check Majlis questions” to Claude. Answer by number, like “3 yes, 5 let's brainstorm”.") + sec("discussing", "Discussing") + sec("answered", "Answered", "Claude writes these into the master plan next.") +
     (saved.length ? `<div class="sec">Saved in master <span class="n">${saved.length}</span></div><div class="list">${S.showSaved ? saved.map(qRow).join("") : ""}<button class="more" data-act="saved">${S.showSaved ? "Hide" : "Show"} saved</button></div>` : "");
   return wide(main, qCountCard(qs) + qPeopleCard(qs) + qHowCard(p));
@@ -471,7 +477,7 @@ function cardBrief(t) {
   const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "check" ? "The task closes when you tap Done." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}. You follow up.` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
-  return `<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${ask ? row("ask", "Your part", ask) : t.status !== "done" ? row("none", "Your part", "Nothing needed from you now.") : ""}${next ? row("next", "Next", next) : ""}</div>`;
+  return `<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${ask ? row("ask", "Your part", ask) : t.status !== "done" ? row("none", "Your part", "Nothing for now.") : ""}${next ? row("next", "Next", next) : ""}</div>`;
 }
 function hist(t) {
   const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
@@ -595,7 +601,7 @@ function satisfy(btn, rowEl) {
 }
 function cheer() {
   const n = S.tasks.filter(t => !t.owner && t.status === "done" && isToday(t.doneAt || t.updated)).length + 1;
-  const lines = ["Nice one! ✓", "Done! ✓", "Boom, done ✓", "One less thing ✓", "Crushed it ✓"];
+  const lines = ["Done ✓"];
   return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
 }
 
