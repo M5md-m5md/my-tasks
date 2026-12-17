@@ -151,7 +151,7 @@ function pickSheet() {
     <div class="pb picklist">${P.opts.map(([k, l, n]) => `<button class="pko ${P.cur === k ? "on" : ""} ${k === "" || k === "all" ? "all" : ""}" data-pickv="${esc(k)}"><span>${esc(l)}</span>${n != null ? `<em>${n}</em>` : ""}<i>${P.cur === k ? "✓" : ""}</i></button>`).join("")}</div></section></div>`;
 }
 function projFilter(list, day) {
-  const open = t => t.status !== "done" && (!day || inDay(t, day));
+  const open = t => t.status !== "done" && (!day || t.status === "check" || (t.star && !t.owner) || inDay(t, day));
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
   return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""} ${k === "" ? "allc" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
@@ -211,8 +211,8 @@ function workView(mine) {
   const pool = mine.filter(t => !S.pf || t.project === S.pf);
   const check = pool.filter(t => t.status === "check");
   const rest = pool.filter(t => t.status !== "check");
-  const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = rest.filter(t => !t.star && inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>` +
-    mselBtn("day", "Show", DAYTABS.map(([k, l]) => [k, l, k === "all" ? null : rest.filter(t => !t.star && inDay(t, k)).length]), S.day);
+  const tabs = `<div class="dtabs">${DAYTABS.map(([k, l]) => { const n = check.length + pool.filter(t => t.star && t.status !== "check").length + rest.filter(t => !t.star && inDay(t, k)).length; return `<button class="${S.day === k ? "on" : ""}" data-day="${k}">${l}${k !== "all" && n ? ` <em>${n}</em>` : ""}</button>`; }).join("")}</div>` +
+    mselBtn("day", "Show", DAYTABS.map(([k, l]) => [k, l, k === "all" ? null : check.length + pool.filter(t => t.star && t.status !== "check").length + rest.filter(t => !t.star && inDay(t, k)).length]), S.day);
   const shown = rest.filter(t => inDay(t, S.day));
   const fp = S.pf && S.projects.find(x => x.name === S.pf);
   const top = pool.filter(t => t.star && t.status !== "check");
