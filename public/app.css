@@ -673,3 +673,21 @@ a.sitem{text-decoration:none}
 .wline{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;width:100%;font-size:13px;color:var(--dim)}
 .wline b{color:light-dark(#7A5C00,#F2D04B);font-weight:700}.wline i{margin-left:auto;font-style:normal;font-size:12px;opacity:.8}
 .wins2 ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}.wins2 small{display:block;margin-top:4px;font-size:12px;color:var(--dim)}
+
+/* Projects list */
+.pgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.pcard{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:26px;padding:18px 20px;transition:transform .15s}
+.pcard:active{transform:scale(.97)}
+.pcard.hot{box-shadow:inset 3px 0 0 #F2D04B}
+.ptop{display:flex;align-items:flex-start;gap:12px}.ptop b{flex:1;font-size:18px;font-weight:700;line-height:1.25;color:var(--ink)}
+.pcount{display:grid;justify-items:end;font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;line-height:1.1}
+.pcount strong{font-size:26px;font-weight:300;color:var(--ink);letter-spacing:0}
+.psegs{display:flex;gap:4px}.psegs i{flex:1;height:6px;border-radius:3px;background:var(--chip)}
+.psegs i.done{background:light-dark(#1B1E21,#EEF0F2)}.psegs i.now{background:#F2D04B}
+.pline{height:6px;border-radius:3px;background:var(--chip);overflow:hidden}.pline i{display:block;height:100%;background:light-dark(#1B1E21,#EEF0F2);border-radius:3px}
+.pstage{display:flex;gap:8px;align-items:baseline;font-size:13px;margin-top:-4px;min-width:0}.pstage span{color:var(--dim);white-space:nowrap}
+.pstage b{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ptags{display:flex;flex-wrap:wrap;gap:6px}.ptags em{font-style:normal;font-size:12px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--chip);color:var(--dim)}
+.ptags em.need{background:#F2D04B;color:#1D2023}.ptags em.late{background:light-dark(rgba(214,69,50,.12),rgba(240,110,90,.16));color:light-dark(#B23A2A,#F08A78)}
+.pcount{display:flex;align-items:baseline;gap:4px;text-transform:none;letter-spacing:0;font-size:13px}.pcount strong{font-size:22px;font-weight:400}
+.ptop{align-items:center}.pcard{gap:10px}

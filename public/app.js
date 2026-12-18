@@ -276,10 +276,18 @@ function waitingView(theirs) {
     (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`), weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
-  return head("Projects") + `<div class="cards">${S.projects.map(p => {
-    const now = (p.roadmap || []).find(r => r.state === "now");
+  return head("Projects") + `<div class="pgrid">${S.projects.map(p => {
+    const r = p.roadmap || [], ni = r.findIndex(x => x.state === "now"), now = r[ni];
+    const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(t => t.status !== "done");
     const qo = projQs(p.name).filter(q => q.status === "open").length;
-    return `<button class="card" data-view="p:${esc(p.name)}"><b>${esc(p.name)}</b><span>${p.open} open${qo ? ` · ${qo} question${qo > 1 ? "s" : ""} to answer` : ""}${now ? ` · Now: ${esc(now.name)}` : ""}</span></button>`;
+    const need = open.filter(t => t.status === "check").length + qo;
+    const late = open.filter(t => t.due && bucket(t.due) === "late").length;
+    const wait = open.filter(t => t.owner).length;
+    const doneN = ts.length - open.length, pct = ts.length ? Math.round(doneN / ts.length * 100) : 0;
+    const bar = r.length ? `<div class="psegs">${r.map(x => `<i class="${x.state}"></i>`).join("")}</div><div class="pstage"><span>${now ? `Stage ${ni + 1} of ${r.length}` : "Roadmap"}</span><b>${now ? esc(now.name) : ""}</b></div>`
+      : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${ts.length} done</span><b></b></div>`;
+    const tags = [need ? `<em class="need">${need} need${need > 1 ? "" : "s"} you</em>` : "", late ? `<em class="late">${late} late</em>` : "", wait ? `<em>${wait} with others</em>` : ""].join("");
+    return `<button class="pcard${need ? " hot" : ""}" data-view="p:${esc(p.name)}"><div class="ptop"><b>${esc(p.name)}</b><span class="pcount"><strong>${open.length}</strong>open</span></div>${bar}${tags ? `<div class="ptags">${tags}</div>` : ""}</button>`;
   }).join("")}</div>`;
 }
 function roadmap(p) {
