@@ -188,8 +188,7 @@ function wins() {
   const done = S.tasks.filter(t => !t.owner && t.status === "done" && new Date(t.doneAt || t.updated) >= start);
   if (!done.length) return "";
   const projs = [...new Set(done.map(t => t.project))];
-  return `<section class="wins glass"><div class="wt">🏆 This week's wins</div><div class="wn"><b>${done.length}</b> tasks done${projs.length ? ` across ${projs.map(esc).join(", ")}` : ""}${streak() > 1 ? ` · 🔥 ${streak()}-day streak` : ""}</div>
-    <ul>${done.slice(0, 5).map(t => `<li>✓ ${esc(t.title)}</li>`).join("")}</ul>${done.length > 5 ? `<small>and ${done.length - 5} more</small>` : ""}</section>`;
+  return `<div class="wins2"><button class="wline" data-act="wins">🏆 <b>${done.length}</b> done this week${streak() > 1 ? ` · 🔥 ${streak()} days` : ""}<i>${S.showWins ? "Hide" : "See"}</i></button>${S.showWins ? `<ul>${done.slice(0, 8).map(t => `<li>✓ ${esc(t.title)}</li>`).join("")}</ul>${done.length > 8 ? `<small>and ${done.length - 8} more</small>` : ""}` : ""}</div>`;
 }
 function weekBars(mine) {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
@@ -205,7 +204,7 @@ function progress() {
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
   const msg = !total ? "Nothing due today." : !left ? "All clear today ✅" : !done ? `${left} left today.` : `${done} done. ${left} left.`;
   const st = streak();
-  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}</div>`;
+  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}${wins()}</div>`;
 }
 function workView(mine) {
   const pool = mine.filter(t => !S.pf || t.project === S.pf);
@@ -218,7 +217,7 @@ function workView(mine) {
   const top = pool.filter(t => t.star && t.status !== "check");
   const rest2 = rest.filter(t => !t.star);
   const shown2 = rest2.filter(t => inDay(t, S.day));
-  return head("My Work", "", "", true) + wide( `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + wins() + projFilter(mine, S.day) +
+  return head("My Work", "", "", true) + wide( `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + projFilter(mine, S.day) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
     (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && t.status !== "done" && (!S.pf || t.project === S.pf))));
@@ -774,6 +773,7 @@ document.addEventListener("click", async e => {
     return update(t.id, { star: !t.star }, t.star ? "Removed from Top 3" : "★ Added to Top 3");
   }
   if (a === "jump") { const to = document.getElementById(el.dataset.to); if (to) to.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (a === "wins") { S.showWins = !S.showWins; return render(); }
   if (a === "det") { S.showDet = !S.showDet; return render(); }
   if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }

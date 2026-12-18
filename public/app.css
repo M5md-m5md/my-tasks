@@ -668,3 +668,8 @@ a.sitem{text-decoration:none}
 .chip.allc{font-weight:700}
 .msel.isall b{color:#F2D04B}
 .composer textarea{field-sizing:content;min-height:42px;max-height:160px;overflow-y:auto}
+
+.prog .wins2{grid-column:1/-1;flex-basis:100%;width:100%;margin-top:10px;padding-top:10px;border-top:1px solid var(--line,rgba(127,127,127,.18))}
+.wline{all:unset;cursor:pointer;display:flex;align-items:center;gap:6px;width:100%;font-size:13px;color:var(--dim)}
+.wline b{color:#F2D04B;font-weight:700}.wline i{margin-left:auto;font-style:normal;font-size:12px;opacity:.8}
+.wins2 ul{margin:8px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:13px}.wins2 small{display:block;margin-top:4px;font-size:12px;color:var(--dim)}
