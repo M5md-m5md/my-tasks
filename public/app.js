@@ -22,6 +22,7 @@ function merge(t) { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0)
 
 // ---------- dates ----------
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const ME_NAME = "Muhammad";
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 function weekEnd() { const d = new Date(); return Math.max((6 - d.getDay() + 7) % 7, 2); } // UAE week ends Saturday
 function bucket(due) {
@@ -102,6 +103,8 @@ function render() {
   const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
   fitPanel();
   if (restore) keepIn.forEach(([c, y]) => { const e = document.querySelector("." + c); if (e) e.scrollTop = y; });
+  // A newly opened task shows the latest part of its story first
+  if (!keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
 
 }
 
@@ -510,6 +513,47 @@ function sourceBox(t) {
       ${s.link ? `<a class="srcl" href="${esc(s.link)}" target="_blank" rel="noopener">${label} ↗</a>` : ""}` : `<p class="snone">No source saved for this task.<br>It was added before sources were kept.</p>`}
       <small class="sby">${esc(by)}${when}</small></div>` : ""}`;
 }
+// The chat side tells the task's story like a real chat: what started it, what changed, every update, and the real messages
+function noteUps(notes) {
+  const out = []; let inUps = false;
+  String(notes || "").split("\n").map(x => x.trim()).filter(Boolean).forEach(l => {
+    if (/^updates:?$/i.test(l)) { inUps = true; return; }
+    const m = l.match(/^(\d{4}-\d{2}-\d{2}):\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+\d{1,2}\s+\w{3}\w*:\s*)?(.*)$/);
+    if (m) out.push([m[1], m[2]]); else if (inUps && !/^links?:/i.test(l)) out.push(["", l.replace(/^[-•]\s*/, "")]);
+  });
+  return out;
+}
+function eventLine(h) {
+  if (!h || h.by === "Start") return "";
+  const who = h.by === ME_NAME ? "You" : h.by || "Claude";
+  const parts = String(h.text || "").split(", ").map(x => { let m;
+    if (x === "Created") return "";
+    if ((m = x.match(/^moved to (.+)$/))) return `moved it to ${m[1]}`;
+    if ((m = x.match(/^due (\d{4}-\d{2}-\d{2})$/))) return `set the due date to ${prettyDue(m[1])}`;
+    if (x === "no due date") return "removed the due date";
+    if (x === "assigned to you") return "gave it back to you";
+    if ((m = x.match(/^assigned to (.+)$/))) return `gave it to ${m[1]}`;
+    if ((m = x.match(/^project → (.+)$/))) return `moved it to the ${m[1]} project`;
+    if (/^title → /.test(x)) return "renamed it";
+    if (/Top 3$/.test(x)) return x;
+    if (x === "removed") return "removed the task"; if (x === "restored") return "brought the task back";
+    return ""; }).filter(Boolean);
+  return parts.length ? `${who} ${parts.join(", ")}.` : "";
+}
+function story(t) {
+  const items = [], tm = at => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const s = srcInfo(t), hs = t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }], start = hs[0].at || t.created;
+  if (s.words) items.push({ at: start, html: `<div class="msg me story"><div class="bub">${linkify(esc(s.words)).replace(/\n/g, "<br>")}</div><small>You${s.chat && !/^You typed/.test(s.chat) ? ` · ${esc(s.chat.replace(/\.$/, ""))}` : ""}</small></div>` });
+  const first = [`New task: ${t.title}.`, t.about && t.about !== t.title ? (/[.!?]$/.test(t.about) ? t.about : t.about + ".") : "", t.owner ? `${t.owner} owns this task. You follow up.` : ""].filter(Boolean);
+  items.push({ at: start, html: `<div class="msg ai story"><div class="bub">${first.map(esc).join("<br>")}</div><small>${hs[0].by === "Start" ? "Added at the start" : hs[0].by === ME_NAME || hs[0].by === "You" ? "You added it" : `${esc(hs[0].by || "Claude")} added it`} · ${tm(start)}</small></div>` });
+  hs.slice(1).forEach(h => { const l = eventLine(h); if (l) items.push({ at: h.at, html: `<div class="evt">${esc(l)} <small>${tm(h.at)}</small></div>` }); });
+  noteUps(t.notes).forEach(([d, x]) => items.push({ at: d ? d + "T08:00:00Z" : t.updated || start, html: `<div class="msg ai story"><div class="bub">${linkify(esc(x))}</div><small>Claude · update</small></div>` }));
+  (t.msgs || []).forEach(m => items.push({ at: m.at, html: `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${linkify(esc(m.text)).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${tm(m.at)}</small></div>` }));
+  items.forEach((x, i) => x.i = i);
+  items.sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.i - b.i);
+  let day = "";
+  return items.map(x => { const d = iso(new Date(x.at)); const sep = d !== day ? `<div class="dsep"><span>${d === addDays(0) ? "Today" : d === addDays(-1) ? "Yesterday" : prettyDue(d)}</span></div>` : ""; day = d; return sep + x.html; }).join("");
+}
 function hist(t) {
   const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
   return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
@@ -545,7 +589,7 @@ function summary(t) {
 }
 function panel(t) {
   if (!t) return "";
-  const msgs = (t.msgs || []).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${linkify(esc(m.text)).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${ago(m.at)}</small></div>`).join("");
+  const msgs = story(t);
   const seqS = (S.seq || []).filter(id => task(id)), at = seqS.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seqS.length - 1 - at);
   return `<div class="veil" data-act="close"><div class="stack">${behind > 1 ? `<div class="ghost g2"></div>` : ""}${behind > 0 ? `<div class="ghost g1"></div>` : ""}<section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
     <div class="pleft">

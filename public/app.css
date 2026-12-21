@@ -702,3 +702,10 @@ a.sitem{text-decoration:none}
 .srcbox .snone{margin:0;font-size:14px;color:var(--dim);line-height:1.5}
 .srcbox .sby{font-size:12px;color:var(--dim)}
 .histbtn .n:empty{display:none}
+
+/* Task story on the chat side: day lines, quiet events, story bubbles */
+.dsep{display:flex;justify-content:center;margin:6px 0 2px}
+.dsep span{font-size:11.5px;font-weight:650;color:var(--dim);padding:3px 10px;border-radius:999px;background:light-dark(rgba(0,0,0,.05),rgba(255,255,255,.06))}
+.evt{align-self:center;text-align:center;font-size:12.5px;color:var(--dim);max-width:90%;line-height:1.4}
+.evt small{font-size:11px;opacity:.8;margin-inline-start:4px}
+.msg.me.story .bub{background:light-dark(rgba(31,35,38,.82),rgba(237,239,241,.86));color:light-dark(#fff,#15181A)}
