@@ -489,7 +489,7 @@ function cardBrief(t) {
   const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "check" ? "The task closes when you tap Done." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}. You follow up.` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
-  return `<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${ask ? row("ask", "Your part", ask) : t.status !== "done" ? row("none", "Your part", "Nothing for now.") : ""}${next ? row("next", "Next", next) : ""}</div>`;
+  return `${ask ? `<div class="tbrief lead">${row("ask", "Your part", ask)}</div>` : ""}<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${next ? row("next", "Next", next) : ""}${!ask && t.status !== "done" ? row("none", "Your part", "Nothing for now.") : ""}</div>`;
 }
 // Source: where the task came from: the words that started it, the chat it came from, and a link back
 function srcInfo(t) {
@@ -506,7 +506,7 @@ function sourceBox(t) {
   const by = s.first.by === "Start" ? "Added at the start" : `Added by ${s.first.by === "Muhammad" ? "you" : s.first.by || "Claude"}`;
   const when = s.first.at ? ` · ${prettyDue(String(s.first.at).slice(0, 10))}` : "";
   const label = s.link && /claude\.ai/.test(s.link) ? "Open the chat" : "Open source";
-  return `<button class="histbtn" data-act="src">Source<span class="n">${s.has ? "" : "none saved"}</span><i>${S.showSrc ? "Hide" : "Show"}</i></button>
+  return `<button class="histbtn" data-act="src">Source<i>${S.showSrc ? "Hide" : "Show"}</i></button>
     ${S.showSrc ? `<div class="srcbox">${s.has ? `
       ${s.words ? `<blockquote class="sq">${esc(s.words).replace(/\n/g, "<br>")}</blockquote>` : ""}
       ${s.chat ? `<div class="sr"><small>From</small><p>${esc(s.chat)}</p></div>` : ""}
@@ -546,7 +546,11 @@ function story(t) {
   if (s.words) items.push({ at: start, html: `<div class="msg me story"><div class="bub">${linkify(esc(s.words)).replace(/\n/g, "<br>")}</div><small>You${s.chat && !/^You typed/.test(s.chat) ? ` · ${esc(s.chat.replace(/\.$/, ""))}` : ""}</small></div>` });
   const first = [`New task: ${t.title}.`, t.about && t.about !== t.title ? (/[.!?]$/.test(t.about) ? t.about : t.about + ".") : "", t.owner ? `${t.owner} owns this task. You follow up.` : ""].filter(Boolean);
   items.push({ at: start, html: `<div class="msg ai story"><div class="bub">${first.map(esc).join("<br>")}</div><small>${hs[0].by === "Start" ? "Added at the start" : hs[0].by === ME_NAME || hs[0].by === "You" ? "You added it" : `${esc(hs[0].by || "Claude")} added it`} · ${tm(start)}</small></div>` });
-  hs.slice(1).forEach(h => { const l = eventLine(h); if (l) items.push({ at: h.at, html: `<div class="evt">${esc(l)} <small>${tm(h.at)}</small></div>` }); });
+  let lastEv = null;
+  hs.slice(1).forEach(h => { const l = eventLine(h); if (!l) return;
+    const ev = { at: h.at, by: h.by, move: /^\w+ moved it to \w[\w ]*\.$/.test(l), html: `<div class="evt">${esc(l)} <small>${tm(h.at)}</small></div>` };
+    if (lastEv && lastEv.move && ev.move && lastEv.by === ev.by && iso(new Date(lastEv.at)) === iso(new Date(ev.at)) && items[items.length - 1] === lastEv) items[items.length - 1] = ev; else items.push(ev);
+    lastEv = ev; });
   noteUps(t.notes).forEach(([d, x]) => items.push({ at: d ? d + "T08:00:00Z" : t.updated || start, html: `<div class="msg ai story"><div class="bub">${linkify(esc(x))}</div><small>Claude · update</small></div>` }));
   (t.msgs || []).forEach(m => items.push({ at: m.at, html: `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${linkify(esc(m.text)).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${tm(m.at)}</small></div>` }));
   items.forEach((x, i) => x.i = i);

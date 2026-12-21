@@ -709,3 +709,36 @@ a.sitem{text-decoration:none}
 .evt{align-self:center;text-align:center;font-size:12.5px;color:var(--dim);max-width:90%;line-height:1.4}
 .evt small{font-size:11px;opacity:.8;margin-inline-start:4px}
 .msg.me.story .bub{background:light-dark(rgba(31,35,38,.82),rgba(237,239,241,.86));color:light-dark(#fff,#15181A)}
+
+/* Calm pop-up: one clear order. Title, then Your part, then quiet facts. Nothing else shouts. */
+.panel.bare .pleft{gap:12px}
+.panel.bare .ttl{font-size:22px;font-weight:650;letter-spacing:-.015em}
+.panel.bare .pchip,.panel.bare button.pchip{height:30px;padding:0 11px;font-size:13px;font-weight:500;color:var(--dim);background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.panel.bare .pchip input{color:var(--dim);font-weight:500}
+.panel.bare .pchip i{font-size:11px}
+.panel.bare .pdots{gap:0;padding:3px;border-radius:999px;background:var(--chip);align-self:flex-start}
+.panel.bare .pdots button{font-size:12.5px;font-weight:500;padding:5px 12px;border:0;color:var(--dim)}
+.panel.bare .pdots button.on{background:var(--solid);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.panel.bare .pdots button.on::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-inline-end:6px;vertical-align:1px;background:var(--dim)}
+.panel.bare .pdots .on.doing::before{background:#4A7BD0}.panel.bare .pdots .on.check::before{background:#D9A400}.panel.bare .pdots .on.done::before{background:#2E9E5B}
+.panel.bare .tbrief{background:none;gap:0;border-radius:0}
+.panel.bare .bk{background:none;padding:8px 0;gap:1px;border-top:1px solid var(--line)}
+.panel.bare .tbrief .bk:first-child{border-top:0}
+.panel.bare .bk small{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--dim)}
+.panel.bare .bk p{font-size:14.5px;font-weight:400}
+.panel.bare .bk.what p{font-weight:400}
+.panel.bare .bk.none p{color:var(--dim)}
+.panel.bare .tbrief.lead .bk.ask{border:0;padding:12px 14px;border-radius:14px;background:light-dark(#FBF0C4,rgba(242,208,75,.14));box-shadow:none}
+.panel.bare .tbrief.lead .bk.ask small{color:light-dark(#7A5C00,#F2D04B);font-weight:600}
+.panel.bare .tbrief.lead .bk.ask p{font-size:15.5px;font-weight:600}
+.panel.bare .histbtn{font-size:13px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--dim);padding:2px 0}
+.panel.bare .histbtn .n{opacity:.7}
+.panel.bare .histbtn i{color:var(--dim);font-weight:500;font-size:12.5px}
+.panel.bare .histbtn:first-of-type{margin-top:4px}
+.panel.bare .ptop .starbtn{height:30px;font-size:12px;font-weight:500}
+.panel.bare .ptop .x,.panel.bare .pnav button{width:30px;height:30px;font-size:18px;background:transparent;color:var(--dim)}
+.panel.bare .msg.ai .bub{background:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.06));box-shadow:0 0 0 1px var(--line)}
+.panel.bare .msg.story .bub{font-size:14px}
+.panel.bare .msg.me.story .bub{background:light-dark(rgba(31,35,38,.08),rgba(255,255,255,.1));color:var(--ink)}
+.panel.bare .dsep span{font-weight:500;background:none}
+.panel.bare .pchip input,.panel.bare button.pchip span{height:20px;line-height:20px;margin:0;padding:0;display:block}
