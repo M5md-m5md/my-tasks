@@ -488,6 +488,28 @@ function cardBrief(t) {
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
   return `<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${ask ? row("ask", "Your part", ask) : t.status !== "done" ? row("none", "Your part", "Nothing for now.") : ""}${next ? row("next", "Next", next) : ""}</div>`;
 }
+// Source: where the task came from: the words that started it, the chat it came from, and a link back
+function srcInfo(t) {
+  const raw = String(t.source || "").trim(), isUrl = /^https?:\/\//.test(raw), typed = /^From your prompt: /.test(raw);
+  const words = String(t.source_text || "").trim() || (!isUrl ? raw.replace(/^From your prompt: /, "") : "");
+  let chat = String(t.source_chat || "").trim();
+  if (!chat && typed) chat = "You typed it on My Tasks.";
+  if (!chat && isUrl) { try { const u = new URL(raw); chat = /claude\.ai$/.test(u.hostname) ? (/\/code\/project\//.test(u.pathname) ? "A thread in a Claude project." : "A Claude chat.") : u.hostname.replace(/^www\./, ""); } catch (e) {} }
+  const first = (t.history || [])[0] || { at: t.created, by: t.by };
+  return { words, chat, link: isUrl ? raw : "", first, has: !!(words || chat || isUrl) };
+}
+function sourceBox(t) {
+  const s = srcInfo(t);
+  const by = s.first.by === "Start" ? "Added at the start" : `Added by ${s.first.by === "Muhammad" ? "you" : s.first.by || "Claude"}`;
+  const when = s.first.at ? ` · ${prettyDue(String(s.first.at).slice(0, 10))}` : "";
+  const label = s.link && /claude\.ai/.test(s.link) ? "Open the chat" : "Open source";
+  return `<button class="histbtn" data-act="src">Source<span class="n">${s.has ? "" : "none saved"}</span><i>${S.showSrc ? "Hide" : "Show"}</i></button>
+    ${S.showSrc ? `<div class="srcbox">${s.has ? `
+      ${s.words ? `<blockquote class="sq">${esc(s.words).replace(/\n/g, "<br>")}</blockquote>` : ""}
+      ${s.chat ? `<div class="sr"><small>From</small><p>${esc(s.chat)}</p></div>` : ""}
+      ${s.link ? `<a class="srcl" href="${esc(s.link)}" target="_blank" rel="noopener">${label} ↗</a>` : ""}` : `<p class="snone">No source saved for this task.<br>It was added before sources were kept.</p>`}
+      <small class="sby">${esc(by)}${when}</small></div>` : ""}`;
+}
 function hist(t) {
   const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
   return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
@@ -519,8 +541,7 @@ function summary(t) {
   const who = t.owner ? `${t.owner} owns this task. You follow up.` : "";
   const next = t.status === "check" ? "Ready for your check." : "";
   const lines = [about, who, due, next].filter(Boolean);
-  const src = String(t.source || "").replace(/^From your prompt: /, "");
-  return (lines.map(esc).join("<br>") || "Claude adds a summary here as the task moves.") + (src && !/^https?:/.test(src) ? `<span class="dsrc">From what you said: “${esc(src)}”</span>` : "");
+  return lines.map(esc).join("<br>") || "Claude adds a summary here as the task moves.";
 }
 function panel(t) {
   if (!t) return "";
@@ -533,13 +554,14 @@ function panel(t) {
       <div class="pchips">
         <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project"></label>
         <button class="pchip" data-act="dpick" aria-label="Change due date"><i>◷</i><span>${prettyDue(t.due)}</span></button>
-        <label class="pchip ${t.owner ? "" : "empty"}"><i>${t.owner ? "◉" : "+"}</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="Assign" aria-label="Assign to someone else"></label>
+        <label class="pchip ${t.owner ? "" : "unset"}"><i>${t.owner ? "◉" : "+"}</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="Assign" aria-label="Assign to someone else"></label>
       </div>
       <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
       <div class="pdots">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
       ${cardBrief(t)}
       <button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>
       ${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}
+      ${sourceBox(t)}
       ${hist(t)}
     </div>
     <div class="pright"><div class="pchat"><div class="thread">${msgs}
@@ -783,6 +805,7 @@ document.addEventListener("click", async e => {
   if (a === "jump") { const to = document.getElementById(el.dataset.to); if (to) to.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (a === "wins") { S.showWins = !S.showWins; return render(); }
   if (a === "det") { S.showDet = !S.showDet; return render(); }
+  if (a === "src") { S.showSrc = !S.showSrc; return render(); }
   if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }

@@ -503,8 +503,8 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .pko.custom{position:relative;cursor:pointer}
 .pko.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 @media (min-width:900px){.dpick{align-items:center}.dsheet{width:360px;border-radius:22px}}
-.pchip.empty{background:transparent;border:1px dashed var(--line);color:var(--dim);font-weight:500}
-.pchip.empty input::placeholder{color:var(--dim)}
+.pchip.unset{background:transparent;border:1px dashed var(--line);color:var(--dim);font-weight:500}
+.pchip.unset input::placeholder{color:var(--dim)}
 button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 
 /* stacked cards: next tasks peek out behind the open one */
@@ -522,9 +522,9 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .pchips{align-items:center}
 .pchip,button.pchip{box-sizing:border-box;height:36px;line-height:1;margin:0;vertical-align:middle;border:0}
 .pchip input{height:auto;line-height:1.2;min-width:3ch;max-width:min(26ch,60vw);text-overflow:ellipsis}
-.pchip.empty{background:var(--chip);border:0;color:var(--dim);font-weight:600}
-.pchip.empty i{color:var(--dim)}
-.pchip.empty input::placeholder{color:var(--dim);opacity:1}
+.pchip.unset{background:var(--chip);border:0;color:var(--dim);font-weight:600}
+.pchip.unset i{color:var(--dim)}
+.pchip.unset input::placeholder{color:var(--dim);opacity:1}
 .ptop .pcrumb:empty{flex:1}
 @media (max-width:899px){.pchips{gap:6px}.pchip,button.pchip{padding:0 11px;gap:5px}}
 
@@ -695,6 +695,17 @@ a.sitem{text-decoration:none}
 .ptags em.need{background:#F2D04B;color:#1D2023}.ptags em.late{background:light-dark(rgba(214,69,50,.12),rgba(240,110,90,.16));color:light-dark(#B23A2A,#F08A78)}
 .pcount{display:flex;align-items:baseline;gap:4px;text-transform:none;letter-spacing:0;font-size:13px}.pcount strong{font-size:22px;font-weight:400}
 .ptop{align-items:center}.pcard{gap:10px}
+
+/* Left side of the task pop-up scrolls instead of squashing its boxes */
+.panel.bare .pleft>*{flex-shrink:0}
+/* Source: where the task came from */
+.srcbox{display:grid;gap:10px;margin-top:-4px}
+.srcbox .sq{margin:0;padding:10px 14px;border-radius:14px;background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.04));box-shadow:inset 3px 0 0 var(--line);font-size:15px;line-height:1.5;color:var(--ink);white-space:normal;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+.srcbox .sr{display:grid;gap:1px}.srcbox .sr small{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}.srcbox .sr p{margin:0;font-size:15px}
+.srcbox .srcl{justify-self:start;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;background:light-dark(#1F2326,#EDEFF1);color:light-dark(#fff,#15181A);text-decoration:none}
+.srcbox .snone{margin:0;font-size:14px;color:var(--dim);line-height:1.5}
+.srcbox .sby{font-size:12px;color:var(--dim)}
+.histbtn .n:empty{display:none}
 
 .pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--asoft);color:var(--amber);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);pointer-events:none;white-space:nowrap}
 body:has(.veil) .pvbar{display:none}
@@ -1971,6 +1982,28 @@ function cardBrief(t) {
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
   return `<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${ask ? row("ask", "Your part", ask) : t.status !== "done" ? row("none", "Your part", "Nothing for now.") : ""}${next ? row("next", "Next", next) : ""}</div>`;
 }
+// Source: where the task came from: the words that started it, the chat it came from, and a link back
+function srcInfo(t) {
+  const raw = String(t.source || "").trim(), isUrl = /^https?:\/\//.test(raw), typed = /^From your prompt: /.test(raw);
+  const words = String(t.source_text || "").trim() || (!isUrl ? raw.replace(/^From your prompt: /, "") : "");
+  let chat = String(t.source_chat || "").trim();
+  if (!chat && typed) chat = "You typed it on My Tasks.";
+  if (!chat && isUrl) { try { const u = new URL(raw); chat = /claude\.ai$/.test(u.hostname) ? (/\/code\/project\//.test(u.pathname) ? "A thread in a Claude project." : "A Claude chat.") : u.hostname.replace(/^www\./, ""); } catch (e) {} }
+  const first = (t.history || [])[0] || { at: t.created, by: t.by };
+  return { words, chat, link: isUrl ? raw : "", first, has: !!(words || chat || isUrl) };
+}
+function sourceBox(t) {
+  const s = srcInfo(t);
+  const by = s.first.by === "Start" ? "Added at the start" : `Added by ${s.first.by === "Muhammad" ? "you" : s.first.by || "Claude"}`;
+  const when = s.first.at ? ` · ${prettyDue(String(s.first.at).slice(0, 10))}` : "";
+  const label = s.link && /claude\.ai/.test(s.link) ? "Open the chat" : "Open source";
+  return `<button class="histbtn" data-act="src">Source<span class="n">${s.has ? "" : "none saved"}</span><i>${S.showSrc ? "Hide" : "Show"}</i></button>
+    ${S.showSrc ? `<div class="srcbox">${s.has ? `
+      ${s.words ? `<blockquote class="sq">${esc(s.words).replace(/\n/g, "<br>")}</blockquote>` : ""}
+      ${s.chat ? `<div class="sr"><small>From</small><p>${esc(s.chat)}</p></div>` : ""}
+      ${s.link ? `<a class="srcl" href="${esc(s.link)}" target="_blank" rel="noopener">${label} ↗</a>` : ""}` : `<p class="snone">No source saved for this task.<br>It was added before sources were kept.</p>`}
+      <small class="sby">${esc(by)}${when}</small></div>` : ""}`;
+}
 function hist(t) {
   const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
   return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
@@ -2002,8 +2035,7 @@ function summary(t) {
   const who = t.owner ? `${t.owner} owns this task. You follow up.` : "";
   const next = t.status === "check" ? "Ready for your check." : "";
   const lines = [about, who, due, next].filter(Boolean);
-  const src = String(t.source || "").replace(/^From your prompt: /, "");
-  return (lines.map(esc).join("<br>") || "Claude adds a summary here as the task moves.") + (src && !/^https?:/.test(src) ? `<span class="dsrc">From what you said: “${esc(src)}”</span>` : "");
+  return lines.map(esc).join("<br>") || "Claude adds a summary here as the task moves.";
 }
 function panel(t) {
   if (!t) return "";
@@ -2016,13 +2048,14 @@ function panel(t) {
       <div class="pchips">
         <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project"></label>
         <button class="pchip" data-act="dpick" aria-label="Change due date"><i>◷</i><span>${prettyDue(t.due)}</span></button>
-        <label class="pchip ${t.owner ? "" : "empty"}"><i>${t.owner ? "◉" : "+"}</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="Assign" aria-label="Assign to someone else"></label>
+        <label class="pchip ${t.owner ? "" : "unset"}"><i>${t.owner ? "◉" : "+"}</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="Assign" aria-label="Assign to someone else"></label>
       </div>
       <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
       <div class="pdots">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
       ${cardBrief(t)}
       <button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>
       ${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}
+      ${sourceBox(t)}
       ${hist(t)}
     </div>
     <div class="pright"><div class="pchat"><div class="thread">${msgs}
@@ -2266,6 +2299,7 @@ document.addEventListener("click", async e => {
   if (a === "jump") { const to = document.getElementById(el.dataset.to); if (to) to.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (a === "wins") { S.showWins = !S.showWins; return render(); }
   if (a === "det") { S.showDet = !S.showDet; return render(); }
+  if (a === "src") { S.showSrc = !S.showSrc; return render(); }
   if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }

@@ -499,8 +499,8 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .pko.custom{position:relative;cursor:pointer}
 .pko.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
 @media (min-width:900px){.dpick{align-items:center}.dsheet{width:360px;border-radius:22px}}
-.pchip.empty{background:transparent;border:1px dashed var(--line);color:var(--dim);font-weight:500}
-.pchip.empty input::placeholder{color:var(--dim)}
+.pchip.unset{background:transparent;border:1px dashed var(--line);color:var(--dim);font-weight:500}
+.pchip.unset input::placeholder{color:var(--dim)}
 button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 
 /* stacked cards: next tasks peek out behind the open one */
@@ -518,9 +518,9 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .pchips{align-items:center}
 .pchip,button.pchip{box-sizing:border-box;height:36px;line-height:1;margin:0;vertical-align:middle;border:0}
 .pchip input{height:auto;line-height:1.2;min-width:3ch;max-width:min(26ch,60vw);text-overflow:ellipsis}
-.pchip.empty{background:var(--chip);border:0;color:var(--dim);font-weight:600}
-.pchip.empty i{color:var(--dim)}
-.pchip.empty input::placeholder{color:var(--dim);opacity:1}
+.pchip.unset{background:var(--chip);border:0;color:var(--dim);font-weight:600}
+.pchip.unset i{color:var(--dim)}
+.pchip.unset input::placeholder{color:var(--dim);opacity:1}
 .ptop .pcrumb:empty{flex:1}
 @media (max-width:899px){.pchips{gap:6px}.pchip,button.pchip{padding:0 11px;gap:5px}}
 
@@ -691,3 +691,14 @@ a.sitem{text-decoration:none}
 .ptags em.need{background:#F2D04B;color:#1D2023}.ptags em.late{background:light-dark(rgba(214,69,50,.12),rgba(240,110,90,.16));color:light-dark(#B23A2A,#F08A78)}
 .pcount{display:flex;align-items:baseline;gap:4px;text-transform:none;letter-spacing:0;font-size:13px}.pcount strong{font-size:22px;font-weight:400}
 .ptop{align-items:center}.pcard{gap:10px}
+
+/* Left side of the task pop-up scrolls instead of squashing its boxes */
+.panel.bare .pleft>*{flex-shrink:0}
+/* Source: where the task came from */
+.srcbox{display:grid;gap:10px;margin-top:-4px}
+.srcbox .sq{margin:0;padding:10px 14px;border-radius:14px;background:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.04));box-shadow:inset 3px 0 0 var(--line);font-size:15px;line-height:1.5;color:var(--ink);white-space:normal;overflow-wrap:anywhere;max-height:240px;overflow:auto}
+.srcbox .sr{display:grid;gap:1px}.srcbox .sr small{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}.srcbox .sr p{margin:0;font-size:15px}
+.srcbox .srcl{justify-self:start;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;background:light-dark(#1F2326,#EDEFF1);color:light-dark(#fff,#15181A);text-decoration:none}
+.srcbox .snone{margin:0;font-size:14px;color:var(--dim);line-height:1.5}
+.srcbox .sby{font-size:12px;color:var(--dim)}
+.histbtn .n:empty{display:none}
