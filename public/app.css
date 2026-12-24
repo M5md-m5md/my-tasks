@@ -742,3 +742,33 @@ a.sitem{text-decoration:none}
 .panel.bare .msg.me.story .bub{background:light-dark(rgba(31,35,38,.08),rgba(255,255,255,.1));color:var(--ink)}
 .panel.bare .dsep span{font-weight:500;background:none}
 .panel.bare .pchip input,.panel.bare button.pchip span{height:20px;line-height:20px;margin:0;padding:0;display:block}
+
+/* Search */
+.findbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--card);border:1px solid var(--gline)}
+.findbtn svg{width:20px;height:20px}
+.veil.sveil{align-items:flex-start}
+.panel.spanel{align-self:flex-start;width:min(680px,100%);max-height:100%}
+.sbox{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;border-bottom:1px solid var(--line);flex:none}
+.sbox svg{color:var(--dim)}
+.sbox input{flex:1;height:40px;border:0;background:none;outline:none;font-size:18px;padding:0}
+.sbox .x{width:36px;height:36px;border-radius:50%;font-size:22px;color:var(--dim);background:var(--chip);display:grid;place-items:center;flex:none}
+.sres{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px 14px}
+.sres:empty{display:none}
+.sres .sec{margin:16px 6px 7px}
+.sres .list{border-radius:22px}
+.sres mark{background:rgba(242,208,75,.32);color:inherit;border-radius:4px;box-shadow:0 0 0 1px rgba(242,208,75,.32)}
+.fsub{font-size:13px;line-height:1.4;color:var(--dim);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.task.fhit{width:100%;text-align:start;color:inherit;text-decoration:none}
+.task.fhit svg{color:var(--dim)}
+.task.sel,[data-theme=d] .list .task.sel{background:rgba(255,255,255,.1)}
+@media (max-width:899px){
+  .panel.spanel{height:100%}
+  .sres .task:has(.ring){flex-wrap:wrap;row-gap:6px}
+  .sres .task:has(.ring) .rt{flex-basis:100%;padding-inline-start:37px}
+}
+@media (min-width:900px){
+  .findbtn{display:none}
+  .veil.sveil{padding-top:9vh;padding-bottom:9vh}
+  .side .sfind{background:var(--chip);margin-bottom:10px}
+  .side .sfind kbd{font:inherit;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 7px}
+}

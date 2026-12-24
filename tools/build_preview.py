@@ -14,8 +14,8 @@ html = f"""<!DOCTYPE html>
 <title>My Tasks · preview</title>
 <meta name="claude:search" content="Preview of the next My Tasks design: a frosted-glass task board in light and dark mode, with task details and history, one update box per project, daily progress and small celebrations when tasks are done. Uses a copy of the tasks, so nothing changes on the live board.">
 <style>{css}
-{extra}</style></head><body><div class="pvbar">Preview · sample questions, changes aren't saved</div><div id="app"></div>
-<script>try{{localStorage.setItem("mt",JSON.stringify({{view:"p:Majlis",day:"today",ptab:"q"}}))}}catch(e){{}}</script>
+{extra}</style></head><body><div class="pvbar">Preview · sample tasks, changes aren't saved</div><div id="app"></div>
+<script>try{{localStorage.setItem("mt",JSON.stringify({{view:"work",day:"all",ptab:"tasks"}}))}}catch(e){{}}</script>
 <script>{mock}</script>
 <script>{js}</script></body></html>"""
 (root / "preview/index.html").write_text(html)
