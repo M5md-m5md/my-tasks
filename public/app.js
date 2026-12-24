@@ -761,10 +761,10 @@ function cheer() {
   return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
 }
 
-// ---------- swipe the open task card: left = next, right = previous ----------
+// ---------- swipe the open task card: left = next, right = previous; on the last (or only) card, either way closes it ----------
 let ps = null;
 document.addEventListener("touchstart", e => {
-  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || e.target.closest("input,textarea,select")) { ps = null; return; }
+  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || e.target.closest("input,textarea,select,.dpick")) { ps = null; return; }
   ps = { p, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
@@ -777,7 +777,7 @@ document.addEventListener("touchmove", e => {
 document.addEventListener("touchend", () => {
   if (!ps) return; const { p, dx, go } = ps; ps = null; if (!go) return;
   const g = p.parentElement.querySelector(".g1"); if (g) { g.style.transition = "transform .2s ease, opacity .2s ease"; g.style.transform = ""; g.style.opacity = ""; }
-  if (Math.abs(dx) > 70) { const atEnd = dx < 0 ? !g : !(S.seq || []).indexOf(S.open); if (!atEnd) { p.style.transition = "transform .22s ease-in, opacity .22s ease-in"; p.style.transform = `translateX(${dx < 0 ? -120 : 120}%) rotate(${dx < 0 ? -8 : 8}deg)`; p.style.opacity = "0"; if (navigator.vibrate) navigator.vibrate(8); setTimeout(() => stepTask(dx < 0 ? 1 : -1), 180); return; } }
+  if (Math.abs(dx) > 70) { const seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(S.open), last = at < 0 || at === seq.length - 1; if (last || dx < 0 || at > 0) { p.style.transition = "transform .22s ease-in, opacity .22s ease-in"; p.style.transform = `translateX(${dx < 0 ? -120 : 120}%) rotate(${dx < 0 ? -8 : 8}deg)`; p.style.opacity = "0"; if (navigator.vibrate) navigator.vibrate(8); const id = S.open; if (last) { const v = p.closest(".veil"); v.style.transition = "opacity .2s ease-in"; v.style.opacity = "0"; } setTimeout(() => { if (S.open !== id) return; last ? closeTask() : stepTask(dx < 0 ? 1 : -1); }, 180); return; } }
   p.style.transition = "transform .2s ease, opacity .2s ease"; p.style.transform = ""; p.style.opacity = "";
   if (Math.abs(dx) > 70) { if (navigator.vibrate) navigator.vibrate(8); stepTask(dx < 0 ? 1 : -1); }
 });

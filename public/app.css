@@ -772,3 +772,6 @@ a.sitem{text-decoration:none}
   .side .sfind{background:var(--chip);margin-bottom:10px}
   .side .sfind kbd{font:inherit;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 7px}
 }
+
+/* Phone: the task card's close button is a visible 44px circle, and taps just around it count too */
+@media (max-width:899px){.panel.bare .ptop .x{width:44px;height:44px;font-size:26px;line-height:1;color:var(--ink);background:var(--chip);margin:-6px -6px -6px 0;position:relative}.panel.bare .ptop .x::after{content:"";position:absolute;inset:-6px}}
