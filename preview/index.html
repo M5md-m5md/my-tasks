@@ -63,6 +63,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .ring:hover{border-color:var(--green)}
 .ring.doing{border-color:var(--blue)}
 .ring.doing::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.ring.hold::after{content:"";box-sizing:border-box;width:9px;height:10px;border-inline:3px solid var(--dim)}
 .ring.check{border-color:var(--amber)}
 .ring.check::after{content:"";width:10px;height:2.5px;border-radius:2px;background:var(--amber)}
 .ring.done{border-color:var(--green);background:var(--green)}
@@ -780,6 +781,11 @@ a.sitem{text-decoration:none}
 
 /* Phone: the task card's close button is a visible 44px circle, and taps just around it count too */
 @media (max-width:899px){.panel.bare .ptop .x{width:44px;height:44px;font-size:26px;line-height:1;color:var(--ink);background:var(--chip);margin:-6px -6px -6px 0;position:relative}.panel.bare .ptop .x::after{content:"";position:absolute;inset:-6px}}
+
+/* On hold: paused tasks sit in one quiet fold */
+.hfold .dck{background:var(--chip)}.hfold .dck::after{content:"";box-sizing:border-box;width:9px;height:10px;border-inline:3px solid var(--dim)}
+.task .nudge.reopen{opacity:1}
+@media (max-width:420px){.panel.bare .pdots button{padding-inline:9px}}
 
 .pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--asoft);color:var(--amber);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);pointer-events:none;white-space:nowrap}
 body:has(.veil) .pvbar{display:none}
@@ -1536,9 +1542,9 @@ const DATA = {
 const now = () => new Date().toISOString();
 const clone = x => JSON.parse(JSON.stringify(x));
 let seq = DATA.tasks.length;
-const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
+const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
 const proj = name => { let p = DATA.projects.find(x => x.name.toLowerCase() === name.toLowerCase()); if (!p) { p = { name, roadmap: [], files: [] }; DATA.projects.push(p); } return p; };
-const listProjects = () => { const live = DATA.tasks.filter(t => !t.archived); const names = new Set(DATA.projects.map(p => p.name.toLowerCase())); live.forEach(t => { if (!names.has(t.project.toLowerCase())) { proj(t.project); names.add(t.project.toLowerCase()); } }); return DATA.projects.map(p => ({ ...p, open: live.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status !== "done").length })).sort((a, b) => b.open - a.open); };
+const listProjects = () => { const live = DATA.tasks.filter(t => !t.archived); const names = new Set(DATA.projects.map(p => p.name.toLowerCase())); live.forEach(t => { if (!names.has(t.project.toLowerCase())) { proj(t.project); names.add(t.project.toLowerCase()); } }); return DATA.projects.map(p => ({ ...p, open: live.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status !== "done" && t.status !== "hold").length })).sort((a, b) => b.open - a.open); };
 const ok = d => new Response(JSON.stringify(clone(d)), { status: 200, headers: { "Content-Type": "application/json" } });
 const hist = (t, text) => { t.history = [...(t.history || []), { at: now(), by: "Muhammad", text }]; };
 const real = window.fetch.bind(window);
@@ -1569,7 +1575,8 @@ try { const k = "mt"; const s = JSON.parse(localStorage.getItem(k) || "{}"); } c
 <script>"use strict";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
+const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
+const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day, ptab: S.ptab })); } catch (e) {} };
 const S = { questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
@@ -1649,7 +1656,7 @@ function render() {
   }
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
-  const v = S.view, mine = S.tasks.filter(t => !t.owner && t.status !== "done"), theirs = S.tasks.filter(t => t.owner && t.status !== "done");
+  const v = S.view, mine = S.tasks.filter(t => !t.owner && isOpen(t)), theirs = S.tasks.filter(t => t.owner && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
   if (v === "work") main = workView(mine);
@@ -1684,10 +1691,11 @@ function head(title, sub, back, plus) {
   return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div><button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
-  const late = t.due && t.due < addDays(0) && t.status !== "done";
+  const late = t.due && t.due < addDays(0) && isOpen(t);
   const flag = "";
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const right = [
+    t.status === "hold" && !opts.found ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
     !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
@@ -1726,7 +1734,7 @@ function pickSheet() {
     <div class="pb picklist">${P.opts.map(([k, l, n]) => `<button class="pko ${P.cur === k ? "on" : ""} ${k === "" || k === "all" ? "all" : ""}" data-pickv="${esc(k)}"><span>${esc(l)}</span>${n != null ? `<em>${n}</em>` : ""}<i>${P.cur === k ? "✓" : ""}</i></button>`).join("")}</div></section></div>`;
 }
 function projFilter(list, day) {
-  const open = t => t.status !== "done" && (!day || t.status === "check" || (t.star && !t.owner) || inDay(t, day));
+  const open = t => isOpen(t) && (!day || t.status === "check" || (t.star && !t.owner) || inDay(t, day));
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
   return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""} ${k === "" ? "allc" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
@@ -1738,7 +1746,7 @@ function brief(mine) {
   if (S.brief && S.brief.text) return `<div class="brief"><span class="bav">✦</span><p><b>${hi}, Muhammad.</b> ${esc(S.brief.text)}</p></div>`;
   const open = mine.filter(t => t.status !== "done" && t.status !== "check");
   const today = open.filter(t => bucket(t.due) === "today").length, late = open.filter(t => bucket(t.due) === "late").length;
-  const theirsLate = S.tasks.filter(t => t.owner && t.status !== "done" && bucket(t.due) === "late");
+  const theirsLate = S.tasks.filter(t => t.owner && isOpen(t) && bucket(t.due) === "late");
   const check = mine.filter(t => t.status === "check").length;
   const first = open.find(t => t.star) || open.find(t => bucket(t.due) === "late") || open.find(t => bucket(t.due) === "today");
   const bits = [];
@@ -1775,7 +1783,7 @@ function weekBars(mine) {
 function progress() {
   const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
   const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
-  const left = mine.filter(t => t.status !== "done" && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
+  const left = mine.filter(t => isOpen(t) && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
   const msg = !total ? "Nothing due today." : !left ? "All clear today ✅" : !done ? `${left} left today.` : `${done} done. ${left} left.`;
   const st = streak();
@@ -1795,12 +1803,12 @@ function workView(mine) {
   return head("My Work", "", "", true) + wide( `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + projFilter(mine, S.day) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
-    (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && t.status !== "done" && (!S.pf || t.project === S.pf))));
+    (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + holdFold(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf))) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && isOpen(t) && (!S.pf || t.project === S.pf))));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
 const wide = (main, side) => `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>`;
 function weekCard(list, clickable) {
-  const open = list.filter(t => t.status !== "done" && t.status !== "check");
+  const open = list.filter(t => isOpen(t) && t.status !== "check");
   const late = open.filter(t => t.due && t.due < addDays(0)).length;
   const days = [...Array(7)].map((_, n) => { const d = addDays(n); return [d, open.filter(t => t.due === d).length]; });
   const max = Math.max(1, late, ...days.map(x => x[1]));
@@ -1819,9 +1827,9 @@ function peopleCard(list, jump) {
   return `<section class="scard"><div class="sh">People</div><div class="slist">${ppl.map(([o, n, l]) => `<${jump ? `button data-act="jump" data-to="who-${esc(o)}"` : "div"} class="sperson"><span class="av">${esc(o.slice(0, 1).toUpperCase())}</span><b>${esc(o)}</b><small>${n} open${l ? ` · <span class="late">${l} late</span>` : ""}</small></${jump ? "button" : "div"}>`).join("")}</div></section>`;
 }
 function progressCard(all) {
-  const done = all.filter(t => t.status === "done").length, check = all.filter(t => t.status === "check").length, open = all.length - done;
-  const pct = all.length ? Math.round(done / all.length * 100) : 0;
-  return `<section class="scard"><div class="sh">Progress</div><div class="spro"><b>${pct}%</b><small>${done} done · ${open} open${check ? ` · ${check} to check` : ""}</small><div class="sbar big"><i style="width:${pct}%"></i></div></div></section>`;
+  const done = all.filter(t => t.status === "done").length, check = all.filter(t => t.status === "check").length, open = all.filter(isOpen).length, held = all.length - done - open;
+  const pct = done + open ? Math.round(done / (done + open) * 100) : 0;
+  return `<section class="scard"><div class="sh">Progress</div><div class="spro"><b>${pct}%</b><small>${done} done · ${open} open${check ? ` · ${check} to check` : ""}${held ? ` · ${held} on hold` : ""}</small><div class="sbar big"><i style="width:${pct}%"></i></div></div></section>`;
 }
 function filesCard(p) {
   const f = p.files || [];
@@ -1844,24 +1852,31 @@ function doneFold() {
   return `<button class="dfold ${S.bump ? "bump" : ""}" data-act="daydone"><span class="dck">✓</span>${label} <span class="n">${list.length}</span><i>${S.dayDone ? "Hide" : "Show"}</i></button>
     ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to undo.</p>` : ""}`;
 }
+// Paused tasks: one folded line under the open list, with Reopen on each row
+function holdFold(list, opts = {}) {
+  const held = list.filter(t => t.status === "hold").sort(newest);
+  if (!held.length) return "";
+  return `<button class="dfold hfold" data-act="hold"><span class="dck"></span>On hold <span class="n">${held.length}</span><i>${S.showHold ? "Hide" : "Show"}</i></button>
+    ${S.showHold ? `<div class="list">${held.map(t => row(t, { showDue: false, ...opts, sub: esc(t.owner) })).join("")}</div>` : ""}`;
+}
 function waitingView(theirs) {
   const pool = theirs.filter(t => !S.pf || t.project === S.pf);
   const people = [...new Set(pool.map(t => t.owner))].sort();
   return head("Waiting on others", "", "", true) + wide(projFilter(theirs) +
-    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`), weekCard(pool, false) + peopleCard(pool, true));
+    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => t.owner && (!S.pf || t.project === S.pf))), weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
   return head("Projects") + `<div class="pgrid">${S.projects.map(p => {
     const r = p.roadmap || [], ni = r.findIndex(x => x.state === "now"), now = r[ni];
-    const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(t => t.status !== "done");
+    const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(isOpen), held = ts.filter(t => t.status === "hold").length;
     const qo = projQs(p.name).filter(q => q.status === "open").length;
     const need = open.filter(t => t.status === "check").length + qo;
     const late = open.filter(t => t.due && bucket(t.due) === "late").length;
     const wait = open.filter(t => t.owner).length;
-    const doneN = ts.length - open.length, pct = ts.length ? Math.round(doneN / ts.length * 100) : 0;
+    const doneN = ts.length - open.length - held, live = ts.length - held, pct = live ? Math.round(doneN / live * 100) : 0;
     const bar = r.length ? `<div class="psegs">${r.map(x => `<i class="${x.state}"></i>`).join("")}</div><div class="pstage"><span>${now ? `Stage ${ni + 1} of ${r.length}` : "Roadmap"}</span><b>${now ? esc(now.name) : ""}</b></div>`
-      : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${ts.length} done</span><b></b></div>`;
-    const tags = [need ? `<em class="need">${need} need${need > 1 ? "" : "s"} you</em>` : "", late ? `<em class="late">${late} late</em>` : "", wait ? `<em>${wait} with others</em>` : ""].join("");
+      : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${live} done</span><b></b></div>`;
+    const tags = [need ? `<em class="need">${need} need${need > 1 ? "" : "s"} you</em>` : "", late ? `<em class="late">${late} late</em>` : "", wait ? `<em>${wait} with others</em>` : "", held ? `<em>${held} on hold</em>` : ""].join("");
     return `<button class="pcard${need ? " hot" : ""}" data-view="p:${esc(p.name)}"><div class="ptop"><b>${esc(p.name)}</b><span class="pcount"><strong>${open.length}</strong>open</span></div>${bar}${tags ? `<div class="ptags">${tags}</div>` : ""}</button>`;
   }).join("")}</div>`;
 }
@@ -1887,7 +1902,7 @@ function projectTalk(p) {
 function projectView(name) {
   const p = S.projects.find(x => x.name === name) || { name, roadmap: [], files: [] };
   const all = S.tasks.filter(t => t.project === name);
-  const open = all.filter(t => t.status !== "done"), done = all.filter(t => t.status === "done");
+  const open = all.filter(isOpen), done = all.filter(t => t.status === "done");
   const check = open.filter(t => t.status === "check");
   const qs = projQs(name), shared = isShared(name);
   const qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
@@ -1896,6 +1911,7 @@ function projectView(name) {
   return head(name, "", "projects", true) + tabs + wide(roadmap(p) +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t, { noProject: true })).join("")}</div>` : "") +
     grouped(open.filter(t => t.status !== "check"), { noProject: true }) +
+    holdFold(all, { noProject: true }) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, { noProject: true })).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
     `<div class="nowide">${filesBlock(p)}</div>`, progressCard(all) + weekCard(open, false) + peopleCard(open, false) + filesCard(p));
 }
@@ -2032,7 +2048,7 @@ function searchResults() {
   const words = queryWords(S.sq || "");
   const list = (label, rows, cls = "") => rows.length ? `<div class="sec">${label} <span class="n">${rows.length}</span></div><div class="list ${cls}">${rows.slice(0, MAXHITS).join("")}</div>${rows.length > MAXHITS ? `<p class="dhint">Showing the first ${MAXHITS}. Add a word to narrow it down.</p>` : ""}` : "";
   if (!words.length) {
-    const recent = S.tasks.filter(t => t.status !== "done").sort(newest).slice(0, 6);
+    const recent = S.tasks.filter(isOpen).sort(newest).slice(0, 6);
     return recent.length ? `<div class="sec">Recently updated</div><div class="list">${recent.map(t => row(t, { found: [], sub: esc(t.owner) })).join("")}</div>` : "";
   }
   const hits = S.tasks.map(t => { const f = taskFields(t), m = match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
@@ -2041,7 +2057,8 @@ function searchResults() {
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
   const files = S.projects.flatMap(p => (p.files || []).filter(x => match([["", x.title], ["", x.note]], words)).map(x => ({ ...x, project: p.name })));
   const html = list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
-    list("Open tasks", hits.filter(h => h.t.status !== "done").map(hitRow)) +
+    list("Open tasks", hits.filter(h => isOpen(h.t)).map(hitRow)) +
+    list("On hold", hits.filter(h => h.t.status === "hold").map(hitRow)) +
     list("Questions", questions.map(qRow)) +
     list("Files", files.map(x => `<a class="task fhit" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.files}<span class="body t">${mark(x.title, words)}</span><span class="pill">${esc(x.project)}</span></a>`)) +
     list("Done", hits.filter(h => h.t.status === "done").map(hitRow), "donelist");
@@ -2129,12 +2146,12 @@ function details(t) {
 function cardBrief(t) {
   const lastAi = [...(t.msgs || [])].reverse().find(m => m.from === "Claude"), due = t.due ? prettyDue(t.due) : "", lateD = t.due && t.due < addDays(0);
   const own = !t.owner, written = !!(t.now && t.now.trim());
-  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own ? "Not started yet." : `With ${t.owner}. Not started yet.`;
-  const ask = written ? (t.ask || "") : t.status === "check" ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
-  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "check" ? "The task closes when you tap Done." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}. You follow up.` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
+  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own ? "Not started yet." : `With ${t.owner}. Not started yet.`;
+  const ask = written ? (t.ask || "") : t.status === "hold" ? "" : t.status === "check" ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
+  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? "The task closes when you tap Done." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}. You follow up.` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
-  return `${ask ? `<div class="tbrief lead">${row("ask", "Your part", ask)}</div>` : ""}<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${next ? row("next", "Next", next) : ""}${!ask && t.status !== "done" ? row("none", "Your part", "Nothing for now.") : ""}</div>`;
+  return `${ask ? `<div class="tbrief lead">${row("ask", "Your part", ask)}</div>` : ""}<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${next ? row("next", "Next", next) : ""}${!ask && t.status !== "done" ? row("none", "Your part", t.status === "hold" ? "Nothing while it's on hold." : "Nothing for now.") : ""}</div>`;
 }
 // Source: where the task came from: the words that started it, the chat it came from, and a link back
 // Source, as plain words: which Claude project or chat the task came from, and the prompt that started it. No links.
@@ -2237,7 +2254,7 @@ function summary(t) {
   if (t.notes) return notesView(t.notes, t.id);
   const about = t.about && !/[.!?]$/.test(t.about) ? t.about + "." : t.about;
   const b = t.due ? bucket(t.due) : "", day = t.due ? prettyDue(t.due) : "";
-  const due = !t.due ? "" : t.status === "done" ? "" : b === "late" ? `Late. It was due ${day}.` : b === "today" ? `Due today, ${day}.` : b === "tomorrow" ? `Due tomorrow, ${day}.` : `Due ${day}.`;
+  const due = !t.due ? "" : !isOpen(t) ? "" : b === "late" ? `Late. It was due ${day}.` : b === "today" ? `Due today, ${day}.` : b === "tomorrow" ? `Due tomorrow, ${day}.` : `Due ${day}.`;
   const who = t.owner ? `${t.owner} owns this task. You follow up.` : "";
   const next = t.status === "check" ? "Ready for your check." : "";
   const lines = [about, who, due, next].filter(Boolean);
@@ -2375,7 +2392,7 @@ document.addEventListener("touchmove", e => {
     r.style.background = col; r.classList.add("swiping");
   }
   const kind = dx > 0 ? "done" : "tmr";
-  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = kind === "done" ? "✓ Done" : swUndo.has(+sw.r.dataset.open) ? "↩ Undo" : "Tomorrow →";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = kind === "done" ? "✓ Done" : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : swUndo.has(+sw.r.dataset.open) ? "↩ Undo" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
 }, { passive: true });
 document.addEventListener("touchend", () => {
@@ -2387,7 +2404,8 @@ document.addEventListener("touchend", () => {
   if (dx > 80) { r.style.setProperty("--sx", "0px"); satisfy(r.querySelector(".ring"), r); setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950); }
   else if (dx < -80) {
     if (navigator.vibrate) navigator.vibrate(12);
-    if (swUndo.has(t.id)) { const old = swUndo.get(t.id); swUndo.delete(t.id); update(t.id, { due: old }, `Undone, back to ${old ? prettyDue(old) : "no date"}`); }
+    if (t.status === "hold") reopen(t.id);
+    else if (swUndo.has(t.id)) { const old = swUndo.get(t.id); swUndo.delete(t.id); update(t.id, { due: old }, `Undone, back to ${old ? prettyDue(old) : "no date"}`); }
     else { swUndo.set(t.id, t.due || ""); update(t.id, { due: addDays(1) }, "Moved to tomorrow →"); }
   }
 });
@@ -2425,6 +2443,7 @@ async function update(id, patch, msg) {
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
   if (msg) toast(msg, () => update(id, Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]))));
 }
+const reopen = id => update(id, { status: "todo" }, "Back on your list ↩");
 function stepTask(d) {
   const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(S.open);
   if (i < 0 || !seq[i + d]) { const p = $(".panel"); if (p) p.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-d * 14}px)` }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); return; }
@@ -2458,12 +2477,13 @@ function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
-  const el = e.target.closest("[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
+  const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
   if (!el) return; const a0 = el.dataset.act;
   if (!el) return;
   if (el.dataset.ptab) { S.ptab = el.dataset.ptab; remember(); S.anim = "list"; return render(); }
   if (el.dataset.q) { S.oq = +el.dataset.q; S.qdraft = null; S.fresh = true; return render(); }
   if (el.dataset.qstatus) { const q = qById(S.oq), s = el.dataset.qstatus; if (q.status === s) return; if (s === "saved" && !q.answer) return toast("Answer it first. Claude saves it in the master."); return qUpdate(q.id, { status: s }, `Moved to ${QWORD[s]}`); }
+  if (el.dataset.reopen) return reopen(el.dataset.reopen);
   if (el.dataset.nudge) {
     e.stopPropagation(); const t = task(el.dataset.nudge); if (t.waiting) return toast("Claude is already drafting this one.");
     merge(await api(`tasks/${t.id}/msg`, "POST", { text: `Nudge: please draft a short, polite follow-up message to ${t.owner} about “${t.title}”${t.due ? ` (due ${t.due})` : ""} for me to send. Don't send it.` }));
@@ -2493,6 +2513,8 @@ document.addEventListener("click", async e => {
   if (a0 === "prev" || a0 === "next") return stepTask(a0 === "next" ? 1 : -1);
   if (el.dataset.status) {
     if (el.dataset.status === "done" && task(S.open).status !== "done") { satisfy(el); setTimeout(() => update(S.open, { status: "done" }, cheer()), calm ? 0 : 420); return; }
+    if (el.dataset.status === task(S.open).status) return;
+    if (el.dataset.status === "hold") return update(S.open, { status: "hold", ...(task(S.open).star ? { star: false } : {}) }, "On hold. It's off your open list.");
     return update(S.open, { status: el.dataset.status }, `Moved to ${WORD[el.dataset.status]}`);
   }
   const a = el.dataset.act;
@@ -2506,7 +2528,7 @@ document.addEventListener("click", async e => {
   if (a === "undoadd") { const ids = S.added || []; S.added = null; S.adding = false; removeTasks(ids); }
   if (a === "star") {
     const t = task(S.open);
-    if (!t.star && S.tasks.filter(x => x.star && x.status !== "done" && x.id !== t.id).length >= 3) { toast("Top 3 is full. Unstar one first."); return; }
+    if (!t.star && S.tasks.filter(x => x.star && isOpen(x) && x.id !== t.id).length >= 3) { toast("Top 3 is full. Unstar one first."); return; }
     if (!t.star) { ding(); }
     return update(t.id, { star: !t.star }, t.star ? "Removed from Top 3" : "★ Added to Top 3");
   }
@@ -2515,6 +2537,7 @@ document.addEventListener("click", async e => {
   if (a === "det") { S.showDet = !S.showDet; return render(); }
   if (a === "src") { S.showSrc = !S.showSrc; return render(); }
   if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
+  if (a === "hold") { S.showHold = !S.showHold; return render(); }
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "search") return openSearch();

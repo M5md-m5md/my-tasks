@@ -59,6 +59,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .ring:hover{border-color:var(--green)}
 .ring.doing{border-color:var(--blue)}
 .ring.doing::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.ring.hold::after{content:"";box-sizing:border-box;width:9px;height:10px;border-inline:3px solid var(--dim)}
 .ring.check{border-color:var(--amber)}
 .ring.check::after{content:"";width:10px;height:2.5px;border-radius:2px;background:var(--amber)}
 .ring.done{border-color:var(--green);background:var(--green)}
@@ -776,3 +777,8 @@ a.sitem{text-decoration:none}
 
 /* Phone: the task card's close button is a visible 44px circle, and taps just around it count too */
 @media (max-width:899px){.panel.bare .ptop .x{width:44px;height:44px;font-size:26px;line-height:1;color:var(--ink);background:var(--chip);margin:-6px -6px -6px 0;position:relative}.panel.bare .ptop .x::after{content:"";position:absolute;inset:-6px}}
+
+/* On hold: paused tasks sit in one quiet fold */
+.hfold .dck{background:var(--chip)}.hfold .dck::after{content:"";box-sizing:border-box;width:9px;height:10px;border-inline:3px solid var(--dim)}
+.task .nudge.reopen{opacity:1}
+@media (max-width:420px){.panel.bare .pdots button{padding-inline:9px}}
