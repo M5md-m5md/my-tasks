@@ -16,7 +16,7 @@ async function api(p, method = "GET", body) {
   return d;
 }
 async function load() {
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.authed = true; if (d.me) ME_NAME = d.me;
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.authed = true; if (d.me) ME_NAME = d.me;
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -72,7 +72,7 @@ function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.quer
 
 function render() {
   const app = $("#app");
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
@@ -208,7 +208,7 @@ function progress() {
 function workView(mine) {
   if (PHONE.matches) return phoneWork(mine);
   const { todo, open, next, rest } = workParts(mine), ok = approvals(), d = doneCounts();
-  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(projFilter([...todo, ...S.tasks.filter(canApprove)]) + okCard(ok, "work") + nextList(next, open, ok) + restFolds(rest, next) +
+  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(askCards() + projFilter([...todo, ...S.tasks.filter(canApprove)]) + okCard(ok, "work") + nextList(next, open, ok) + restFolds(rest, next) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold(), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
@@ -265,7 +265,7 @@ function waitingView(theirs) {
     (people.length ? people.map(([n, l, late]) => `<div class="sec" id="who-${esc(n)}">${esc(n)} <span class="n">${l.length}</span>${late ? `<span class="nl">${late} late</span>` : ""}</div><div class="list">${l.map(t => row(t, { nudge: true, sub: withLine(t, n) })).join("")}</div>`).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
-  return head("Projects") + `<div class="pgrid">${S.projects.map(p => {
+  return head("Projects") + (ME_NAME === "Muhammad" ? `<button class="notesb" data-tm="notes">Who reads your notes${(n => n ? ` <em>${n} waiting for you</em>` : "")(locks().filter(l => l.state === "asked").length)}</button>` : "") + `<div class="pgrid">${S.projects.map(p => {
     const r = p.roadmap || [], ni = r.findIndex(x => x.state === "now"), now = r[ni];
     const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(isOpen), held = ts.filter(t => t.status === "hold").length;
     const qo = projQs(p.name).filter(q => q.status === "open").length;
@@ -293,7 +293,7 @@ function projectTalk(p) {
   const msgs = (p.msgs || []).slice(-6).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice" : ""} · ${ago(m.at)}</small></div>`).join("");
   return `<section class="ptalk glass${S.pfresh ? " fresh" : ""}"><div class="rl">What's new in ${esc(p.name)}?</div>
     ${msgs ? `<div class="thread">${msgs}</div>` : `<p class="hint2">One message for many tasks, like “Finished the master review, Salem's timeline moved to Monday, add a call with Abey on Sunday”. Claude updates each task for you.</p>`}
-    ${p.waiting ? `<div class="pending"><span></span>Sent. Claude updates the tasks within the hour and answers here.<button class="cancel" data-act="punsend" data-project="${esc(p.name)}">Cancel</button></div>` : ""}
+    ${p.waiting ? `<div class="pending"><span></span>${esc(noteLine(p.name))}<button class="cancel" data-act="punsend" data-project="${esc(p.name)}">Cancel</button></div>` : ""}
     <form class="composer inl" id="psay" data-project="${esc(p.name)}"><textarea id="pdraft" rows="1" placeholder="What happened in ${esc(p.name)}?">${esc(S.pdraft)}</textarea>
       <button type="button" class="mic ${S.rec && S.recFor === "pdraft" ? "rec" : ""}" data-act="pmic" aria-label="Voice">${ICON.mic}</button>
       <button class="sendb" aria-label="Send">${ICON.send}</button></form></section>`;
@@ -806,7 +806,7 @@ async function openTask(id) {
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.ask = null; S.share = null; S.tell = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render();
+  S.ask = null; S.share = null; S.tell = null; S.notes = false; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -909,7 +909,7 @@ document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.t
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }

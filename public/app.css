@@ -869,3 +869,10 @@ a.sitem{text-decoration:none}
 .whogo.two{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}.whogo .btn.soft{background:var(--chip);color:var(--ink)}
 .tellt{width:100%;min-height:270px;font-size:16px;line-height:1.45;resize:vertical;margin-top:10px;field-sizing:content;max-height:50vh}
 .tell{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--dim)}.tell span{flex:1}.tell button{flex:none;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:3px;min-height:36px}.tell.bad span{color:light-dark(#A23B2A,#F29C8C)}
+
+/* A Claude project asks for its code, and the list of who reads which notes */
+.askc{background:var(--card);border:2px solid #F2D04B;border-radius:20px;padding:16px 18px;margin-bottom:14px}.askc p{margin:0 0 5px;font-size:16px;line-height:1.4}.askc small{display:block;font-size:14px;line-height:1.4;color:var(--dim)}.askc small b{color:var(--ink)}
+.askc>div{display:flex;gap:10px;margin-top:13px}.askc .btn{flex:1;min-height:46px;max-width:220px}.btn.soft{background:var(--chip);color:var(--ink)}
+.notesb{font-weight:600;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--gline);border-radius:999px;padding:0 16px;min-height:42px;margin-bottom:14px}.notesb em{font-style:normal;margin-inline-start:6px;color:light-dark(#7A5C00,#F2D04B)}
+.nlist>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.nlist p{flex:1;margin:0;min-width:0}.nlist b{display:block;font-size:15.5px}.nlist small{color:var(--dim);font-size:13.5px;line-height:1.35}.nlist button{flex:none;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.nd2{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--dim)}.nd2.ok{background:#3E9B62;border-color:#3E9B62}.nd2.shut{background:light-dark(#A23B2A,#F29C8C);border-color:light-dark(#A23B2A,#F29C8C)}.wide1{width:100%;min-height:48px;margin-top:6px}

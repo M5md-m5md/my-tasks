@@ -41,8 +41,8 @@ Then in any chat: "what's on my list?", "add a task to send the hotel list, proj
 ## Postman per project
 
 Each Claude project checks My Tasks for its own notes on a schedule (every 30 minutes).
-It calls the inbox tool with `project: "<My Tasks project name>"`, answers on the tasks, and posts a short update in its own chat.
-The Majlis checks call `inbox` with `others: true`: Majlis plus any project whose own postman hasn't checked in for 3 hours.
+It calls the inbox tool with `project: "<My Tasks project name>"` and its `code`, answers on the tasks, and posts a short update in its own chat.
+Every call also passes `code`. There is no call that opens every project (see "The lock on notes" below).
 The register lives in Redis hash `mt:postmen` (project name -> last check time).
 
 ## The team
@@ -53,6 +53,7 @@ The register lives in Redis hash `mt:postmen` (project name -> last check time).
 - **Task fields:** `owner` ("" = Muhammad, "Nobody yet" = unassigned, several people = "Abey, Pheba", or "Muhammad, Abey" when he does it too), `giver` (who gave it; decides Waiting on others), `maker`, `steps`, `after` (waits for), `repeat` (day, week, month; the next copy is added when one is done), `per` (each colleague's private chat, star and part).
 - **Giving a task away:** a task in Check that goes to someone new leaves his approvals: it goes back to To do, "your part" is cleared, and the old lines are kept in Details (`handOver` in `api/app.js`). When that person finishes, it comes back to Check for his OK. Undo restores everything.
 - **Telling people on Slack:** after a task is given, the site shows a ready message (`offerTell` in `public/team.js`). Only his tap on Send approves it (`POST /x/tasks/:id/tell`; no Claude tool can). The next `inbox` check hands it to Claude once as `slack_to_send`; Claude sends the exact words on Slack and calls `told_on_slack`. It is dropped if the task moves to someone else first.
+- **The lock on notes:** all Claude projects share 1 connector address, so each has its own code. A project calls `inbox` with `ask_code: true`, `project` and `from`; the code works only after he taps Allow on the site (`POST /x/locks/:id`; no Claude tool can). Redis hash `mt:locks` keeps only a hash of the code. Reading (`inbox`, `get_task`, `list_projects`), answering (`reply_on_task`, `reply_on_project`, `told_on_slack`) and moving or removing a task with a waiting note all check it (`keyRing`, `guardNote`, `hideNote`). A project with no lock is still readable by name until he taps "Lock the rest" (Projects > Who reads your notes).
 - `public/phone.js` and `public/phone.css` hold the open task on phones (up to 899px wide). Laptops use `public/laptop.js` and `public/laptop.css` on the same idea: 3 facts on top (status, due, who), your part, 1 big button, the rest under More, and the chat on the right. The task decides the big button: Approve, Remind, Take it or Mark done.
 - `public/phone-lists.js` holds the parts of My Work and Waiting: 1 card for everything that needs an OK (Start goes through them one at a time), 5 tasks to do next, the rest folded. It also lays out the phone pages. Laptops lay out the same parts in `workView()` and `waitingView()` in `public/app.js`, with styles in `public/laptop.css` (900px and wider). A project page on a laptop has the same card.
 - **One deadline per task:** the due date is the only place for it. When Claude ends "your part" with "By Fri 18 Dec.", the server moves that date into the due date and takes it out of the words. On someone else's open task the words stay, because that date is only for your own step. A "Due …" line in Details is hidden when the task has a due date.

@@ -20,7 +20,7 @@ const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo
 const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
 const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1) ? "tomorrow" : prettyDue(d);
 const mTitle = (t, edit) => `<textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task" ${edit ? "" : "readonly"}>${esc(t.title)}</textarea>`;
-const mWaiting = t => t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? "Sent. Claude answers within the hour." : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : "";
+const mWaiting = t => t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? esc(noteLine(t.project)) : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : "";
 const canApprove = t => t.status === "check" && canEdit(t) && (isMine(t) || isGiven(t));
 
 function mMain(t, edit) {

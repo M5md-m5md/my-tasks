@@ -37,11 +37,11 @@ ok('403 connector',(await x(S,'connector')).s===403);
 ok('no new projects',(await x(S,'tasks','POST',{title:'z',project:'Management'})).s===400);
 // chat separate
 await x(S,`tasks/${m2.id}/msg`,'POST',{text:'salem note'});
-ok('salem chat private',!JSON.stringify((await x(me,'all')).d).includes('salem note')&&!JSON.stringify(await t('masterkey','inbox')).includes('salem note'));
+ok('salem chat private',!JSON.stringify((await x(me,'all')).d).includes('salem note')&&!JSON.stringify(await t('masterkey','inbox',{project:'Majlis'})).includes('salem note'));
 ok('salem inbox',(await t(sal.key,'inbox')).count===1); await t(sal.key,'reply_on_task',{id:m2.id,text:'ok'});
 v=(await x(S,'all')).d.tasks.find(z=>z.id===m2.id); ok('reply shown',v.news&&!v.waiting&&v.msgs.length===2,v);
 await x(S,`tasks/${m2.id}/msg`,'POST',{text:'again'}); ok('unsend',(await x(S,`tasks/${m2.id}/unsend`,'POST')).d.unsent==='again');
-ok('his inbox still',(await t('masterkey','inbox')).count===1);
+ok('his inbox still',(await t('masterkey','inbox',{project:'Majlis'})).count===1);
 // salem's own task, shared
 const s2=(await t(sal.key,'add_tasks',{tasks:[{title:'Fix photos',project:'majlis',due:'2026-12-30',ask:'my ask',steps:['a','b']}]})).added[0];
 v=(await x(me,'all')).d.tasks.find(z=>z.id===s2.id); ok('he sees Salem task',v.owner==='Salem'&&v.giver==='Salem'&&v.steps.length===2&&!v.ask,v);
@@ -95,16 +95,39 @@ const o1=await mt({title:'Call the venue',now:'Venue has 2 dates.',ask:'Call the
 ok('salem never sees his part',!JSON.stringify(await t(sal.key,'get_task',{id:o1.id})).includes('Call them'));
 for(const z of [w,fr,o1]) await t('masterkey','update_task',{id:z.id,archived:true});
 // telling people on Slack: only his tap on the site approves a message, and it goes out once
-const tl=await mt({title:'Tell test',owner:'Pheba'}), post=(b,ck=me)=>x(ck,`tasks/${tl.id}/tell`,'POST',b), box=async()=>((await t('masterkey','inbox',{others:true})).slack_to_send||[]);
+const tl=await mt({title:'Tell test',owner:'Pheba'}), post=(b,ck=me)=>x(ck,`tasks/${tl.id}/tell`,'POST',b), box=async()=>((await t('masterkey','inbox',{project:'Majlis'})).slack_to_send||[]);
 ok('nothing to send before his tap',(await box()).length===0); ok('salem cannot approve one',(await post({to:'Pheba',text:'hi'},S)).s===403); ok('no tool can approve one',!(await t('masterkey','update_task',{id:tl.id,tell:{to:['Pheba'],text:'x',ids:[],state:'ready'}})).tell);
 ok('empty refused',(await post({to:'Pheba',text:' '})).s===400); ok('only people on the task',(await post({to:'Abey',text:'hi'})).s===400);
-v=(await post({to:'Pheba',text:'Hello\nPheba'})).d; ok('approved',v.tell?.state==='ready',v); ok('hidden from salem',!(await t(sal.key,'get_task',{id:tl.id})).tell);
+v=(await post({to:'Pheba',text:'Hello\nPheba'})).d; ok('approved',v.tell?.state==='ready',v); ok('hidden from salem',!(await t(sal.key,'get_task',{id:tl.id})).slack_message);
 let q1=await box(); ok('handed over word for word',q1.length===1&&q1[0].text==='Hello\nPheba'&&q1[0].send_to[0]==='Pheba',q1); ok('only once',(await box()).length===0); ok('no cancel while sending',(await post({cancel:true})).s===400);
 v=await t('masterkey','told_on_slack',{id:tl.id}); ok('sent',v.slack_message==='sent',v); ok('no cancel after',(await post({cancel:true})).s===400);
 await post({to:'Pheba',text:'2'}); ok('cancel',!(await post({cancel:true})).d.tell&&(await box()).length===0);
-await post({to:'Pheba',text:'3'}); ok('asked again after a cancel',(await box())[0]?.text==='3'); ok('problem shown',(await t('masterkey','reply_on_task',{id:tl.id,text:'Not sent on Slack: 2 people have this name.'})).slack_message==='failed'&&(await t('masterkey','get_task',{id:tl.id})).tell.problem==='2 people have this name.');
-await post({to:'Pheba',text:'4'}); await x(me,`tasks/${tl.id}`,'PATCH',{owner:'Abey'}); ok('dropped when the task moves on',(await box()).length===0&&!(await t('masterkey','get_task',{id:tl.id})).tell);
+await post({to:'Pheba',text:'3'}); ok('asked again after a cancel',(await box())[0]?.text==='3'); ok('problem shown',(await t('masterkey','reply_on_task',{id:tl.id,text:'Not sent on Slack: 2 people have this name.'})).slack_message==='failed'&&(await t('masterkey','get_task',{id:tl.id})).slack_message.problem==='2 people have this name.');
+await post({to:'Pheba',text:'4'}); await x(me,`tasks/${tl.id}`,'PATCH',{owner:'Abey'}); ok('dropped when the task moves on',(await box()).length===0&&!(await t('masterkey','get_task',{id:tl.id})).slack_message);
 await t('masterkey','update_task',{id:tl.id,archived:true});
+// the lock on each project's notes
+const M='masterkey', inb=o=>t(M,'inbox',o), L=(id,b)=>x(me,`locks/${id}`,'POST',b), pend=async()=>(await x(me,'all')).d.locks.list;
+const nm=await mt({title:'Majlis note'}), nx=(await t(M,'add_tasks',{tasks:[{project:'Management',title:'Other note'}]})).added[0];
+for(const [z,w] of [[nm,'MAJ-SECRET'],[nx,'MAN-SECRET']]) await x(me,`tasks/${z.id}/msg`,'POST',{text:w});
+ok('no open-all door',!!(await inb({})).err&&!!(await inb({others:true})).err&&!!(await inb({others:true,project:'Majlis'})).err); ok('before the switch a named project still reads',JSON.stringify(await inb({project:'Majlis'})).includes('MAJ-SECRET')&&!!(await inb({project:'Majlis'})).no_lock_yet);
+const cj=await inb({ask_code:true,project:'majlis',from:'Majlis chat'}), cg=await inb({ask_code:true,project:'Management',from:'Management chat'}); ok('codes asked',!!cj.code&&!!cg.code&&cj.code!==cg.code&&cj.works===false,cj);
+ok('unknown project refused',!!(await inb({ask_code:true,project:'Nope',from:'x'})).err); ok('no name refused',!!(await inb({ask_code:true,project:'Majlis'})).err);
+ok('code does not work before Allow',/not tapped Allow/.test((await inb({project:'Majlis',code:cj.code})).err)); let lk=await pend(); ok('site never shows the code',lk.length===2&&!JSON.stringify(lk).includes(cj.code)&&!lk[0].hash,lk);
+const lj=lk.find(z=>z.from==='Majlis chat').id, lg=lk.find(z=>z.from==='Management chat').id;
+ok('only he can allow',(await x(S,`locks/${lj}`,'POST',{})).s===403&&(await x('',`locks/${lj}`,'POST',{})).s===401); await L(lj,{}); await L(lg,{});
+let ij=await inb({project:'Majlis',code:cj.code}); ok('right code opens',JSON.stringify(ij).includes('MAJ-SECRET')&&!JSON.stringify(ij).includes('MAN-SECRET')&&!ij.no_lock_yet,ij); ok('code alone opens its own',JSON.stringify(await inb({code:cg.code})).includes('MAN-SECRET')&&!JSON.stringify(await inb({code:cg.code})).includes('MAJ-SECRET'));
+for(const [n,o] of Object.entries({'no code':{project:'Majlis'},'wrong project':{project:'Management',code:cj.code},'2 projects, 1 code':{project:'Majlis, Management',code:cj.code},'made-up code':{project:'Majlis',code:'note-xyz'},'others with a code':{others:true,code:cj.code}})) { const e=await inb(o); ok('refused: '+n,/^Refused/.test(e.err)&&!/SECRET/.test(e.err),e); }
+const leak=async(n,a={})=>JSON.stringify(await t(M,n,a)); ok('no side door to read',!(await Promise.all([leak('get_task',{id:nx.id}),leak('get_task',{id:nx.id,code:cj.code}),leak('list_tasks',{search:'note'}),leak('update_task',{id:nx.id,about:'z'}),leak('list_projects'),leak('recent_changes')])).join('').includes('MAN-SECRET')); ok('own code reads it',(await leak('get_task',{id:nx.id,code:cg.code})).includes('MAN-SECRET'));
+ok('cannot answer for another',/^Refused/.test((await t(M,'reply_on_task',{id:nx.id,text:'hi',code:cj.code})).err)&&/^Refused/.test((await t(M,'reply_on_task',{id:nx.id,text:'hi'})).err)); ok('cannot carry it off',/^Refused/.test((await t(M,'update_task',{id:nx.id,project:'Majlis',code:cj.code})).err)&&/^Refused/.test((await t(M,'update_task',{id:nx.id,archived:true})).err)&&/^Refused/.test((await t(M,'update_tasks',{updates:[{id:nx.id,project:'Majlis'}],code:cj.code})).updated[0].error));
+ok('still waiting after all that',(await inb({code:cg.code})).tasks.some(z=>z.id===nx.id)); ok('others can still add news',(await t(M,'update_task',{id:nx.id,add_note:'News'})).waiting===true);
+ok('owner answers',(await t(M,'reply_on_task',{id:nx.id,text:'Done',code:cg.code})).messages===2); ok('open board stays open',(await t(M,'reply_on_task',{id:nx.id,text:'Update'})).messages===3);
+await x(me,'projects/Management/msg','POST',{text:'PROJ-SECRET'}); ok('project update hidden and guarded',!(await leak('list_projects')).includes('PROJ-SECRET')&&!(await leak('set_roadmap',{project:'Management',stages:[]})).includes('PROJ-SECRET')&&/^Refused/.test((await t(M,'reply_on_project',{project:'Management',text:'x',code:cj.code})).err)&&!!(await t(M,'reply_on_project',{project:'Management',text:'ok',code:cg.code})).messages);
+await x(me,`tasks/${nx.id}`,'PATCH',{owner:'Pheba'}); await x(me,`tasks/${nx.id}/tell`,'POST',{to:'Pheba',text:'SLACK-SECRET'}); ok('slack message locked too',!JSON.stringify([await inb({code:cj.code}),await t(M,'get_task',{id:nx.id}),await t(M,'list_tasks')]).includes('SLACK-SECRET')&&/^Refused/.test((await t(M,'told_on_slack',{id:nx.id,code:cj.code})).err)&&/^Refused/.test((await t(M,'reply_on_task',{id:nx.id,text:'Sent on Slack'})).err)&&(await inb({code:cg.code})).slack_to_send?.[0].text==='SLACK-SECRET'&&(await t(M,'told_on_slack',{id:nx.id,code:cg.code})).slack_message==='sent');
+await L(lj,{off:true}); ok('taken back: shut, not open',/^Refused/.test((await inb({project:'Majlis',code:cj.code})).err)&&/^Refused/.test((await inb({project:'Majlis'})).err)); await L(lj,{}); ok('allowed again',!(await inb({project:'Majlis',code:cj.code})).err);
+const c3=await inb({ask_code:true,project:'Majlis',from:'New chat'}); await L((await pend()).find(z=>z.from==='New chat').id,{}); ok('1 reader per project',!!(await inb({project:'Majlis',code:cj.code})).err&&!(await inb({project:'Majlis',code:c3.code})).err);
+const nd=await t(M,'add_tasks',{tasks:[{project:'Third',title:'t'}]}); ok('third open before lock-all',!(await inb({project:'Third'})).err); await x(me,'locks','POST',{all:true}); ok('lock the rest',/^Refused/.test((await inb({project:'Third'})).err)&&!(await inb({code:cg.code})).err); await inb({ask_code:true,project:'Third',from:'No chat'}); const ln=(await pend()).find(z=>z.from==='No chat').id; await L(ln,{no:true}); ok('No removes it',!(await pend()).some(z=>z.id===ln));
+ok('colleagues see no locks',(await x(S,'all')).d.locks===null); await x(me,'locks','POST',{all:false});
+for(const z of [nm,nx,nd.added[0]]) await x(me,`tasks/${z.id}`,'PATCH',{archived:true});
 // questions still work
 ok('question',(await t(sal.key,'add_question',{question:'How many people join the pilot group in January?'})).number===1); ok('questions list',(await t(sal.key,'list_questions')).count===1);
 ok('abey cannot see tasks',(await t(ab.key,'list_tasks')).count===0); ok('abey get refused',!!(await t(ab.key,'get_task',{id:m2.id})).err);

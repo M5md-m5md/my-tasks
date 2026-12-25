@@ -53,7 +53,7 @@ const nextList = (next, open, ok) => next.length ? `<div class="sec">Do next <sp
 const restFolds = (rest, next) => FOLDS.map(([k, label, f]) => fold2(k, label, rest.filter(f), next.some(f))).join("");
 function phoneWork(mine) {
   const { todo, open, next, rest } = workParts(mine), ok = approvals();
-  return head("My Work", "", "", true) + doneLine(projFilter([...todo, ...S.tasks.filter(canApprove)])) + okCard(ok, "work") + nextList(next, open, ok) + restFolds(rest, next) +
+  return head("My Work", "", "", true) + askCards() + doneLine(projFilter([...todo, ...S.tasks.filter(canApprove)])) + okCard(ok, "work") + nextList(next, open, ok) + restFolds(rest, next) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold();
 }
 // A task 2 people share shows under each of them, with the other name on it

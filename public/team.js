@@ -106,6 +106,7 @@ const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</
 // ---------- small sheets: a list to pick from, and who sees a project ----------
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
+  if (S.notes) return wrap("Who reads your notes", notesSheet());
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
   if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}</div>`);
@@ -179,10 +180,37 @@ function tellLine(t, quiet) {
   const who = esc(andList(x.to));
   return x.state === "sent" ? `<div class="tell"><span>✓ ${who} told on Slack, ${esc(prettyDue(iso(new Date(x.sentAt))))}</span></div>`
     : x.state === "failed" ? `<div class="tell bad"><span>${who} not told yet. ${esc(x.problem)}</span><button data-tm="tellagain" data-id="${id}">Try again</button></div>`
-    : `<div class="tell"><span>Slack message to ${who} goes out within 30 minutes</span><button data-tm="tellstop" data-id="${id}">Cancel</button></div>`;
+    : `<div class="tell"><span>Slack message to ${who} ${isShut(t.project) ? `waits. No Claude project reads notes for ${esc(t.project)} yet` : "goes out within 30 minutes"}</span><button data-tm="tellstop" data-id="${id}">Cancel</button></div>`;
 }
 const dayOpts = run => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ["No date", ""]].map(([l, d]) => ({ label: l, sub: d ? prettyDue(d) : "", run: () => run(d) }));
 const gaveTo = (o, asked) => o === NOBODY ? "Moved to Unassigned" : o ? `Given to ${andList(o.split(", ").map(n => n === ME_NAME ? "you" : n))}${asked && !o.split(", ").includes(ME_NAME) ? ". It is off your list" : ""}` : "It is your task now";
+
+// ---------- who reads your notes: each project's lock ----------
+const locks = () => (S.locks && S.locks.list) || [];
+const lockFor = name => locks().find(l => l.state !== "asked" && l.projects.some(p => p.toLowerCase() === name.toLowerCase()));
+const lastRead = name => ((S.locks && S.locks.last) || {})[name.toLowerCase()];
+const isShut = name => { const l = lockFor(name); return l ? l.state === "off" : !!(S.locks && S.locks.all); };
+// What a waiting note says: honest when no Claude project collects it, or when the last check was long ago
+function noteLine(name) {
+  if (isShut(name)) return `Saved, but no Claude project reads notes for ${name} yet.`;
+  const last = lastRead(name); return !last || Date.now() - new Date(last) > 3 * 3600e3 ? `Saved. ${last ? `Notes for ${name} were last read ${ago(last)}.` : `Notes for ${name} have not been read yet.`}` : "Sent. Claude answers within the hour.";
+}
+// A Claude project asks for its code: nothing opens until you tap Allow
+function askCards() {
+  const l = ME_NAME === "Muhammad" ? locks().filter(x => x.state === "asked") : [];
+  return l.map(x => { const now = x.projects.map(lockFor).filter(o => o && o.state === "open" && o.from !== x.from)[0];
+    return `<div class="askc"><p><b>${esc(x.from)}</b> asks to read and answer your notes in <b>${esc(andList(x.projects))}</b>.</p><small>Its word is <b>${esc(x.word)}</b>. Allow it only if that chat shows the same word.${now ? ` ${esc(now.from)} reads them today and will stop.` : ""}</small><div><button class="btn soft" data-tm="lockno" data-id="${x.id}">No</button><button class="btn" data-tm="lockyes" data-id="${x.id}">Allow</button></div></div>`; }).join("");
+}
+function notesSheet() {
+  const names = S.projects.map(p => p.name).filter(n => leadOf(n) === "Muhammad"), free = names.filter(n => !lockFor(n));
+  return `<p class="meta">Each project's notes have their own lock. Only the Claude project with the right code can read and answer them.</p>${askCards()}<div class="nlist">${names.map(n => { const l = lockFor(n), last = lastRead(n), shut = isShut(n);
+    return `<div><span class="nd2 ${shut ? "shut" : l ? "ok" : ""}"></span><p><b>${esc(n)}</b><small>${l && l.state === "open" ? `Locked. Read by ${esc(l.from)}` : shut ? "Shut. No Claude project reads these notes" : "No lock yet"}${last ? `, last read ${ago(last)}` : ""}</small></p>${l ? `<button data-tm="${l.state === "open" ? "lockoff" : "lockyes"}" data-id="${l.id}">${l.state === "open" ? "Take back" : "Allow again"}</button>` : ""}</div>`; }).join("")}</div>
+    ${free.length ? `<p class="meta">${S.locks && S.locks.all ? `Projects with no code are shut. Undo this only if a project must read notes before it has a code.` : `${free.length} project${free.length > 1 ? "s have" : " has"} no lock yet. Lock the rest once every project you use has its code.`}</p><button class="btn soft wide1" data-tm="lockall" data-k="${S.locks && S.locks.all ? "" : "1"}">${S.locks && S.locks.all ? "Unlock projects with no code" : "Lock the rest"}</button>` : ""}`;
+}
+async function setLocks(path, body, msg, undo) {
+  try { S.locks = await api(path, "POST", body); } catch (e) { return; }
+  render(); if (msg) toast(msg, undo);
+}
 
 // ---------- team keys ----------
 function teamBlock() {
@@ -228,7 +256,7 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.notes = false; return render(); }
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
   if (k === "person") { S.person = S.person === d.n ? "" : d.n; S.sel = null; return redraw(); }
   if (k === "wkone") { S.scope = d.n === NOBODY ? "none" : d.n === ME_NAME ? "mine" : "all"; S.person = S.scope === "all" ? d.n : ""; S.lay = "list"; return redraw(); }
@@ -243,6 +271,11 @@ document.addEventListener("click", async e => {
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
   if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));
+  if (k === "notes") { S.notes = true; return render(); }
+  if (k === "lockyes") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, {}, `${l.from} can now read notes in ${andList(l.projects)}`, () => setLocks(`locks/${id}`, { off: true }, "Taken back. Its code no longer works")); }
+  if (k === "lockno") return setLocks(`locks/${id}`, { no: true }, "Not allowed. Its code will never work");
+  if (k === "lockoff") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, { off: true }, `${l.from} can no longer read these notes`, () => setLocks(`locks/${id}`, {}, "Allowed again")); }
+  if (k === "lockall") { const on = !!d.k; return setLocks("locks", { all: on }, on ? "Every project is locked" : "Projects with no code are unlocked", () => setLocks("locks", { all: !on })); }
   if (k === "tellgo") { const x = S.tell; x.text = $("#tellt").value.trim(); if (!x.text) return $("#tellt").focus(); S.tell = null; render(); if (!await sendTell(x)) { S.tell = x; render(); } return; }
   if (k === "tellnew") return offerTell([id]);
   if (k === "tellagain") { S.tell = { ...t.tell, id }; return render(); }
@@ -268,8 +301,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.notes || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.tell) S.tell = null; else if (S.notes) S.notes = false; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
