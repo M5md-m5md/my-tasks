@@ -63,6 +63,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .ring:hover{border-color:var(--green)}
 .ring.doing{border-color:var(--blue)}
 .ring.doing::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
+.ring.hold::after{content:"";box-sizing:border-box;width:9px;height:10px;border-inline:3px solid var(--dim)}
 .ring.check{border-color:var(--amber)}
 .ring.check::after{content:"";width:10px;height:2.5px;border-radius:2px;background:var(--amber)}
 .ring.done{border-color:var(--green);background:var(--green)}
@@ -747,10 +748,49 @@ a.sitem{text-decoration:none}
 .panel.bare .dsep span{font-weight:500;background:none}
 .panel.bare .pchip input,.panel.bare button.pchip span{height:20px;line-height:20px;margin:0;padding:0;display:block}
 
+/* Search */
+.findbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--card);border:1px solid var(--gline)}
+.findbtn svg{width:20px;height:20px}
+.veil.sveil{align-items:flex-start}
+.panel.spanel{align-self:flex-start;width:min(680px,100%);max-height:100%}
+.sbox{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;border-bottom:1px solid var(--line);flex:none}
+.sbox svg{color:var(--dim)}
+.sbox input{flex:1;height:40px;border:0;background:none;outline:none;font-size:18px;padding:0}
+.sbox .x{width:36px;height:36px;border-radius:50%;font-size:22px;color:var(--dim);background:var(--chip);display:grid;place-items:center;flex:none}
+.sres{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 12px 14px}
+.sres:empty{display:none}
+.sres .sec{margin:16px 6px 7px}
+.sres .list{border-radius:22px}
+.sres mark{background:rgba(242,208,75,.32);color:inherit;border-radius:4px;box-shadow:0 0 0 1px rgba(242,208,75,.32)}
+.fsub{font-size:13px;line-height:1.4;color:var(--dim);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.task.fhit{width:100%;text-align:start;color:inherit;text-decoration:none}
+.task.fhit svg{color:var(--dim)}
+.task.sel,[data-theme=d] .list .task.sel{background:rgba(255,255,255,.1)}
+@media (max-width:899px){
+  .panel.spanel{height:100%}
+  .sres .task:has(.ring){flex-wrap:wrap;row-gap:6px}
+  .sres .task:has(.ring) .rt{flex-basis:100%;padding-inline-start:37px}
+}
+@media (min-width:900px){
+  .findbtn{display:none}
+  .veil.sveil{padding-top:9vh;padding-bottom:9vh}
+  .side .sfind{background:var(--chip);margin-bottom:10px}
+  .side .sfind kbd{font:inherit;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 7px}
+}
+.srcbox .sr small{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--dim)}.srcbox .sr p{font-size:14.5px}.srcbox .sq{font-size:14.5px}
+
+/* Phone: the task card's close button is a visible 44px circle, and taps just around it count too */
+@media (max-width:899px){.panel.bare .ptop .x{width:44px;height:44px;font-size:26px;line-height:1;color:var(--ink);background:var(--chip);margin:-6px -6px -6px 0;position:relative}.panel.bare .ptop .x::after{content:"";position:absolute;inset:-6px}}
+
+/* On hold: paused tasks sit in one quiet fold */
+.hfold .dck{background:var(--chip)}.hfold .dck::after{content:"";box-sizing:border-box;width:9px;height:10px;border-inline:3px solid var(--dim)}
+.task .nudge.reopen{opacity:1}
+@media (max-width:420px){.panel.bare .pdots button{padding-inline:9px}}
+
 .pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--asoft);color:var(--amber);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);pointer-events:none;white-space:nowrap}
 body:has(.veil) .pvbar{display:none}
-.main{padding-top:calc(46px + env(safe-area-inset-top))!important}</style></head><body><div class="pvbar">Preview · sample questions, changes aren't saved</div><div id="app"></div>
-<script>try{localStorage.setItem("mt",JSON.stringify({view:"p:Majlis",day:"today",ptab:"q"}))}catch(e){}</script>
+.main{padding-top:calc(46px + env(safe-area-inset-top))!important}</style></head><body><div class="pvbar">Preview · sample tasks, changes aren't saved</div><div id="app"></div>
+<script>try{localStorage.setItem("mt",JSON.stringify({view:"work",day:"all",ptab:"tasks"}))}catch(e){}</script>
 <script>(function(){
 window.__showWins = true;
 const DATA = {
@@ -1502,9 +1542,9 @@ const DATA = {
 const now = () => new Date().toISOString();
 const clone = x => JSON.parse(JSON.stringify(x));
 let seq = DATA.tasks.length;
-const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
+const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
 const proj = name => { let p = DATA.projects.find(x => x.name.toLowerCase() === name.toLowerCase()); if (!p) { p = { name, roadmap: [], files: [] }; DATA.projects.push(p); } return p; };
-const listProjects = () => { const live = DATA.tasks.filter(t => !t.archived); const names = new Set(DATA.projects.map(p => p.name.toLowerCase())); live.forEach(t => { if (!names.has(t.project.toLowerCase())) { proj(t.project); names.add(t.project.toLowerCase()); } }); return DATA.projects.map(p => ({ ...p, open: live.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status !== "done").length })).sort((a, b) => b.open - a.open); };
+const listProjects = () => { const live = DATA.tasks.filter(t => !t.archived); const names = new Set(DATA.projects.map(p => p.name.toLowerCase())); live.forEach(t => { if (!names.has(t.project.toLowerCase())) { proj(t.project); names.add(t.project.toLowerCase()); } }); return DATA.projects.map(p => ({ ...p, open: live.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status !== "done" && t.status !== "hold").length })).sort((a, b) => b.open - a.open); };
 const ok = d => new Response(JSON.stringify(clone(d)), { status: 200, headers: { "Content-Type": "application/json" } });
 const hist = (t, text) => { t.history = [...(t.history || []), { at: now(), by: "Muhammad", text }]; };
 const real = window.fetch.bind(window);
@@ -1535,7 +1575,8 @@ try { const k = "mt"; const s = JSON.parse(localStorage.getItem(k) || "{}"); } c
 <script>"use strict";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const WORD = { todo: "To do", doing: "Doing", check: "Check", done: "Done" };
+const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
+const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day, ptab: S.ptab })); } catch (e) {} };
 const S = { questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
@@ -1593,6 +1634,7 @@ const ICON = {
   mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
   send: '<svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></svg>',
   back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20.5 20.5"/></svg>',
   link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
 // Size the title to its text and each chip input to its words
@@ -1603,17 +1645,18 @@ function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.quer
 
 function render() {
   const app = $("#app");
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
+  if ($("#sres")) S.sTop = $("#sres").scrollTop;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
     return;
   }
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
-  const v = S.view, mine = S.tasks.filter(t => !t.owner && t.status !== "done"), theirs = S.tasks.filter(t => t.owner && t.status !== "done");
+  const v = S.view, mine = S.tasks.filter(t => !t.owner && isOpen(t)), theirs = S.tasks.filter(t => t.owner && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
   if (v === "work") main = workView(mine);
@@ -1622,12 +1665,13 @@ function render() {
   else if (v.startsWith("p:")) main = projectView(v.slice(2));
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
+      <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>/</kbd></button>
       ${nav("work", "My Work", "work", mine.length)}${nav("waiting", "Waiting on others", "waiting", theirs.length)}
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
-  </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : ""}`;
+  </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
@@ -1637,26 +1681,28 @@ function render() {
   const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
   fitPanel();
   if (restore) keepIn.forEach(([c, y]) => { const e = document.querySelector("." + c); if (e) e.scrollTop = y; });
+  if ($("#sres")) $("#sres").scrollTop = S.sTop || 0;
   // A newly opened task shows the latest part of its story first
   if (!keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
 
 }
 
 function head(title, sub, back, plus) {
-  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div><button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
-  const late = t.due && t.due < addDays(0) && t.status !== "done";
+  const late = t.due && t.due < addDays(0) && isOpen(t);
   const flag = "";
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const right = [
+    t.status === "hold" && !opts.found ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
-    !opts.noProject && !S.pf ? `<span class="pill">${esc(t.project)}</span>` : "",
+    !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join("");
   return `<div class="task ${t.status}" data-open="${t.id}">
     <button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>
-    <div class="body"><div class="t">${flag}${t.star && t.status !== "done" ? `<span class="star">★</span>` : ""}<span class="tt">${esc(t.title)}</span></div>${tag ? `<div class="mline">${tag}</div>` : ""}</div>
+    <div class="body"><div class="t">${flag}${t.star && t.status !== "done" ? `<span class="star">★</span>` : ""}<span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${opts.sub ? `<div class="fsub">${opts.sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>
     ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
 }
 const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -1688,7 +1734,7 @@ function pickSheet() {
     <div class="pb picklist">${P.opts.map(([k, l, n]) => `<button class="pko ${P.cur === k ? "on" : ""} ${k === "" || k === "all" ? "all" : ""}" data-pickv="${esc(k)}"><span>${esc(l)}</span>${n != null ? `<em>${n}</em>` : ""}<i>${P.cur === k ? "✓" : ""}</i></button>`).join("")}</div></section></div>`;
 }
 function projFilter(list, day) {
-  const open = t => t.status !== "done" && (!day || t.status === "check" || (t.star && !t.owner) || inDay(t, day));
+  const open = t => isOpen(t) && (!day || t.status === "check" || (t.star && !t.owner) || inDay(t, day));
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
   return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""} ${k === "" ? "allc" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
@@ -1700,7 +1746,7 @@ function brief(mine) {
   if (S.brief && S.brief.text) return `<div class="brief"><span class="bav">✦</span><p><b>${hi}, Muhammad.</b> ${esc(S.brief.text)}</p></div>`;
   const open = mine.filter(t => t.status !== "done" && t.status !== "check");
   const today = open.filter(t => bucket(t.due) === "today").length, late = open.filter(t => bucket(t.due) === "late").length;
-  const theirsLate = S.tasks.filter(t => t.owner && t.status !== "done" && bucket(t.due) === "late");
+  const theirsLate = S.tasks.filter(t => t.owner && isOpen(t) && bucket(t.due) === "late");
   const check = mine.filter(t => t.status === "check").length;
   const first = open.find(t => t.star) || open.find(t => bucket(t.due) === "late") || open.find(t => bucket(t.due) === "today");
   const bits = [];
@@ -1737,7 +1783,7 @@ function weekBars(mine) {
 function progress() {
   const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
   const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
-  const left = mine.filter(t => t.status !== "done" && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
+  const left = mine.filter(t => isOpen(t) && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
   const msg = !total ? "Nothing due today." : !left ? "All clear today ✅" : !done ? `${left} left today.` : `${done} done. ${left} left.`;
   const st = streak();
@@ -1757,12 +1803,12 @@ function workView(mine) {
   return head("My Work", "", "", true) + wide( `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + projFilter(mine, S.day) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
-    (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && t.status !== "done" && (!S.pf || t.project === S.pf))));
+    (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + holdFold(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf))) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && isOpen(t) && (!S.pf || t.project === S.pf))));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
 const wide = (main, side) => `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>`;
 function weekCard(list, clickable) {
-  const open = list.filter(t => t.status !== "done" && t.status !== "check");
+  const open = list.filter(t => isOpen(t) && t.status !== "check");
   const late = open.filter(t => t.due && t.due < addDays(0)).length;
   const days = [...Array(7)].map((_, n) => { const d = addDays(n); return [d, open.filter(t => t.due === d).length]; });
   const max = Math.max(1, late, ...days.map(x => x[1]));
@@ -1781,9 +1827,9 @@ function peopleCard(list, jump) {
   return `<section class="scard"><div class="sh">People</div><div class="slist">${ppl.map(([o, n, l]) => `<${jump ? `button data-act="jump" data-to="who-${esc(o)}"` : "div"} class="sperson"><span class="av">${esc(o.slice(0, 1).toUpperCase())}</span><b>${esc(o)}</b><small>${n} open${l ? ` · <span class="late">${l} late</span>` : ""}</small></${jump ? "button" : "div"}>`).join("")}</div></section>`;
 }
 function progressCard(all) {
-  const done = all.filter(t => t.status === "done").length, check = all.filter(t => t.status === "check").length, open = all.length - done;
-  const pct = all.length ? Math.round(done / all.length * 100) : 0;
-  return `<section class="scard"><div class="sh">Progress</div><div class="spro"><b>${pct}%</b><small>${done} done · ${open} open${check ? ` · ${check} to check` : ""}</small><div class="sbar big"><i style="width:${pct}%"></i></div></div></section>`;
+  const done = all.filter(t => t.status === "done").length, check = all.filter(t => t.status === "check").length, open = all.filter(isOpen).length, held = all.length - done - open;
+  const pct = done + open ? Math.round(done / (done + open) * 100) : 0;
+  return `<section class="scard"><div class="sh">Progress</div><div class="spro"><b>${pct}%</b><small>${done} done · ${open} open${check ? ` · ${check} to check` : ""}${held ? ` · ${held} on hold` : ""}</small><div class="sbar big"><i style="width:${pct}%"></i></div></div></section>`;
 }
 function filesCard(p) {
   const f = p.files || [];
@@ -1806,24 +1852,31 @@ function doneFold() {
   return `<button class="dfold ${S.bump ? "bump" : ""}" data-act="daydone"><span class="dck">✓</span>${label} <span class="n">${list.length}</span><i>${S.dayDone ? "Hide" : "Show"}</i></button>
     ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to undo.</p>` : ""}`;
 }
+// Paused tasks: one folded line under the open list, with Reopen on each row
+function holdFold(list, opts = {}) {
+  const held = list.filter(t => t.status === "hold").sort(newest);
+  if (!held.length) return "";
+  return `<button class="dfold hfold" data-act="hold"><span class="dck"></span>On hold <span class="n">${held.length}</span><i>${S.showHold ? "Hide" : "Show"}</i></button>
+    ${S.showHold ? `<div class="list">${held.map(t => row(t, { showDue: false, ...opts, sub: esc(t.owner) })).join("")}</div>` : ""}`;
+}
 function waitingView(theirs) {
   const pool = theirs.filter(t => !S.pf || t.project === S.pf);
   const people = [...new Set(pool.map(t => t.owner))].sort();
   return head("Waiting on others", "", "", true) + wide(projFilter(theirs) +
-    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`), weekCard(pool, false) + peopleCard(pool, true));
+    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => t.owner && (!S.pf || t.project === S.pf))), weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
   return head("Projects") + `<div class="pgrid">${S.projects.map(p => {
     const r = p.roadmap || [], ni = r.findIndex(x => x.state === "now"), now = r[ni];
-    const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(t => t.status !== "done");
+    const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(isOpen), held = ts.filter(t => t.status === "hold").length;
     const qo = projQs(p.name).filter(q => q.status === "open").length;
     const need = open.filter(t => t.status === "check").length + qo;
     const late = open.filter(t => t.due && bucket(t.due) === "late").length;
     const wait = open.filter(t => t.owner).length;
-    const doneN = ts.length - open.length, pct = ts.length ? Math.round(doneN / ts.length * 100) : 0;
+    const doneN = ts.length - open.length - held, live = ts.length - held, pct = live ? Math.round(doneN / live * 100) : 0;
     const bar = r.length ? `<div class="psegs">${r.map(x => `<i class="${x.state}"></i>`).join("")}</div><div class="pstage"><span>${now ? `Stage ${ni + 1} of ${r.length}` : "Roadmap"}</span><b>${now ? esc(now.name) : ""}</b></div>`
-      : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${ts.length} done</span><b></b></div>`;
-    const tags = [need ? `<em class="need">${need} need${need > 1 ? "" : "s"} you</em>` : "", late ? `<em class="late">${late} late</em>` : "", wait ? `<em>${wait} with others</em>` : ""].join("");
+      : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${live} done</span><b></b></div>`;
+    const tags = [need ? `<em class="need">${need} need${need > 1 ? "" : "s"} you</em>` : "", late ? `<em class="late">${late} late</em>` : "", wait ? `<em>${wait} with others</em>` : "", held ? `<em>${held} on hold</em>` : ""].join("");
     return `<button class="pcard${need ? " hot" : ""}" data-view="p:${esc(p.name)}"><div class="ptop"><b>${esc(p.name)}</b><span class="pcount"><strong>${open.length}</strong>open</span></div>${bar}${tags ? `<div class="ptags">${tags}</div>` : ""}</button>`;
   }).join("")}</div>`;
 }
@@ -1849,7 +1902,7 @@ function projectTalk(p) {
 function projectView(name) {
   const p = S.projects.find(x => x.name === name) || { name, roadmap: [], files: [] };
   const all = S.tasks.filter(t => t.project === name);
-  const open = all.filter(t => t.status !== "done"), done = all.filter(t => t.status === "done");
+  const open = all.filter(isOpen), done = all.filter(t => t.status === "done");
   const check = open.filter(t => t.status === "check");
   const qs = projQs(name), shared = isShared(name);
   const qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
@@ -1858,6 +1911,7 @@ function projectView(name) {
   return head(name, "", "projects", true) + tabs + wide(roadmap(p) +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t, { noProject: true })).join("")}</div>` : "") +
     grouped(open.filter(t => t.status !== "check"), { noProject: true }) +
+    holdFold(all, { noProject: true }) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, { noProject: true })).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
     `<div class="nowide">${filesBlock(p)}</div>`, progressCard(all) + weekCard(open, false) + peopleCard(open, false) + filesCard(p));
 }
@@ -1952,6 +2006,80 @@ function addSheet() {
     </form></section></div>`;
 }
 
+// ---------- search ----------
+// Fold case and accents so "resume" finds "Résumé"
+const fold = s => String(s ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const queryWords = q => [...new Set(fold(q).split(/\s+/).filter(Boolean))];
+// Where the words sit in the original text, as merged [from, to] pairs
+function spans(text, words) {
+  let flat = ""; const at = [];
+  let i = 0; for (const ch of String(text ?? "")) { const f = fold(ch); for (let k = 0; k < f.length; k++) at.push([i, i + ch.length]); flat += f; i += ch.length; }
+  const out = [];
+  words.forEach(w => { for (let p = flat.indexOf(w); p >= 0; p = flat.indexOf(w, p + w.length)) out.push([at[p][0], at[p + w.length - 1][1]]); });
+  out.sort((a, b) => a[0] - b[0]);
+  return out.reduce((m, x) => { const l = m[m.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else m.push([...x]); return m; }, []);
+}
+function mark(text, words) {
+  text = String(text ?? ""); let html = "", from = 0;
+  spans(text, words).forEach(([a, b]) => { html += esc(text.slice(from, a)) + `<mark>${esc(text.slice(a, b))}</mark>`; from = b; });
+  return html + esc(text.slice(from));
+}
+// A short piece of the text around the first match
+function snippet(text, words) {
+  text = String(text ?? "").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+  const hit = spans(text, words)[0]; if (!hit) return "";
+  let a = Math.max(0, hit[0] - 30); if (a) { const sp = text.indexOf(" ", a); if (sp >= 0 && sp < hit[0]) a = sp + 1; }
+  return (a ? "…" : "") + mark(text.slice(a, a + 140), words) + (a + 140 < text.length ? "…" : "");
+}
+// Every word must appear somewhere in the item. Matches in the first fields rank higher.
+function match(fields, words) {
+  const folded = fields.map(([, text]) => fold(text)); let score = 0, where = 0;
+  for (const w of words) {
+    const i = folded.findIndex(f => f.includes(w)); if (i < 0) return null;
+    score += 100 - i * 10 + ((" " + folded[i]).includes(" " + w) ? 5 : 0);
+    if (fields[i][0] && !where) where = i; // a labelled field that explains why this item matched
+  }
+  return { score, where };
+}
+const taskFields = t => [["", t.title], ["", t.project], ["", t.owner], ["", t.about], ["Your part", t.ask], ["Where it is", t.now], ["Next", t.next], ["Details", t.notes], ["Source", srcInfo(t).words], ["Chat", (t.msgs || []).map(m => m.text).join("\n")]];
+const newest = (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""));
+const MAXHITS = 40;
+function searchResults() {
+  const words = queryWords(S.sq || "");
+  const list = (label, rows, cls = "") => rows.length ? `<div class="sec">${label} <span class="n">${rows.length}</span></div><div class="list ${cls}">${rows.slice(0, MAXHITS).join("")}</div>${rows.length > MAXHITS ? `<p class="dhint">Showing the first ${MAXHITS}. Add a word to narrow it down.</p>` : ""}` : "";
+  if (!words.length) {
+    const recent = S.tasks.filter(isOpen).sort(newest).slice(0, 6);
+    return recent.length ? `<div class="sec">Recently updated</div><div class="list">${recent.map(t => row(t, { found: [], sub: esc(t.owner) })).join("")}</div>` : "";
+  }
+  const hits = S.tasks.map(t => { const f = taskFields(t), m = match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
+  const hitRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
+  const projects = S.projects.filter(p => match([["", p.name]], words));
+  const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
+  const files = S.projects.flatMap(p => (p.files || []).filter(x => match([["", x.title], ["", x.note]], words)).map(x => ({ ...x, project: p.name })));
+  const html = list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
+    list("Open tasks", hits.filter(h => isOpen(h.t)).map(hitRow)) +
+    list("On hold", hits.filter(h => h.t.status === "hold").map(hitRow)) +
+    list("Questions", questions.map(qRow)) +
+    list("Files", files.map(x => `<a class="task fhit" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.files}<span class="body t">${mark(x.title, words)}</span><span class="pill">${esc(x.project)}</span></a>`)) +
+    list("Done", hits.filter(h => h.t.status === "done").map(hitRow), "donelist");
+  return html || `<div class="empty"><b>Nothing found</b><span>Try fewer words or a different one.</span></div>`;
+}
+function searchSheet() {
+  return `<div class="veil sveil" data-act="close"><section class="panel spanel${S.fresh === true ? " opening" : ""}" role="dialog" aria-label="Search">
+    <div class="sbox">${ICON.search}<input id="sq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search tasks, people, projects…" aria-label="Search" value="${esc(S.sq || "")}"><button class="x" data-act="x" aria-label="Close search">×</button></div>
+    <div class="sres" id="sres">${searchResults()}</div></section></div>`;
+}
+function openSearch() {
+  S.search = true; S.sq = ""; S.fresh = true; render();
+  $("#sq").focus(); // same tap, so the phone keyboard opens too
+}
+const searchHits = () => [...document.querySelectorAll("#sres .task")];
+function pickHit(d) {
+  const all = searchHits(); if (!all.length) return;
+  const i = all.findIndex(x => x.classList.contains("sel")), n = Math.max(0, Math.min(all.length - 1, i + d));
+  all.forEach((x, k) => x.classList.toggle("sel", k === n)); all[n].scrollIntoView({ block: "nearest" });
+}
+
 // ---------- turn a prompt into tasks ----------
 const WD = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
@@ -2018,33 +2146,40 @@ function details(t) {
 function cardBrief(t) {
   const lastAi = [...(t.msgs || [])].reverse().find(m => m.from === "Claude"), due = t.due ? prettyDue(t.due) : "", lateD = t.due && t.due < addDays(0);
   const own = !t.owner, written = !!(t.now && t.now.trim());
-  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own ? "Not started yet." : `With ${t.owner}. Not started yet.`;
-  const ask = written ? (t.ask || "") : t.status === "check" ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
-  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "check" ? "The task closes when you tap Done." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}. You follow up.` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
+  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own ? "Not started yet." : `With ${t.owner}. Not started yet.`;
+  const ask = written ? (t.ask || "") : t.status === "hold" ? "" : t.status === "check" ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
+  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? "The task closes when you tap Done." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}. You follow up.` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
-  return `${ask ? `<div class="tbrief lead">${row("ask", "Your part", ask)}</div>` : ""}<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${next ? row("next", "Next", next) : ""}${!ask && t.status !== "done" ? row("none", "Your part", "Nothing for now.") : ""}</div>`;
+  return `${ask ? `<div class="tbrief lead">${row("ask", "Your part", ask)}</div>` : ""}<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${next ? row("next", "Next", next) : ""}${!ask && t.status !== "done" ? row("none", "Your part", t.status === "hold" ? "Nothing while it's on hold." : "Nothing for now.") : ""}</div>`;
 }
 // Source: where the task came from: the words that started it, the chat it came from, and a link back
+// Source, as plain words: which Claude project or chat the task came from, and the prompt that started it. No links.
+const CLAUDE_PROJECTS = { chan_0175WM5Exhr2U3q3MtkfYpae: "Majlis (AI Assistant)" };
 function srcInfo(t) {
   const raw = String(t.source || "").trim(), isUrl = /^https?:\/\//.test(raw), typed = /^From your prompt: /.test(raw);
   const words = String(t.source_text || "").trim() || (!isUrl ? raw.replace(/^From your prompt: /, "") : "");
   let chat = String(t.source_chat || "").trim();
   if (!chat && typed) chat = "You typed it on My Tasks.";
-  if (!chat && isUrl) { try { const u = new URL(raw); chat = /claude\.ai$/.test(u.hostname) ? (/\/code\/project\//.test(u.pathname) ? "A thread in a Claude project." : "A Claude chat.") : u.hostname.replace(/^www\./, ""); } catch (e) {} }
+  if (!chat && isUrl) { try { const u = new URL(raw);
+    if (/claude\.ai$/.test(u.hostname)) { const m = u.pathname.match(/\/project\/(chan_[A-Za-z0-9]+)/) || u.pathname.match(/\/project\/([A-Za-z0-9_-]+)/), name = m && CLAUDE_PROJECTS[m[1]];
+      chat = /\/project\//.test(u.pathname) ? (name ? `A chat in the Claude project ${name}.` : "A chat in a Claude project.") : "A Claude chat."; }
+    else if (/slack\.com$/.test(u.hostname)) chat = "A Slack message.";
+    else if (/mail\.google\.com$/.test(u.hostname)) chat = "An email.";
+    else if (/fireflies\.ai$/.test(u.hostname)) chat = "A recorded meeting (Fireflies).";
+    else chat = u.hostname.replace(/^www\./, "");
+  } catch (e) {} }
   const first = (t.history || [])[0] || { at: t.created, by: t.by };
-  return { words, chat, link: isUrl ? raw : "", first, has: !!(words || chat || isUrl) };
+  return { words, chat, first, has: !!(words || chat) };
 }
 function sourceBox(t) {
   const s = srcInfo(t);
   const by = s.first.by === "Start" ? "Added at the start" : `Added by ${s.first.by === "Muhammad" ? "you" : s.first.by || "Claude"}`;
   const when = s.first.at ? ` · ${prettyDue(String(s.first.at).slice(0, 10))}` : "";
-  const label = s.link && /claude\.ai/.test(s.link) ? "Open the chat" : "Open source";
   return `<button class="histbtn" data-act="src">Source<i>${S.showSrc ? "Hide" : "Show"}</i></button>
-    ${S.showSrc ? `<div class="srcbox">${s.has ? `
-      ${s.words ? `<blockquote class="sq">${esc(s.words).replace(/\n/g, "<br>")}</blockquote>` : ""}
-      ${s.chat ? `<div class="sr"><small>From</small><p>${esc(s.chat)}</p></div>` : ""}
-      ${s.link ? `<a class="srcl" href="${esc(s.link)}" target="_blank" rel="noopener">${label} ↗</a>` : ""}` : `<p class="snone">No source saved for this task.<br>It was added before sources were kept.</p>`}
+    ${S.showSrc ? `<div class="srcbox">
+      <div class="sr"><small>Came from</small><p>${s.chat ? esc(s.chat) : `<span class="snone">Not saved for this task.</span>`}</p></div>
+      <div class="sr"><small>Your prompt</small>${s.words ? `<blockquote class="sq">${esc(s.words).replace(/\n/g, "<br>")}</blockquote>` : `<p><span class="snone">Not saved for this task.</span></p>`}</div>
       <small class="sby">${esc(by)}${when}</small></div>` : ""}`;
 }
 // The chat side tells the task's story like a real chat: what started it, what changed, every update, and the real messages
@@ -2119,7 +2254,7 @@ function summary(t) {
   if (t.notes) return notesView(t.notes, t.id);
   const about = t.about && !/[.!?]$/.test(t.about) ? t.about + "." : t.about;
   const b = t.due ? bucket(t.due) : "", day = t.due ? prettyDue(t.due) : "";
-  const due = !t.due ? "" : t.status === "done" ? "" : b === "late" ? `Late. It was due ${day}.` : b === "today" ? `Due today, ${day}.` : b === "tomorrow" ? `Due tomorrow, ${day}.` : `Due ${day}.`;
+  const due = !t.due ? "" : !isOpen(t) ? "" : b === "late" ? `Late. It was due ${day}.` : b === "today" ? `Due today, ${day}.` : b === "tomorrow" ? `Due tomorrow, ${day}.` : `Due ${day}.`;
   const who = t.owner ? `${t.owner} owns this task. You follow up.` : "";
   const next = t.status === "check" ? "Ready for your check." : "";
   const lines = [about, who, due, next].filter(Boolean);
@@ -2218,10 +2353,10 @@ function cheer() {
   return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
 }
 
-// ---------- swipe the open task card: left = next, right = previous ----------
+// ---------- swipe the open task card: left = next, right = previous; on the last (or only) card, either way closes it ----------
 let ps = null;
 document.addEventListener("touchstart", e => {
-  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || e.target.closest("input,textarea,select")) { ps = null; return; }
+  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || e.target.closest("input,textarea,select,.dpick")) { ps = null; return; }
   ps = { p, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
@@ -2234,7 +2369,7 @@ document.addEventListener("touchmove", e => {
 document.addEventListener("touchend", () => {
   if (!ps) return; const { p, dx, go } = ps; ps = null; if (!go) return;
   const g = p.parentElement.querySelector(".g1"); if (g) { g.style.transition = "transform .2s ease, opacity .2s ease"; g.style.transform = ""; g.style.opacity = ""; }
-  if (Math.abs(dx) > 70) { const atEnd = dx < 0 ? !g : !(S.seq || []).indexOf(S.open); if (!atEnd) { p.style.transition = "transform .22s ease-in, opacity .22s ease-in"; p.style.transform = `translateX(${dx < 0 ? -120 : 120}%) rotate(${dx < 0 ? -8 : 8}deg)`; p.style.opacity = "0"; if (navigator.vibrate) navigator.vibrate(8); setTimeout(() => stepTask(dx < 0 ? 1 : -1), 180); return; } }
+  if (Math.abs(dx) > 70) { const seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(S.open), last = at < 0 || at === seq.length - 1; if (last || dx < 0 || at > 0) { p.style.transition = "transform .22s ease-in, opacity .22s ease-in"; p.style.transform = `translateX(${dx < 0 ? -120 : 120}%) rotate(${dx < 0 ? -8 : 8}deg)`; p.style.opacity = "0"; if (navigator.vibrate) navigator.vibrate(8); const id = S.open; if (last) { const v = p.closest(".veil"); v.style.transition = "opacity .2s ease-in"; v.style.opacity = "0"; } setTimeout(() => { if (S.open !== id) return; last ? closeTask() : stepTask(dx < 0 ? 1 : -1); }, 180); return; } }
   p.style.transition = "transform .2s ease, opacity .2s ease"; p.style.transform = ""; p.style.opacity = "";
   if (Math.abs(dx) > 70) { if (navigator.vibrate) navigator.vibrate(8); stepTask(dx < 0 ? 1 : -1); }
 });
@@ -2257,7 +2392,7 @@ document.addEventListener("touchmove", e => {
     r.style.background = col; r.classList.add("swiping");
   }
   const kind = dx > 0 ? "done" : "tmr";
-  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = kind === "done" ? "✓ Done" : swUndo.has(+sw.r.dataset.open) ? "↩ Undo" : "Tomorrow →";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = kind === "done" ? "✓ Done" : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : swUndo.has(+sw.r.dataset.open) ? "↩ Undo" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
 }, { passive: true });
 document.addEventListener("touchend", () => {
@@ -2269,10 +2404,14 @@ document.addEventListener("touchend", () => {
   if (dx > 80) { r.style.setProperty("--sx", "0px"); satisfy(r.querySelector(".ring"), r); setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950); }
   else if (dx < -80) {
     if (navigator.vibrate) navigator.vibrate(12);
-    if (swUndo.has(t.id)) { const old = swUndo.get(t.id); swUndo.delete(t.id); update(t.id, { due: old }, `Undone, back to ${old ? prettyDue(old) : "no date"}`); }
+    if (t.status === "hold") reopen(t.id);
+    else if (swUndo.has(t.id)) { const old = swUndo.get(t.id); swUndo.delete(t.id); update(t.id, { due: old }, `Undone, back to ${old ? prettyDue(old) : "no date"}`); }
     else { swUndo.set(t.id, t.due || ""); update(t.id, { due: addDays(1) }, "Moved to tomorrow →"); }
   }
 });
+
+// Scrolling the search results hides the phone keyboard
+document.addEventListener("touchmove", e => { const q = $("#sq"); if (q && e.target.closest("#sres") && document.activeElement === q) q.blur(); }, { passive: true });
 
 // ---------- actions ----------
 let toastTimer;
@@ -2304,6 +2443,7 @@ async function update(id, patch, msg) {
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
   if (msg) toast(msg, () => update(id, Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]))));
 }
+const reopen = id => update(id, { status: "todo" }, "Back on your list ↩");
 function stepTask(d) {
   const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(S.open);
   if (i < 0 || !seq[i + d]) { const p = $(".panel"); if (p) p.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-d * 14}px)` }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); return; }
@@ -2315,7 +2455,12 @@ async function openTask(id) {
   S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
   if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
 }
-function closeTask() { S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render(); }
+function closeTask() {
+  // A task opened from search closes back to the results
+  const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
+  S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render();
+  if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
+}
 
 function startRec(target = "draft") {
   S.recFor = target;
@@ -2332,12 +2477,13 @@ function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
-  const el = e.target.closest("[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
+  const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
   if (!el) return; const a0 = el.dataset.act;
   if (!el) return;
   if (el.dataset.ptab) { S.ptab = el.dataset.ptab; remember(); S.anim = "list"; return render(); }
   if (el.dataset.q) { S.oq = +el.dataset.q; S.qdraft = null; S.fresh = true; return render(); }
   if (el.dataset.qstatus) { const q = qById(S.oq), s = el.dataset.qstatus; if (q.status === s) return; if (s === "saved" && !q.answer) return toast("Answer it first. Claude saves it in the master."); return qUpdate(q.id, { status: s }, `Moved to ${QWORD[s]}`); }
+  if (el.dataset.reopen) return reopen(el.dataset.reopen);
   if (el.dataset.nudge) {
     e.stopPropagation(); const t = task(el.dataset.nudge); if (t.waiting) return toast("Claude is already drafting this one.");
     merge(await api(`tasks/${t.id}/msg`, "POST", { text: `Nudge: please draft a short, polite follow-up message to ${t.owner} about “${t.title}”${t.due ? ` (due ${t.due})` : ""} for me to send. Don't send it.` }));
@@ -2353,7 +2499,7 @@ document.addEventListener("click", async e => {
   if (el.dataset.day) { if (S.day === el.dataset.day) return; S.day = el.dataset.day; remember(); S.anim = "list"; return render(); }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
   if (el.dataset.view) {
-    S.view = el.dataset.view; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
+    S.search = false; S.view = el.dataset.view; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;
@@ -2367,6 +2513,8 @@ document.addEventListener("click", async e => {
   if (a0 === "prev" || a0 === "next") return stepTask(a0 === "next" ? 1 : -1);
   if (el.dataset.status) {
     if (el.dataset.status === "done" && task(S.open).status !== "done") { satisfy(el); setTimeout(() => update(S.open, { status: "done" }, cheer()), calm ? 0 : 420); return; }
+    if (el.dataset.status === task(S.open).status) return;
+    if (el.dataset.status === "hold") return update(S.open, { status: "hold", ...(task(S.open).star ? { star: false } : {}) }, "On hold. It's off your open list.");
     return update(S.open, { status: el.dataset.status }, `Moved to ${WORD[el.dataset.status]}`);
   }
   const a = el.dataset.act;
@@ -2380,7 +2528,7 @@ document.addEventListener("click", async e => {
   if (a === "undoadd") { const ids = S.added || []; S.added = null; S.adding = false; removeTasks(ids); }
   if (a === "star") {
     const t = task(S.open);
-    if (!t.star && S.tasks.filter(x => x.star && x.status !== "done" && x.id !== t.id).length >= 3) { toast("Top 3 is full. Unstar one first."); return; }
+    if (!t.star && S.tasks.filter(x => x.star && isOpen(x) && x.id !== t.id).length >= 3) { toast("Top 3 is full. Unstar one first."); return; }
     if (!t.star) { ding(); }
     return update(t.id, { star: !t.star }, t.star ? "Removed from Top 3" : "★ Added to Top 3");
   }
@@ -2389,8 +2537,10 @@ document.addEventListener("click", async e => {
   if (a === "det") { S.showDet = !S.showDet; return render(); }
   if (a === "src") { S.showSrc = !S.showSrc; return render(); }
   if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
+  if (a === "hold") { S.showHold = !S.showHold; return render(); }
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
+  if (a === "search") return openSearch();
   if (a === "add") { S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
   if (a === "menu") { S.oq = null; S.menu = true; S.fresh = true; render(); const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
@@ -2408,10 +2558,17 @@ document.addEventListener("change", e => {
   if (sel === "day") { S.day = e.target.value; remember(); S.anim = "list"; return render(); }
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
   if (e.target.id === "f-due") S.dpick = false; const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
-document.addEventListener("input", e => { if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
+document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
+  if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick)) closeTask();
+  if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search;
+  if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
+  if (e.target.id === "sq" && !e.isComposing) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
+    if (e.key === "Enter") { e.preventDefault(); const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
+  }
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "nt") { e.preventDefault(); $("#add").requestSubmit(); }
