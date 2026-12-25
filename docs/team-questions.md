@@ -15,22 +15,20 @@ Think of it as a question box at the office door. Salem and Abey drop questions 
 
 Statuses: **Open** → **Discussing** → **Answered** → **Saved in master**.
 
-## Setting up a team key (Muhammad, about 2 minutes, once per person)
+## Giving someone a key (Muhammad, about 1 minute, once per person)
 
-1. Open My Tasks. Click **Connect Claude** (bottom left on a laptop; on the phone open a project and tap **Team keys**).
-2. Under **Team keys**, type the person's name (e.g. Salem). Leave **Majlis** as the shared project. Click **Make key**.
-3. Click **Copy message**. Send it to that person privately (WhatsApp or Slack direct message). It holds their key, and it shows only once.
-4. Repeat for Abey.
+1. Open a project and tap **Share**. Type the person's name and tap **Add**. (Or use Connect Claude → Your team.)
+2. Tap **Copy message** and send it to that person privately. It holds their key, and it shows only once.
 
-What the key can do: ask questions, read questions and answers, in shared projects only. It never shows your tasks, other projects, roadmaps or files.
-To stop a key: Connect Claude → Team keys → **Switch off**. You can switch it back on. To replace a lost key, make a new key with the same name; the old one stops working.
+What the key opens: their own list, the tasks and roadmap of projects you share with them, and the questions box. It never opens your other projects, files, task details or chats with Claude.
+To stop a key: Connect Claude → Your team → **Switch off**. To replace a lost key, make a new one with the same name; the old one stops working.
 
 ## Setting up their Claude (Salem / Abey, about 2 minutes)
 
 The copied message has everything:
 
 1. In Claude: Settings → Connectors → Add custom connector.
-2. Name: "My Tasks questions". URL: the link in the message.
+2. Name: "My Tasks". URL: the link in the message.
 3. Paste the prompt from the message into a chat (or into a Claude project's instructions, so every chat follows it).
 
 Then just talk normally: "ask Muhammad whether the pilot is 26 or 40 people", or "any new answers?".
@@ -63,5 +61,5 @@ The asker's Claude sees the match straight away. Muhammad sees a yellow "Maybe a
 
 - Questions: Redis hash `mt:questions` (id → JSON), numbers from `mt:qseq`.
 - Team keys: Redis hash `mt:team` (name → { name, hash, projects, off }). Only a SHA-256 hash of each key is stored. Keys are never in the repo.
-- `/mcp/<key>`: the full key (`MCP_KEY`) gets every tool. A team key gets only the 4 question tools, limited to its projects.
+- `/mcp/<key>`: the full key (`MCP_KEY`) gets every tool. A team key gets the question tools for its projects, and task tools limited to what that person may see.
 - Optional env `MASTER_URL` changes where the duplicate check reads the master plan.

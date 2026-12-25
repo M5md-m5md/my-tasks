@@ -1,0 +1,74 @@
+// Checks who sees and changes what, repeat, waits for and keys, on an in-memory copy. Run: node tools/test-team.mjs
+process.env.APP_PASSWORD='pw';process.env.MCP_KEY='masterkey';
+const f=await import('../api/app.js');
+const B='http://localhost:3000';let fails=0;
+const ok=(n,c,x)=>{if(!c)fails++;console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x)?.slice(0,400))};
+async function x(ck,path,method='GET',body){const r=await f[method](new Request(`${B}/api/app?p=${encodeURIComponent(path)}`,{method,headers:{cookie:ck?`mt=${ck}`:''},body:body?JSON.stringify(body):undefined}));return{s:r.status,d:await r.json().catch(()=>null),c:(r.headers.get('set-cookie')||'').match(/mt=([^;]*)/)?.[1]}}
+async function t(key,name,args={}){const r=await f.POST(new Request(`${B}/api/app?mcp=${key}`,{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));if(r.status!==200)return{http:r.status};const d=await r.json();return d.result.isError?{err:d.result.content[0].text}:d.result.structuredContent}
+const me=(await x('','login','POST',{password:'pw'})).c;
+ok('wrong pw',(await x('','login','POST',{password:'zz'})).s===401);
+ok('no cookie',(await x('','all')).s===401);
+const sal=(await x(me,'team','POST',{name:'Salem'})).d, ab=(await x(me,'team','POST',{name:'Abey'})).d;
+const S=(await x('','login','POST',{password:sal.key})).c, A=(await x('','login','POST',{password:sal.site.replace(sal.key,ab.key)})).c;
+ok('cookies',S?.startsWith('Salem.')&&A?.startsWith('Abey.'),[S,A]);
+ok('forged cookie',(await x('Salem.'+'0'.repeat(64),'all')).s===401);
+let a=(await x(S,'all')).d; ok('nothing shared yet',a.me==='Salem'&&a.tasks.length===0&&a.projects.length===0&&!a.team.length&&!a.questions.length,a);
+const m1=(await x(me,'tasks','POST',{title:'Secret budget',project:'Management',notes:'priv'})).d;
+const m2=(await x(me,'tasks','POST',{title:'Login screen',project:'Majlis',owner:'salem',notes:'private details',source_text:'my words',about:'x',due:'2026-12-31'})).d;
+ok('owner spelled as team',m2.owner==='Salem',m2);
+await t('masterkey','update_task',{id:m2.id,ask:'Chase Salem',now:'Started'});
+await x(me,`tasks/${m2.id}/msg`,'POST',{text:'secret note'});
+ok('salem cannot see unshared',(await x(S,`tasks/${m2.id}`,'PATCH',{status:'done'})).s===400);
+const s1=(await x(S,'tasks','POST',{title:'My private thing'})).d; ok('own list',s1.project==="Salem's own list"&&s1.owner==='',s1);
+a=(await x(me,'all')).d; ok('his board hides private lists',!a.tasks.some(z=>z.id===s1.id)&&!a.projects.some(p=>/own list/.test(p.name)));
+ok('his claude too',(await t('masterkey','list_tasks',{search:'private thing'})).count===0&&!!(await t('masterkey','get_task',{id:s1.id})).err&&!JSON.stringify(await t('masterkey','recent_changes')).includes('private thing'));
+ok('he cannot write there',(await x(me,'tasks','POST',{title:'q',project:"Salem's own list"})).s===400&&!!(await t('masterkey','set_roadmap',{project:"salem's own list",stages:[]})).err);
+await x(me,'projects/Majlis/share','POST',{name:'Salem',on:true});
+a=(await x(S,'all')).d; let v=a.tasks.find(z=>z.id===m2.id);
+ok('salem sees Majlis',!!v&&v.owner===''&&v.giver==='Muhammad',v); ok('private parts hidden',!v.notes&&!v.source_text&&!v.msgs.length&&!v.ask&&!v.waiting&&!JSON.stringify(a).match(/secret|private details|my words|Chase|Management/i),v);
+ok('his tasks shown with name',a.tasks.some(z=>z.owner==='Muhammad'));
+const his=a.tasks.find(z=>z.owner==='Muhammad'); ok('salem cannot edit his',(await x(S,`tasks/${his.id}`,'PATCH',{title:'hack'})).s===400);
+ok('salem star ok',(await x(S,`tasks/${his.id}`,'PATCH',{star:true})).d.star===true&&!(await x(me,'all')).d.tasks.find(z=>z.id===his.id).star);
+ok('salem cannot archive given',(await x(S,`tasks/${m2.id}`,'PATCH',{archived:true})).s===400);
+ok('salem cannot move given',(await x(S,`tasks/${m2.id}`,'PATCH',{project:"Salem's own list"})).s===400);
+ok('salem edit status',(await x(S,`tasks/${m2.id}`,'PATCH',{status:'doing'})).d.status==='doing');
+for(const [p,b] of [['projects/NEP/share',{name:'Salem',on:true}],['team',{name:'Eve'}],['projects/Majlis/msg',{text:'x'}],['questions',{question:'x'}]]) ok('403 '+p,(await x(S,p,'POST',b)).s===403);
+ok('403 connector',(await x(S,'connector')).s===403);
+ok('no new projects',(await x(S,'tasks','POST',{title:'z',project:'Management'})).s===400);
+// chat separate
+await x(S,`tasks/${m2.id}/msg`,'POST',{text:'salem note'});
+ok('salem chat private',!JSON.stringify((await x(me,'all')).d).includes('salem note')&&!JSON.stringify(await t('masterkey','inbox')).includes('salem note'));
+ok('salem inbox',(await t(sal.key,'inbox')).count===1); await t(sal.key,'reply_on_task',{id:m2.id,text:'ok'});
+v=(await x(S,'all')).d.tasks.find(z=>z.id===m2.id); ok('reply shown',v.news&&!v.waiting&&v.msgs.length===2,v);
+await x(S,`tasks/${m2.id}/msg`,'POST',{text:'again'}); ok('unsend',(await x(S,`tasks/${m2.id}/unsend`,'POST')).d.unsent==='again');
+ok('his inbox still',(await t('masterkey','inbox')).count===1);
+// salem's own task, shared
+const s2=(await t(sal.key,'add_tasks',{tasks:[{title:'Fix photos',project:'majlis',due:'2026-12-30',ask:'my ask',steps:['a','b']}]})).added[0];
+v=(await x(me,'all')).d.tasks.find(z=>z.id===s2.id); ok('he sees Salem task',v.owner==='Salem'&&v.giver==='Salem'&&v.steps.length===2&&!v.ask,v);
+ok('he can edit as lead',(await x(me,`tasks/${s2.id}`,'PATCH',{due:'2026-12-29'})).d.due==='2026-12-29');
+// unassigned
+const u=(await x(me,'tasks','POST',{title:'Help page',project:'Majlis',owner:'nobody'})).d;
+v=(await x(S,`tasks/${u.id}`,'PATCH',{owner:''})).d; ok('take',v.owner===''&&v.giver==='Muhammad',v);
+v=(await x(S,`tasks/${u.id}`,'PATCH',{owner:'Nobody yet'})).d; ok('untake',v.owner==='Nobody yet'&&v.giver==='Muhammad',v);
+ok('salem gives to outsider refused',(await x(S,`tasks/${u.id}`,'PATCH',{owner:'Abey'})).s===400);
+v=(await x(S,`tasks/${u.id}`,'PATCH',{owner:'Muhammad'})).d; ok('give to him',v.owner==='Muhammad'&&v.giver==='Salem',v);
+v=(await x(me,'all')).d.tasks.find(z=>z.id===u.id); ok('lands on My Work',v.owner===''&&v.giver==='Salem');
+v=(await x(S,`tasks/${u.id}`,'PATCH',{owner:'Nobody yet'})).d; ok('undo give',v.owner==='Nobody yet'&&v.giver==='Muhammad',v);
+v=(await x(me,`tasks/${s2.id}`,'PATCH',{owner:''})).d; v=(await x(me,`tasks/${s2.id}`,'PATCH',{owner:'Salem'})).d; ok('his undo keeps giver',v.giver==='Salem',v);
+// waits, repeat
+ok('waits',(await x(me,`tasks/${m2.id}`,'PATCH',{after:s2.id})).d.after===s2.id); ok('no loop',(await x(me,`tasks/${s2.id}`,'PATCH',{after:m2.id})).s===400); ok('other project refused',(await x(me,`tasks/${m2.id}`,'PATCH',{after:m1.id})).s===400);
+ok('salem after hidden task refused',(await x(S,`tasks/${s2.id}`,'PATCH',{after:m1.id})).d.error.includes('same project'));
+const r=(await t('masterkey','add_tasks',{tasks:[{title:'Pay rent',project:'Management',due:'2027-01-31',repeat:'monthly',steps:[{t:'x',done:true}]}]})).added[0];
+await x(me,`tasks/${r.id}`,'PATCH',{status:'done'}); let c=(await x(me,'all')).d.tasks.filter(z=>z.title==='Pay rent'); ok('next copy',c.length===2&&c.find(z=>z.status==='todo').due==='2027-02-28'&&!c.find(z=>z.status==='todo').steps[0].done,c);
+const c2=c.find(z=>z.status==='todo'); await x(me,`tasks/${c2.id}`,'PATCH',{status:'done'}); ok('keeps the 31st',(await x(me,'all')).d.tasks.some(z=>z.title==='Pay rent'&&z.due==='2027-03-31'));
+await x(me,`tasks/${c2.id}`,'PATCH',{status:'todo'}); ok('undo removes copy',(await x(me,'all')).d.tasks.filter(z=>z.title==='Pay rent').length===2);
+// questions still work
+ok('question',(await t(sal.key,'add_question',{question:'How many people join the pilot group in January?'})).number===1); ok('questions list',(await t(sal.key,'list_questions')).count===1);
+ok('abey cannot see tasks',(await t(ab.key,'list_tasks')).count===0); ok('abey get refused',!!(await t(ab.key,'get_task',{id:m2.id})).err);
+v=(await t(sal.key,'list_tasks')); ok('can_edit flags',v.tasks.find(z=>z.id===his.id).can_edit===false&&v.tasks.find(z=>z.id===m2.id).can_edit===true);
+ok('team note refused',!!(await t(sal.key,'update_task',{id:m2.id,add_note:'q'})).err);
+await x(me,'projects/Majlis/share','POST',{name:'Salem',on:false}); ok('unshare',(await x(S,'all')).d.tasks.length===1);
+await x(me,'team/Salem','PATCH',{off:true}); ok('off signs out',(await x(S,'all')).s===401&&(await t(sal.key,'list_tasks')).http===404);
+await x(me,'team/Salem','PATCH',{off:false}); await x(me,'team','POST',{name:'salem'}); ok('new key signs out old',(await x(S,'all')).s===401);
+ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400);
+console.log(fails ? `${fails} failed` : 'All passed'); process.exit(fails ? 1 : 0);

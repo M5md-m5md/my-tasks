@@ -1,0 +1,210 @@
+"use strict";
+// The team inside each project: filters, groups, board, week, unassigned tasks, sharing, and changing several tasks at once.
+// Also the task extras: steps, "waits for" and repeat. Loaded before app.js and uses its helpers (S, row, api, update…).
+const NOBODY = "Nobody yet"; // owner of a task that has no person
+const PHONE = matchMedia("(max-width:899px)");
+const REPEAT = { "": "Does not repeat", day: "Every day", week: "Every week", month: "Every month" };
+const FACES = ["#9CC4DE", "#E5A48C", "#B5CFA0", "#C9B3E0", "#E8B7C8", "#A9D3CB", "#D9C39A"];
+const faceColor = n => n === "Muhammad" ? "#F2D04B" : { Salem: FACES[0], Abey: FACES[1], Haleema: FACES[2] }[n] || FACES[[...n].reduce((a, c) => a + c.codePointAt(0), 0) % FACES.length];
+const face = (n, c = "") => n === NOBODY ? `<span class="face un ${c}" title="${NOBODY}">?</span>` : `<span class="face ${c}" style="background:${faceColor(n)}" title="${esc(n)}">${esc([...n][0].toUpperCase())}</span>`;
+const PEOPLE = '<svg class="pp" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3 3.2-4.6 6-4.6s5.2 1.6 6 4.6"/><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c1.6.7 2.6 2.1 3 4.2"/></svg>';
+const LOCK = '<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
+
+const ownerOf = t => t.owner || ME_NAME, nameOf = n => n === ME_NAME ? "You" : n, poss = n => n + (n.endsWith("s") ? "'" : "'s");
+const isGiven = t => !!t.owner && t.owner !== NOBODY && (t.giver || "Muhammad") === ME_NAME; // someone else does it, and you gave it: Waiting on others
+const isMade = t => (t.maker || "Muhammad") === ME_NAME;
+const proj = name => S.projects.find(p => p.name === name) || { name, roadmap: [], files: [] };
+const leadOf = name => proj(name).lead || "Muhammad";
+const members = name => [ME_NAME, ...[leadOf(name), ...(proj(name).members || [])].filter(n => n !== ME_NAME)];
+const canEdit = t => !t.owner || t.owner === NOBODY || t.giver === ME_NAME || leadOf(t.project) === ME_NAME;
+// Everyone in the project, plus anyone who has a task there but has not joined yet
+const peopleIn = name => [...new Set([...members(name), ...S.tasks.filter(t => t.project === name && isOpen(t) && t.owner && t.owner !== NOBODY).map(t => t.owner).sort()])];
+const whoLine = t => !t.owner ? "" : t.owner === NOBODY ? "Nobody has this task yet." : isGiven(t) ? `${t.owner} owns this task. You follow up.` : `${t.owner} owns this task.`;
+const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.id - b.id;
+const blocker = t => { const b = t.after ? task(t.after) : null; return b && b.status !== "done" ? b : null; };
+function doneNote(t) {
+  const free = S.tasks.find(x => x.after === t.id && isOpen(x)); if (free) return `Done ✓ “${free.title}” can start now`;
+  const next = t.repeat && S.tasks.filter(x => x.id > t.id && x.repeat && x.title === t.title && x.status === "todo").pop();
+  return next ? `Done ✓ The next one is ${prettyDue(next.due)}` : "";
+}
+
+// ---------- the project page ----------
+const SCOPES = [["mine", "My tasks"], ["all", "Everyone"], ["none", "Unassigned"]];
+const LAYS = [["list", "List"], ["board", "Board"], ["week", "Week"]], GROUPS = [["date", "Date"], ["status", "Status"], ["person", "Person"]];
+const inScope = t => S.scope === "mine" ? !t.owner : S.scope === "none" ? t.owner === NOBODY : !S.person || ownerOf(t) === S.person;
+const layOf = () => S.lay === "board" && PHONE.matches ? "list" : S.lay;
+function projectView(name) {
+  const p = proj(name), ppl = peopleIn(name), joined = members(name), team = ppl.length > 1;
+  const every = S.tasks.filter(t => t.project === name), count = f => every.filter(t => isOpen(t) && f(t)).length;
+  const qs = projQs(name), qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
+  const tabs = qs.length || isShared(name) ? `<div class="dtabs ptabs"><button class="${S.ptab !== "q" ? "on" : ""}" data-ptab="tasks">Tasks <em>${count(() => true) || ""}</em></button><button class="${S.ptab === "q" ? "on" : ""}" data-ptab="q">Questions${qopen ? ` <em>${qopen}</em>` : ""}</button></div>` : "";
+  const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
+  if (tabs && S.ptab === "q") return head(name, "", "projects", false, share) + tabs + questionsView(p, qs);
+  const hd = head(name, "", "projects", true, share) + tabs;
+
+  if (S.person && !ppl.includes(S.person)) S.person = "";
+  const all = every.filter(inScope), open = all.filter(isOpen), done = all.filter(t => t.status === "done").sort(newest), lay = layOf();
+  const gby = GROUPS.find(g => g[0] === S.gby && (g[0] !== "person" || team)) || GROUPS[0];
+  const n = { mine: count(t => !t.owner), all: count(() => true), none: count(t => t.owner === NOBODY) };
+  const scope = `<div class="scope">${SCOPES.map(([k, l]) => `<button class="${S.scope === k ? "on" : ""}" data-tm="scope" data-k="${k}">${l}<em>${n[k]}</em></button>`).join("")}</div>` +
+    (S.scope === "all" && team ? `<div class="ppl">${ppl.map(x => `<button class="${S.person === x ? "on" : ""}" data-tm="person" data-n="${esc(x)}">${face(x, "s")}${x === ME_NAME ? "Me" : esc(x)}<em>${count(t => ownerOf(t) === x)}</em></button>`).join("")}</div>` : "");
+  const tools = `<div class="ptools"><div class="lays">${LAYS.filter(l => l[0] !== "board" || !PHONE.matches).map(([k, l]) => `<button class="${lay === k ? "on" : ""}" data-tm="lay" data-k="${k}">${l}</button>`).join("")}</div>
+    ${lay === "list" ? `<button class="gbtn" data-tm="gby">Group by <b>${gby[1]}</b><i></i></button><button class="gbtn" data-tm="sel">${S.sel ? "Cancel" : "Select"}</button>` : ""}</div>`;
+  const top = roadmap(p) + scope + tools;
+  if (lay === "board") return hd + top + board(all);
+  if (lay === "week") return hd + top + week(open, ppl);
+
+  const o = { noProject: true, face: team && S.scope === "all" && !S.person };
+  const sec = (label, l, x = {}, cls = "") => l.length ? `<div class="sec ${cls}">${label} <span class="n">${l.length}</span></div><div class="list">${l.map(t => row(t, { ...o, ...x })).join("")}</div>` : "";
+  const st = s => open.filter(t => t.status === s).sort(byDue), check = sec("Check", st("check"), {}, "check");
+  const main = gby[0] === "person" ? [...ppl, NOBODY].map(x => sec(`${face(x, "s")}${esc(nameOf(x))}`, open.filter(t => ownerOf(t) === x).sort(byDue), { face: false }, "whos")).join("")
+    : gby[0] === "status" ? check + sec("Doing", st("doing")) + sec("To do", st("todo"))
+    : check + grouped(open.filter(t => t.status !== "check"), o);
+  const empty = S.scope === "none" ? `<div class="empty"><b>Every task has a person</b><span>Tasks with no person show here.</span></div>` : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`;
+  return hd + wide(top + (main || empty) + holdFold(all, o) +
+    (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
+    `<div class="nowide">${filesBlock(p)}</div>`, progressCard(every) + weekCard(open, false) + peopleCard(every.filter(t => isOpen(t) && t.owner !== NOBODY), false) + filesCard(p)) + selBar();
+}
+function mini(t, showFace) {
+  const b = blocker(t), n = (t.steps || []).length, late = isOpen(t) && t.due && t.due < addDays(0);
+  return `<button class="mini ${t.status}" ${canEdit(t) ? `draggable="true" data-drag="${t.id}"` : ""} data-open="${t.id}"><b>${esc(t.title)}</b>${b && isOpen(t) ? `<small>Waits for “${esc(b.title)}”</small>` : ""}<span>${showFace ? face(ownerOf(t), "s") : ""}${n ? `<em>${t.steps.filter(s => s.done).length}/${n}</em>` : ""}${t.repeat ? "<em>↻</em>" : ""}<i class="${late ? "late" : ""}">${t.status === "done" ? "" : dueLabel(t.due)}</i></span></button>`;
+}
+// Board: one column per status; drag a card to change its status
+function board(all) {
+  return `<div class="board">${Object.keys(WORD).filter(s => s !== "hold" && s !== "done").concat("hold", "done").map(s => {
+    const l = all.filter(t => t.status === s).sort(s === "done" ? newest : byDue), shown = s === "done" && !S.showDone ? l.slice(0, 8) : l;
+    return `<section data-drop="status" data-k="${s}"><h3>${WORD[s]} <span>${l.length}</span></h3>${shown.map(t => mini(t, true)).join("")}${s === "done" && l.length > 8 ? `<button class="more" data-act="done">${S.showDone ? "Show less" : `Show all ${l.length}`}</button>` : ""}</section>`; }).join("")}</div>`;
+}
+// Week: who has what on which day. The phone shows only the counts.
+function week(open, ppl) {
+  const days = [...Array(7)].map((_, i) => addDays(i)), who = [...ppl, NOBODY].filter(inWeek);
+  const at = (n, d, i) => open.filter(t => ownerOf(t) === n && t.due && (t.due === d || (!i && t.due < d))).sort(byDue), nodate = open.filter(t => !t.due).length;
+  if (PHONE.matches) return `<div class="wkp"><div class="wr"><span></span>${days.map((d, i) => `<small>${i ? prettyDue(d).slice(0, 2) : "Now"}</small>`).join("")}</div>${who.map(n => `<button class="wr" data-tm="wkone" data-n="${esc(n)}" aria-label="${esc(nameOf(n))}"><span>${face(n)}</span>${days.map((d, i) => { const c = at(n, d, i).length; return `<i class="h${Math.min(3, c)}">${c || ""}</i>`; }).join("")}</button>`).join("")}</div>
+    <p class="dhint">Darker means more tasks that day. Late tasks count under Now. Tap a person to see their list.</p>`;
+  return `<div class="wk" style="grid-template-columns:112px repeat(7,minmax(118px,1fr))"><div></div>${days.map((d, i) => `<h3>${i ? prettyDue(d).split(" ").slice(0, 2).join(" ").replace(",", "") : "Today"}</h3>`).join("")}${who.map(n => `<div class="wn">${face(n)}<b>${esc(nameOf(n))}</b></div>${days.map((d, i) => { const l = at(n, d, i); return `<div class="wc ${l.length > 2 ? "full" : ""}" data-drop="cell" data-n="${esc(n)}" data-d="${d}">${l.map(t => mini(t, false)).join("")}</div>`; }).join("")}`).join("")}</div>
+    <p class="dhint">Late tasks show under Today. Yellow days have 3 tasks or more. Drag a task to another day or person.${nodate ? ` ${nodate} with no date ${nodate > 1 ? "are" : "is"} not shown.` : ""}</p>`;
+}
+const inWeek = n => S.scope === "mine" ? n === ME_NAME : S.scope === "none" ? n === NOBODY : !S.person || n === S.person;
+function selBar() {
+  if (!S.sel) return "";
+  const n = S.sel.length;
+  return `<div class="selbar"><b>${n ? `${n} selected` : "Tap the tasks"}</b>${[["status", "Status"], ["due", "Date"], ["owner", "Person"]].map(([k, l]) => `<button ${n ? "" : "disabled"} data-tm="bulk" data-k="${k}">${l}</button>`).join("")}<button class="x" data-tm="sel" aria-label="Cancel">×</button></div>`;
+}
+
+// ---------- inside a task ----------
+function teamChips(t, edit) {
+  const off = edit ? "" : "disabled", b = t.after ? task(t.after) : null;
+  return (t.owner ? `<button class="pchip" data-tm="give" data-id="${t.id}" ${off}>${face(t.owner, "xs")}<span>${esc(t.owner)}</span></button>` : `<button class="pchip unset" data-tm="give" data-id="${t.id}"><i>+</i><span>Assign</span></button>`) +
+    (t.repeat || edit ? `<button class="pchip ${t.repeat ? "" : "quiet"}" data-tm="rep" data-id="${t.id}" ${off}><i>↻</i><span>${t.repeat ? REPEAT[t.repeat] : "Repeat"}</span></button>` : "") +
+    (b || edit ? `<button class="pchip cwait ${b ? "" : "quiet"}" data-tm="after" data-id="${t.id}" ${off}><i>⧗</i><span>${b ? `${b.status === "done" ? "Was waiting for" : "Waits for"} “${esc(b.title)}”` : "Waits for"}</span></button>` : "");
+}
+function stepsBox(t, edit) {
+  const st = t.steps || []; if (!st.length && !edit) return "";
+  return `<div class="steps2">${st.length ? `<small>Steps, ${st.filter(s => s.done).length} of ${st.length} done</small>` : ""}${st.map((s, i) => `<div class="stp ${s.done ? "on" : ""}"><button ${edit ? `data-tm="step" data-i="${i}"` : "disabled"}><span class="cbx ${s.done ? "on" : ""}"></span>${esc(s.t)}</button>${edit ? `<button class="sx" data-tm="stepx" data-i="${i}" aria-label="Remove this step">×</button>` : ""}</div>`).join("")}${edit ? `<form id="stepf"><input id="stepi" placeholder="+ Add a step" aria-label="Add a step" autocomplete="off" maxlength="200"></form>` : ""}</div>`;
+}
+
+const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</button></div>`;
+// ---------- small sheets: a list to pick from, and who sees a project ----------
+function teamSheets() {
+  const wrap = (title, body) => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div></section></div>`;
+  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.other ? `<form class="otherf" id="otherf"><input class="in" id="othern" placeholder="Someone else" aria-label="Another name" autocomplete="off" maxlength="40"><button class="btn">Give</button></form>` : ""}</div>`);
+  if (!S.share) return "";
+  const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
+  if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it.</p>${OUT}`);
+  if (S.newKey) return wrap(`${esc(S.newKey.name)} is added`, keyBox());
+  const list = mine ? (S.team || []).filter(m => !m.off).map(m => m.name) : joined.filter(n => n !== lead);
+  return wrap(`Who sees ${esc(p)}`, `<div class="shl"><button disabled>${face(lead)}<b>${esc(nameOf(lead))}</b><small>Runs the project</small></button>${list.map(n => `<button ${mine ? "" : "disabled"} data-tm="tog" data-n="${esc(n)}" aria-pressed="${joined.includes(n)}">${face(n)}<b>${esc(nameOf(n))}</b>${mine ? `<span class="sw ${joined.includes(n) ? "on" : ""}"></span>` : ""}</button>`).join("")}
+    ${mine ? `<form class="tadd one" id="tadd" data-share="${esc(p)}"><input class="in" id="tname" name="n" placeholder="Add a person" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Add</button></form>` : ""}</div>
+    <p class="meta">${mine ? `They see the roadmap and every task in ${esc(p)}, and add their own. They change only their tasks, tasks they gave, and unassigned ones. Your Details, Source and chat with Claude stay private to you.` : `Muhammad decides who sees ${esc(p)}.`}</p>${mine ? "" : OUT}`);
+}
+const ask = (title, opts, other) => { S.ask = { title, opts, other }; render(); };
+const peopleOpts = (p, cur, run) => [...peopleIn(p), NOBODY].filter(n => leadOf(p) === "Muhammad" || n === ME_NAME).map(n => {
+  const wk = S.tasks.filter(t => ownerOf(t) === n && isOpen(t) && t.due && t.due <= addDays(6)).length;
+  return { label: n === ME_NAME ? "Me" : n, face: n, on: cur === n, sub: n === NOBODY ? "" : `${wk} this week`, run: () => run(n === ME_NAME ? "" : n) }; });
+const dayOpts = run => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ["No date", ""]].map(([l, d]) => ({ label: l, sub: d ? prettyDue(d) : "", run: () => run(d) }));
+const gaveTo = o => o === NOBODY ? "Moved to Unassigned" : o ? `Given to ${o}` : "It is your task now";
+
+// ---------- team keys ----------
+function teamBlock() {
+  const t = S.team || [], sees = n => S.projects.filter(p => (p.members || []).includes(n)).map(p => p.name).join(", ");
+  return `<div class="tblock"><div class="sec">Your team <span class="n">${t.length || ""}</span></div>
+    <p class="meta">Each person gets 1 private key. It opens their own list and the projects you share with them. It also lets their Claude add tasks and ask you questions.</p>
+    ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}">${face(m.name)}<span><b>${esc(m.name)}</b><small>${m.off ? "Can't sign in" : sees(m.name) ? `Sees ${esc(sees(m.name))}` : "No shared projects yet"}</small></span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
+    ${S.newKey ? keyBox() : `<form class="tadd one" id="tadd"><input class="in" id="tname" name="n" placeholder="Name, e.g. Salem" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Make key</button></form><p class="meta">A new key for the same name replaces the old one.</p>`}</div>`;
+}
+const keyBox = () => `<div class="newkey"><p class="meta"><b>The key for ${esc(S.newKey.name)} is ready.</b> Copy this message and send it to ${esc(S.newKey.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="6" readonly>${esc(setupMessage(S.newKey))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`;
+function setupMessage(m) {
+  return `Hi ${m.name}, here is your access to My Tasks. Keep these links private. They work like a password.
+
+1. Open your board:
+${m.site}
+If the phone app asks for a password, paste the same link there.
+
+2. Connect your Claude (optional):
+In Claude: Settings > Connectors > Add custom connector.
+Name: My Tasks
+URL: ${m.url}
+
+3. Then paste this into a Claude chat:
+"Use the My Tasks connector as my work board. When I mention real work or finish a meeting, add my tasks and keep them current. When I need a decision or a fact only Muhammad can give, first look for an answer with list_questions, then ask it with add_question."`;
+}
+
+// ---------- clicks, drag and keys ----------
+async function changeSelected(patch, msg) {
+  const ids = S.sel.slice(), old = ids.map(id => { const t = task(id); return [id, Object.fromEntries(Object.keys(patch).map(k => [k, t[k] || ""]))]; });
+  S.sel = null; render();
+  const run = l => Promise.all(l.map(([id, p]) => api("tasks/" + id, "PATCH", p).then(() => 1, () => 0))).then(async r => { await load(); return r.filter(Boolean).length; });
+  const n = await run(ids.map(id => [id, patch])); if (!n) return;
+  toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, () => run(old));
+}
+async function setShare(p, n, on) { await api(`projects/${encodeURIComponent(p)}/share`, "POST", { name: n, on }); await load(); }
+document.addEventListener("click", async e => {
+  const el = e.target.closest("[data-tm]"); if (!el || swiped) return;
+  const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
+  if (k === "shut" && e.target !== el) return;
+  e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; return render(); }
+  if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
+  if (k === "person") { S.person = S.person === d.n ? "" : d.n; S.sel = null; return redraw(); }
+  if (k === "wkone") { S.scope = d.n === NOBODY ? "none" : d.n === ME_NAME ? "mine" : "all"; S.person = S.scope === "all" ? d.n : ""; S.lay = "list"; return redraw(); }
+  if (k === "lay") { S.lay = d.k; S.sel = null; return redraw(); }
+  if (k === "gby") return ask("Group by", GROUPS.filter(g => g[0] !== "person" || peopleIn(S.view.slice(2)).length > 1).map(([x, l]) => ({ label: l, on: S.gby === x, run: () => { S.gby = x; redraw(); } })));
+  if (k === "sel") { S.sel = S.sel ? null : []; return render(); }
+  if (k === "pick") { if (!canEdit(t)) return toast(`Only ${t.owner} can change this task.`); S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; return render(); }
+  if (k === "bulk") {
+    if (d.k === "status") return ask("Move to", Object.keys(WORD).map(s => ({ label: WORD[s], run: () => changeSelected({ status: s }, `moved to ${WORD[s]}`) })));
+    if (d.k === "due") return ask("Due date", dayOpts(x => changeSelected({ due: x }, x ? `due ${prettyDue(x)}` : "with no date")));
+    return ask("Give to", peopleOpts(S.view.slice(2), null, n => changeSelected({ owner: n }, n === NOBODY ? "moved to Unassigned" : n ? `given to ${n}` : "given to you")));
+  }
+  if (k === "take") return update(id, { owner: "" }, "It is your task now");
+  if (k === "give") return ask("Who does it?", peopleOpts(t.project, ownerOf(t), n => n === t.owner || update(id, { owner: n }, gaveTo(n))), ME_NAME === "Muhammad" && (n => update(id, { owner: n }, gaveTo(n))));
+  if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
+  if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownerOf(x), on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
+  if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
+  if (k === "step") { const x = task(S.open), s = x.steps.map((y, i) => i === +d.i ? { ...y, done: !y.done } : y); return update(x.id, { steps: s }, s.every(y => y.done) ? "All steps done" : s[+d.i].done ? "Step done" : "Step open again"); }
+  if (k === "stepx") { const x = task(S.open); return update(x.id, { steps: x.steps.filter((y, i) => i !== +d.i) }, "Step removed"); }
+  if (k === "share") { S.share = d.p; return render(); }
+  if (k === "tog") { const p = S.share, n = d.n, was = members(p).includes(n); await setShare(p, n, !was); return toast(was ? `${n} no longer sees ${p}` : `${n} now sees ${p}`, () => setShare(p, n, was)); }
+});
+document.addEventListener("submit", e => {
+  if (e.target.id === "stepf") { const v = $("#stepi").value.trim(), t = task(S.open); if (!v) return; $("#stepi").value = ""; update(t.id, { steps: [...(t.steps || []), { t: v, done: false }] }, "Step added"); const i = $("#stepi"); if (i) i.focus(); }
+  if (e.target.id === "otherf") { const v = $("#othern").value.trim(), run = S.ask.other; if (!v) return; $("#othern").value = ""; S.ask = null; run(v); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !(S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  e.stopImmediatePropagation(); render();
+}, true);
+let dragId = 0;
+const clearOver = () => document.querySelectorAll(".over").forEach(x => x.classList.remove("over"));
+document.addEventListener("dragstart", e => { const m = e.target.closest && e.target.closest("[data-drag]"); if (!m) return; dragId = +m.dataset.drag; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragId)); m.classList.add("drag"); });
+document.addEventListener("dragend", () => { dragId = 0; clearOver(); document.querySelectorAll(".mini.drag").forEach(x => x.classList.remove("drag")); });
+document.addEventListener("dragover", e => { const z = dragId && e.target.closest("[data-drop]"); if (!z) return; e.preventDefault(); if (!z.classList.contains("over")) { clearOver(); z.classList.add("over"); } });
+document.addEventListener("drop", e => {
+  const z = dragId && e.target.closest("[data-drop]"); if (!z) return;
+  e.preventDefault(); const t = task(dragId), d = z.dataset, patch = {}; dragId = 0; clearOver(); if (!t) return;
+  if (d.drop === "status") { if (t.status !== d.k) update(t.id, { status: d.k }, `Moved to ${WORD[d.k]}`); return; }
+  const n = d.n === ME_NAME ? "" : d.n; if (n !== t.owner) patch.owner = n; if (d.d !== t.due) patch.due = d.d;
+  if (Object.keys(patch).length) update(t.id, patch, `${nameOf(d.n)}, ${prettyDue(d.d)}`);
+});
+PHONE.addEventListener("change", () => { if (S.tasks) render(); });

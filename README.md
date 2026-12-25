@@ -45,6 +45,15 @@ It calls the inbox tool with `project: "<My Tasks project name>"`, answers on th
 The Majlis checks call `inbox` with `others: true`: Majlis plus any project whose own postman hasn't checked in for 3 hours.
 The register lives in Redis hash `mt:postmen` (project name -> last check time).
 
+## The team
+
+- **People:** each colleague has 1 private key (made on the site: a project's Share button, or Connect Claude). The key signs them in to the website and connects their own Claude. Switching it off signs them out.
+- **What they see:** their own private list, plus every task and the roadmap of projects shared with them (`members` on the project). Projects start private. Muhammad's Details, Source, "your part", star and chat with Claude never leave the server for them. Files, questions and private projects are left out too.
+- **What they change:** their own tasks, tasks they gave, and unassigned ones. Muhammad can change every task in his projects, and cannot see private lists.
+- **Task fields:** `owner` ("" = Muhammad, "Nobody yet" = unassigned), `giver` (who gave it; decides Waiting on others), `maker`, `steps`, `after` (waits for), `repeat` (day, week, month; the next copy is added when one is done), `per` (each colleague's private chat, star and part).
+- `public/team.js` holds the project page, sharing, board, week and selecting; `api/app.js` holds the rules (`canSeeTask`, `canEditTask`, `viewTask`).
+- Test the rules: `node tools/test-team.mjs`.
+
 ## Shared questions box
 
-Each shared project has a **Questions** tab. Salem and Abey ask through their own Claude with a team key, which only opens questions in shared projects. Muhammad answers by number with Claude, and answers move into the master plan. Make and switch off team keys under Connect Claude → Team keys. Full guide: `docs/team-questions.md`.
+Each shared project has a **Questions** tab. Salem and Abey ask through their own Claude with their key. Muhammad answers by number with Claude, and answers move into the master plan. Make and switch off team keys under Connect Claude → Team keys. Full guide: `docs/team-questions.md`.
