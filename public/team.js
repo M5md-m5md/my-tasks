@@ -56,7 +56,7 @@ function projectView(name) {
 
   const o = { noProject: true, face: team && S.scope === "all" && !S.person };
   const sec = (label, l, x = {}, cls = "") => l.length ? `<div class="sec ${cls}">${label} <span class="n">${l.length}</span></div><div class="list">${l.map(t => row(t, { ...o, ...x })).join("")}</div>` : "";
-  const st = s => open.filter(t => t.status === s).sort(byDue), check = sec("Check", st("check"), {}, "check");
+  const st = s => open.filter(t => t.status === s).sort(byDue), oks = PHONE.matches || S.sel ? [] : okFor("p:" + name).filter(t => open.includes(t)), check = okCard(oks, "p:" + name) + sec("Check", st("check").filter(t => !oks.includes(t)), {}, "check");
   const main = gby[0] === "person" ? [...ppl, NOBODY].map(x => sec(`${face(x, "s")}${esc(nameOf(x))}`, open.filter(t => ownerOf(t) === x).sort(byDue), { face: false }, "whos")).join("")
     : gby[0] === "status" ? check + sec("Doing", st("doing")) + sec("To do", st("todo"))
     : check + grouped(open.filter(t => t.status !== "check"), o);

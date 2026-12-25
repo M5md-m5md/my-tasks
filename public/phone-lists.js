@@ -1,6 +1,7 @@
 "use strict";
-// The lists on the phone: My Work in 3 parts (what needs your OK, 5 tasks to do next, the rest folded), and Waiting.
-// Laptops use workView() and waitingView() in app.js. Loaded before app.js; styles are in phone.css.
+// The lists: My Work in 3 parts (what needs your OK, 5 tasks to do next, the rest folded), and Waiting.
+// The phone pages are here; laptops lay out the same parts in workView() and waitingView() in app.js.
+// Loaded before app.js; styles are in phone.css and laptop.css.
 const NEXT_MAX = 5;
 const inPf = t => !S.pf || t.project === S.pf;
 // Everything finished that waits for your OK, whoever did it
@@ -18,12 +19,14 @@ function nextRank(t) {
 // The tasks to do next: starred first, then due today, late (oldest first), this week, started, the rest. A task that waits for another one can't be next.
 const doNext = open => open.filter(t => !blocker(t)).sort((a, b) => nextRank(a) - nextRank(b) || (a.due || "").localeCompare(b.due || "") || byStart(a) - byStart(b) || a.id - b.id).slice(0, NEXT_MAX);
 
-const okRow = t => row(t, { by: t.owner });
+// Approvals shown by one card: "work" = all, "waiting" = other people's work, "p:Name" = one project
+const okFor = where => where.startsWith("p:") ? S.tasks.filter(t => canApprove(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : approvals().filter(t => where === "work" || t.owner);
+const okRow = (t, where) => row(t, PHONE.matches ? { by: t.owner } : { sub: t.owner ? `From ${esc(t.owner)}` : "", noProject: where.startsWith("p:"), work: true });
 function okCard(list, where) {
   if (!list.length) return "";
   const open = S.okList === where, n = list.length;
   return `<div class="okc"><button class="okt" data-pw="oklist" data-k="${where}" aria-expanded="${open}"><b>${n} need${n > 1 ? "" : "s"} your OK</b><small>${open ? "Hide the list" : "See the list"}</small></button><button class="okgo" data-pw="start" data-k="${where}">${n > 1 ? "Start" : "Open"}</button></div>
-    ${open ? `<div class="list">${list.map(okRow).join("")}</div>` : ""}`;
+    ${open ? `<div class="list">${list.map(t => okRow(t, where)).join("")}</div>` : ""}`;
 }
 const FOLDS = [["today", "Due today", t => bucket(t.due) === "today"], ["late", "Late", t => bucket(t.due) === "late"], ["soon", "Coming up", t => t.due > addDays(0)], ["nodate", "No date yet", t => !t.due]];
 function fold2(k, label, list, more) {
@@ -32,24 +35,31 @@ function fold2(k, label, list, more) {
   return `<button class="dfold lf" data-pw="fold" data-k="${k}" aria-expanded="${open}">${label} <span class="n">${list.length}${more ? " more" : ""}</span>${list.some(t => t.news) ? '<u class="nd" title="New reply"></u>' : ""}<i>${open ? "Hide" : "Show"}</i></button>
     ${open ? k === "soon" ? grouped(list) : `<div class="list">${list.map(t => row(t)).join("")}</div>` : ""}`;
 }
-function doneLine(mine, filter) {
+function doneCounts() {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  const done = S.tasks.filter(t => !t.owner && t.status === "done" && inPf(t)), at = t => t.doneAt || t.updated;
-  return `<div class="pwtop"><button class="pwsum" data-pw="sum" aria-expanded="${!!S.showSum}">${done.filter(t => isToday(at(t))).length} done today · ${done.filter(t => new Date(at(t)) >= start).length} this week</button>${filter}</div>${S.showSum ? progress() : ""}`;
+  const at = t => t.doneAt || t.updated, done = S.tasks.filter(t => !t.owner && t.status === "done" && inPf(t)), list = done.filter(t => new Date(at(t)) >= start).sort((a, b) => String(at(b)).localeCompare(String(at(a))));
+  return { today: done.filter(t => isToday(at(t))).length, week: list.length, list };
 }
+function doneLine(filter) {
+  const d = doneCounts();
+  return `<div class="pwtop"><button class="pwsum" data-pw="sum" aria-expanded="${!!S.showSum}">${d.today} done today · ${d.week} this week</button>${filter}</div>${S.showSum ? progress() : ""}`;
+}
+function workParts(mine) {
+  const todo = mine.filter(t => t.status !== "check"), open = todo.filter(inPf), next = doNext(open);
+  return { todo, open, next, rest: open.filter(t => !next.includes(t)).sort(byDue) };
+}
+const nextList = (next, open, ok) => next.length ? `<div class="sec">Do next <span class="n">${next.length}</span></div><div class="list">${next.map(t => row(t)).join("")}</div>`
+  : !open.length ? `<div class="empty"><b>${ok.length ? "Nothing else to do" : "All clear"}</b><span>Tap + to add a task.</span></div>` : "";
+const restFolds = (rest, next) => FOLDS.map(([k, label, f]) => fold2(k, label, rest.filter(f), next.some(f))).join("");
 function phoneWork(mine) {
-  const todo = mine.filter(t => t.status !== "check"), open = todo.filter(inPf), next = doNext(open), rest = open.filter(t => !next.includes(t)).sort(byDue);
-  const ok = approvals();
-  return head("My Work", "", "", true) + doneLine(mine, projFilter([...todo, ...S.tasks.filter(canApprove)])) + okCard(ok, "work") +
-    (next.length ? `<div class="sec">Do next <span class="n">${next.length}</span></div><div class="list">${next.map(t => row(t)).join("")}</div>`
-      : !open.length ? `<div class="empty"><b>${ok.length ? "Nothing else to do" : "All clear"}</b><span>Tap + to add a task.</span></div>` : "") +
-    FOLDS.map(([k, label, f]) => fold2(k, label, rest.filter(f), next.some(f))).join("") +
-    holdFold(S.tasks.filter(t => !t.owner && inPf(t))) + doneFold("today");
+  const { todo, open, next, rest } = workParts(mine), ok = approvals();
+  return head("My Work", "", "", true) + doneLine(projFilter([...todo, ...S.tasks.filter(canApprove)])) + okCard(ok, "work") + nextList(next, open, ok) + restFolds(rest, next) +
+    holdFold(S.tasks.filter(t => !t.owner && inPf(t))) + doneFold();
 }
 // Waiting: only what others still have to do. What they finished waits for your OK in the card on top.
+const waitParts = theirs => ({ pool: theirs.filter(t => !canApprove(t) && inPf(t)), ok: okFor("waiting") });
 function phoneWaiting(theirs) {
-  const wait = theirs.filter(t => !canApprove(t)), pool = wait.filter(inPf), people = [...new Set(pool.map(t => t.owner))].sort();
-  const ok = approvals().filter(t => t.owner);
+  const { pool, ok } = waitParts(theirs), people = [...new Set(pool.map(t => t.owner))].sort();
   return head("Waiting on others", "", "", true) + `<div class="pwtop end">${projFilter(theirs)}</div>` + okCard(ok, "waiting") +
     (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("")
       : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t)));
@@ -77,6 +87,9 @@ function workRow(t, edit) {
   return edit && canApprove(t) && !t.waiting && /\b(read|look|review|check|approve|see|watch|listen)\b/i.test(t.ask || "") ? `<button class="owork none" data-pw="asklink">No link here yet<b>Ask Claude for it</b></button>` : "";
 }
 
+// On the laptop: open the work, approve it or ask for a change, right under "Your part"
+const okBar = (t, edit) => !canApprove(t) ? "" : `<div class="okbar">${workRow(t, edit)}<button class="okyes" ${inRun() ? 'data-pw="ok"' : 'data-status="done"'}>Approve</button><button class="okno" data-pw="change">Ask for a change</button></div>`;
+
 // ---------- going through the approvals one at a time ----------
 const inRun = () => !!S.run && S.run === S.seq; // opening a task from a list makes a new S.seq, which ends the run
 function runCount(t) {
@@ -88,10 +101,17 @@ document.addEventListener("click", async e => {
   const el = e.target.closest("[data-pw]"); if (!el || swiped) return;
   e.stopImmediatePropagation();
   const k = el.dataset.pw, v = el.dataset.k;
+  if (k === "link") return; // the browser opens it; the row stays closed
+  if (k === "change") { const d = $("#draft"); d.placeholder = "What should change?"; return d.focus(); }
+  if (k === "goto") {
+    if (!(S.folds || []).includes(v)) { S.folds = [...(S.folds || []), v]; render(); }
+    const to = document.querySelector(`.lf[data-k="${v}"]`) || $(".main .list"); // no fold: those tasks are all in Do next
+    return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  }
   if (k === "oklist") { S.okList = S.okList === v ? "" : v; return render(); }
   if (k === "sum") { S.showSum = !S.showSum; return render(); }
   if (k === "fold") { const f = S.folds || []; S.folds = f.includes(v) ? f.filter(x => x !== v) : [...f, v]; return render(); }
-  if (k === "start") { S.run = S.seq = approvals().filter(t => v === "work" || t.owner).map(t => t.id); return openTask(S.seq[0]); }
+  if (k === "start") { S.run = S.seq = okFor(v).map(t => t.id); return openTask(S.seq[0]); }
   if (k === "asklink") {
     const t = task(S.open); el.disabled = true;
     try { merge(await api(`tasks/${t.id}/msg`, "POST", { text: "Please add the link to the finished work on this task, so I can open it before I approve it." })); } catch (err) { el.disabled = false; return; }

@@ -1,0 +1,39 @@
+/* The lists and approvals on a laptop. Markup is in phone-lists.js and app.js. Loaded only on screens 900px and wider. */
+.main .vt small{font-size:14.5px}
+.main .chips{flex-wrap:wrap;margin-bottom:14px}
+/* what needs your OK */
+.okc{display:flex;align-items:center;gap:14px;border-radius:24px;padding:12px 14px 12px 22px;margin-bottom:12px;background:light-dark(#FAE58F,rgba(242,208,75,.17))}
+.okt{flex:1;min-height:46px;text-align:start;display:grid;align-content:center;gap:1px}
+.okt b{font-size:18px;font-weight:650;letter-spacing:-.01em}.okt small{font-size:13.5px;color:light-dark(#6B5200,#F2D04B)}
+.okgo{min-height:42px;padding:0 24px;border-radius:14px;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);font-size:15px;font-weight:600}
+.okt:hover small{text-decoration:underline}
+.okc+.list{margin-bottom:14px}
+.ptools+.okc{margin-top:14px}
+.main .list .due.late{color:#FF9C8A}
+.rowork{font-size:12.5px;font-weight:600;color:inherit;text-decoration:none;white-space:nowrap;padding:4px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.24)}
+.rowork:hover{background:#F2D04B;border-color:#F2D04B;color:#1D2023}
+/* the rest, folded */
+.main .dfold.lf,.main .dfold.lf~.dfold{margin:8px 0 0;min-height:48px;padding-inline:18px;font-size:15px}
+.main .list+.dfold.lf{margin-top:14px}
+.dfold.lf{scroll-margin-top:20px}
+.dfold .nd{width:8px;height:8px;border-radius:50%;background:#F2D04B;margin-inline-start:2px}
+.lf+.list,.lf+.sec{margin-top:8px}
+.sec .nl{margin-inline-start:10px;font-size:13px;font-weight:600;color:var(--red)}
+.sec[id]{scroll-margin-top:20px}
+/* right column */
+.srest{margin:0;padding:8px 6px;font-size:13.5px;color:var(--dim)}
+.scard .wbars{display:flex;justify-content:space-between;padding:4px 6px 8px;height:92px;width:100%}
+.scard .wb{flex:1}
+.dlist{max-height:220px;overflow:auto;border-top:1px solid var(--line)}
+/* the open task: the work, Approve, or a change */
+.stack .panel.bare{height:min(700px,calc(100dvh - 60px))}
+.okbar{display:flex;flex-wrap:wrap;gap:8px}
+.okbar>*{min-height:42px;padding:0 18px;border-radius:14px;font-size:14.5px;font-weight:600}
+.okyes{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}
+.okno{border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.22));color:var(--ink)}.okno:hover{background:var(--chip)}
+.owork{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;color:var(--ink);text-decoration:none;text-align:start;border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.22))}
+.owork:hover{background:var(--chip)}
+.owork svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.owork.none{border:0;padding:0 2px;min-height:32px;font-weight:400;color:var(--dim)}.owork.none:hover{background:none}.owork.none b{font-weight:600;color:var(--ink);text-decoration:underline}
+.orun{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.orun button{min-height:32px;padding:0 10px;font-size:14px;font-weight:600;color:var(--ink);border-radius:10px}.orun button:hover{background:var(--chip)}
