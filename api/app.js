@@ -545,7 +545,8 @@ async function askCode(a) {
   const known = await listProjects(), names = [...new Set(String(a.project || "").split(",").map(x => clean(x, 60)).filter(Boolean))].map(n => { const p = known.find(x => same(x.name, n)); if (!p) throw new UserError(`There is no project called ${n} on My Tasks.`); return p.name; });
   const from = clean(a.from, 80); if (!names.length || names.length > 5) throw new UserError("Say which My Tasks project this chat looks after (project), 1 to 5 names.");
   if (!from) throw new UserError("Say the name of this Claude project (from), so Muhammad knows who is asking.");
-  const old = (await lockList()).filter(l => l.state === "asked"); for (const l of old) if (Date.now() - Date.parse(l.at) > 7 * 86400e3 || (same(l.from, from) && l.projects.join() === names.join())) await redis("HDEL", "mt:locks", l.id);
+  // a new request replaces the older one from the same chat, so its old code can never be allowed
+  const old = (await lockList()).filter(l => l.state === "asked"); for (const l of old) if (Date.now() - Date.parse(l.at) > 7 * 86400e3 || same(l.from, from)) await redis("HDEL", "mt:locks", l.id);
   if (old.length > 15) throw new UserError("Too many projects are waiting for Allow. Muhammad must answer those first.");
   const rnd = crypto.getRandomValues(new Uint8Array(20)), code = "note-" + Buffer.from(rnd.slice(0, 18)).toString("base64url"), word = `${WORDS[rnd[18] % WORDS.length]} ${10 + rnd[19] % 90}`;
   await saveLock({ id: await redis("INCR", "mt:lockseq"), projects: names, from, word, hash: await sha("lock:" + code), state: "asked", at: now() });
