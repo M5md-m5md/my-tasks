@@ -6,7 +6,7 @@ root = pathlib.Path(__file__).resolve().parent.parent
 data = (pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else root / "tools/preview-data.json").read_text().replace("<", "\\u003c")
 mock = (root / "tools/preview-mock.js").read_text().replace("__DATA__", data)
 css = (root / "public/app.css").read_text() + "\n@media(max-width:899px){\n" + (root / "public/phone.css").read_text() + "\n}\n@media(min-width:900px){\n" + (root / "public/laptop.css").read_text() + "\n}"
-js = "</script>\n<script>".join((root / "public" / f).read_text() for f in ("team.js", "phone.js", "phone-lists.js", "app.js"))
+js = "</script>\n<script>".join((root / "public" / f).read_text() for f in ("team.js", "phone.js", "laptop.js", "phone-lists.js", "app.js"))
 extra = """.pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--asoft);color:var(--amber);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);pointer-events:none;white-space:nowrap}
 body:has(.veil) .pvbar{display:none}
 .main{padding-top:calc(46px + env(safe-area-inset-top))!important}"""

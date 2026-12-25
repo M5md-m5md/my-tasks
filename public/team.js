@@ -97,12 +97,6 @@ function selBar() {
 }
 
 // ---------- inside a task ----------
-function teamChips(t, edit) {
-  const off = edit ? "" : "disabled", b = t.after ? task(t.after) : null;
-  return (t.owner ? `<button class="pchip" data-tm="give" data-id="${t.id}" ${off}>${faces(t, "xs")}<span>${esc(t.owner)}</span></button>` : `<button class="pchip unset" data-tm="give" data-id="${t.id}"><i>+</i><span>Assign</span></button>`) +
-    (t.repeat || edit ? `<button class="pchip ${t.repeat ? "" : "quiet"}" data-tm="rep" data-id="${t.id}" ${off}><i>↻</i><span>${t.repeat ? REPEAT[t.repeat] : "Repeat"}</span></button>` : "") +
-    (b || edit ? `<button class="pchip cwait ${b ? "" : "quiet"}" data-tm="after" data-id="${t.id}" ${off}><i>⧗</i><span>${b ? `${b.status === "done" ? "Was waiting for" : "Waits for"} “${esc(b.title)}”` : "Waits for"}</span></button>` : "");
-}
 function stepsBox(t, edit) {
   const st = t.steps || []; if (!st.length && !edit) return "";
   return `<div class="steps2">${st.length ? `<small>Steps, ${st.filter(s => s.done).length} of ${st.length} done</small>` : ""}${st.map((s, i) => `<div class="stp ${s.done ? "on" : ""}"><button ${edit ? `data-tm="step" data-i="${i}"` : "disabled"}><span class="cbx ${s.done ? "on" : ""}"></span>${esc(s.t)}</button>${edit ? `<button class="sx" data-tm="stepx" data-i="${i}" aria-label="Remove this step">×</button>` : ""}</div>`).join("")}${edit ? `<form id="stepf"><input id="stepi" placeholder="+ Add a step" aria-label="Add a step" autocomplete="off" maxlength="200"></form>` : ""}</div>`;

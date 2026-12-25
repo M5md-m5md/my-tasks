@@ -89,9 +89,6 @@ function workRow(t, edit) {
   return edit && canApprove(t) && !t.waiting && /\b(read|look|review|check|approve|see|watch|listen)\b/i.test(t.ask || "") ? `<button class="owork none" data-pw="asklink">No link here yet<b>Ask Claude for it</b></button>` : "";
 }
 
-// On the laptop: open the work, approve it or ask for a change, right under "Your part"
-const okBar = (t, edit) => !canApprove(t) ? "" : `<div class="okbar">${workRow(t, edit)}<button class="okyes" ${inRun() ? 'data-pw="ok"' : 'data-status="done"'}>Approve</button><button class="okno" data-pw="change">Ask for a change</button></div>`;
-
 // ---------- going through the approvals one at a time ----------
 const inRun = () => !!S.run && S.run === S.seq; // opening a task from a list makes a new S.seq, which ends the run
 function runCount(t) {

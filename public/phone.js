@@ -1,7 +1,7 @@
 "use strict";
 // The open task on the phone ("the mix"): the name, your part, and 1 big button. Everything else is 1 tap away.
 // The task decides what shows: an approval shows Approve, a long task shows its steps, a task someone else has shows Remind.
-// Laptops use panel() in app.js. Loaded before app.js; styles are in phone.css.
+// Laptops use laptop.js, which shares the parts below. Loaded before app.js; styles are in phone.css.
 const PI = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
@@ -41,10 +41,14 @@ function mLast(t) {
   const line = String(m.text).split("\n").map(x => x.replace(/https?:\/\/\S+/g, "").trim()).find(x => x && !/^links?:?$/i.test(x)) || "Claude sent a link";
   return mBtn("chat", `<span>${pi("chat")}</span><b>${esc(line)}</b>${pi("go")}`, "olast");
 }
+// The one thing to read first: your part, or where the task is. Returns [look, label, text]
+function mPart(t) {
+  const b = briefOf(t);
+  return b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : !isMine(t) && t.owner !== NOBODY ? `With ${whoText(t)}` : "Where it is", b.now];
+}
 function mTask(t, edit) {
-  const b = briefOf(t), late = t.due && t.due < addDays(0) && isOpen(t), st = t.steps || [], wait = blocker(t);
-  const part = b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : !isMine(t) && t.owner !== NOBODY ? `With ${whoText(t)}` : "Where it is", b.now];
-  const open = st.length && isOpen(t) && !canApprove(t), day = mDay(t.due);
+  const late = t.due && t.due < addDays(0) && isOpen(t), st = t.steps || [], wait = blocker(t);
+  const part = mPart(t), open = st.length && isOpen(t) && !canApprove(t), day = mDay(t.due);
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
     <div class="pleft obody"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
@@ -59,26 +63,33 @@ function mTask(t, edit) {
       <div class="o4b ${edit ? "" : "two"}">${edit ? `<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button>` : ""}${mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
 }
 const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
+const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${edit ? "" : "disabled"}><span>${label}</span><b>${val}</b>${edit ? pi("go") : ""}</button>`;
+// The settings you rarely touch
+function mRest(t, edit) {
+  const w = t.after ? task(t.after) : null;
+  return `<label class="orow"><span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}>${edit ? pi("go") : ""}</label>
+      ${edit && others(t).some(canTell) && !tellOf(t) && isOpen(t) && t.status !== "check" && ME_NAME === "Muhammad" ? mRow(edit, "Slack", "Tell " + esc(andList(others(t).filter(canTell))), `data-tm="tellnew" data-id="${t.id}"`) : ""}
+      ${mRow(edit, "Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
+      ${mRow(edit, "Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
+      <button class="orow" data-act="star" aria-pressed="${!!t.star}"><span>Top 3</span><b></b><i class="sw ${t.star ? "on" : ""}"></i></button></div>
+    <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
+}
+const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1] && !skip.includes(x[1])).map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join(""); };
+const mFolds = t => `<div class="ogrp ofold"><button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}${sourceBox(t)}${hist(t)}</div>`;
 function mMore(t, edit) {
-  const off = edit ? "" : "disabled", go = edit ? pi("go") : "", w = t.after ? task(t.after) : null, b = briefOf(t);
-  const row = (label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${off}><span>${label}</span><b>${val}</b>${go}</button>`;
-  const text = [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1]);
+  const row = (...x) => mRow(edit, ...x);
   return `${mHead("More")}<div class="pleft obody">
     <div class="ogrp">${row("Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, 'data-mo="status"')}
       ${row("Due", t.due ? prettyDue(t.due) : "No date", 'data-act="dpick"', t.due && t.due < addDays(0) && isOpen(t) ? "late" : "")}
       ${row("Who", !t.owner ? "Me" : esc(t.owner), `data-tm="give" data-id="${t.id}"`)}
-      <label class="orow"><span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}>${go}</label>
-      ${edit && others(t).some(canTell) && !tellOf(t) && isOpen(t) && t.status !== "check" && ME_NAME === "Muhammad" ? row("Slack", "Tell " + esc(andList(others(t).filter(canTell))), `data-tm="tellnew" data-id="${t.id}"`) : ""}
-      ${row("Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
-      ${row("Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
-      <button class="orow" data-act="star" aria-pressed="${!!t.star}"><span>Top 3</span><b></b><i class="sw ${t.star ? "on" : ""}"></i></button></div>
-    <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
+      ${mRest(t, edit)}
     <div class="osteps">${stepsBox(t, edit)}</div>
-    <div class="ogrp otext">${text.map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join("")}</div>
-    <div class="ogrp ofold"><button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}${sourceBox(t)}${hist(t)}</div></div>`;
+    <div class="ogrp otext">${mText(t)}</div>
+    ${mFolds(t)}</div>`;
 }
-const mChat = t => `${mHead("Claude")}<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
+const mTalk = t => `<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
   <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
+const mChat = t => mHead("Claude") + mTalk(t);
 const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span><i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
 
 function phonePanel(t) {
@@ -92,7 +103,7 @@ function phonePanel(t) {
 document.addEventListener("click", e => {
   const pick = e.target.closest(".op .dsheet [data-status]");
   if (pick) { M.status = false; if (pick.dataset.status === task(S.open).status) render(); } // app.js saves a new status
-  const el = e.target.closest("[data-mo]"); if (!el || swiped || !S.open) return;
+  const el = e.target.closest("[data-mo]"); if (!el || !PHONE.matches || swiped || !S.open) return;
   const k = el.dataset.mo, show = (patch, anim = "") => { Object.assign(M, patch, { anim }); render(); M.anim = ""; };
   if (k === "shut") { if (e.target === el) show({ status: false }); return; }
   e.stopImmediatePropagation();

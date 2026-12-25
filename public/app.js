@@ -512,15 +512,10 @@ function briefOf(t) {
   const lastAi = [...(t.msgs || [])].reverse().find(m => m.from === "Claude"), due = t.due ? prettyDue(t.due) : "", lateD = t.due && t.due < addDays(0);
   const own = isMine(t), free = t.owner === NOBODY, given = isGiven(t), written = !!(t.now && t.now.trim());
   const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${whoText(t)} ${does(t, "is", "are")} working on it.`) : own || free ? "Not started yet." : `With ${whoText(t)}. Not started yet.`;
-  const ask = written ? (t.ask || (own && t.giver && t.giver !== ME_NAME && isOpen(t) && due ? `Finish it by ${due}.` : "")) : t.status === "hold" ? "" : t.status === "check" && (own || given) ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
-  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? "The task closes when you tap Done." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${whoText(t)} ${does(t, "delivers", "deliver")}${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
+  const ask = written ? (t.ask || (own && t.giver && t.giver !== ME_NAME && isOpen(t) && due ? `Finish it by ${due}.` : "")) : t.status === "hold" ? "" : t.status === "check" && (own || given) ? "Check the work. Tap Approve if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
+  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? "The task closes when you tap Approve." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${whoText(t)} ${does(t, "delivers", "deliver")}${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
   return { ask, now, next, what };
-}
-function cardBrief(t, bar = "") {
-  const { ask, now, next, what } = briefOf(t);
-  const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
-  return `${ask ? `<div class="tbrief lead">${row("ask", "Your part", ask)}</div>` : ""}${bar}<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${next ? row("next", "Next", next) : ""}${!ask && t.status !== "done" ? row("none", "Your part", t.status === "hold" ? "Nothing while it's on hold." : "Nothing for now.") : ""}</div>`;
 }
 // Source: where the task came from: the words that started it, the chat it came from, and a link back
 // Source, as plain words: which Claude project or chat the task came from, and the prompt that started it. No links.
@@ -633,35 +628,7 @@ function summary(t) {
 }
 function panel(t) {
   if (!t) return "";
-  if (PHONE.matches) return phonePanel(t);
-  const msgs = story(t), edit = canEdit(t);
-  const seqS = (S.seq || []).filter(id => task(id)), at = seqS.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seqS.length - 1 - at);
-  return `<div class="veil" data-act="close"><div class="stack">${behind > 1 ? `<div class="ghost g2"></div>` : ""}${behind > 0 ? `<div class="ghost g1"></div>` : ""}<section class="panel bare${edit ? "" : " ro"}${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
-    <div class="pleft">
-      <div class="ptop"><span class="pcrumb">${runCount(t)}</span>${(() => { const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(t.id); return seq.length > 1 && i >= 0 ? `<span class="pnav"><button data-act="prev" aria-label="Previous task" ${i ? "" : "disabled"}>‹</button><button data-act="next" aria-label="Next task" ${i < seq.length - 1 ? "" : "disabled"}>›</button></span>` : ""; })()}<button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
-      <textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task" ${edit ? "" : "readonly"}>${esc(t.title)}</textarea>
-      <div class="pchips">
-        <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}></label>
-        <button class="pchip" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}><i>◷</i><span>${prettyDue(t.due)}</span></button>
-        ${teamChips(t, edit)}
-      </div>
-      <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
-      ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}
-      <div class="pdots">${Object.keys(WORD).filter(s => edit || t.status === s).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" ${edit ? "" : "disabled"} data-status="${s}">${WORD[s]}</button>`).join("")}</div>
-      ${cardBrief(t, okBar(t, edit))}
-      ${tellLine(t, edit)}
-      ${stepsBox(t, edit)}
-      <button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>
-      ${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}
-      ${sourceBox(t)}
-      ${hist(t)}
-    </div>
-    <div class="pright"><div class="pchat"><div class="thread">${msgs}
-      ${t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? "Sent. Claude answers within the hour." : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : ""}</div></div>
-      <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
-        <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
-        <button class="sendb" aria-label="Send">${ICON.send}</button></form></div>
-  </div>${S.dpick ? datePick(t) : ""}</section></div></div>`;
+  return PHONE.matches ? phonePanel(t) : laptopPanel(t);
 }
 function nextDow(dow, minAdd = 0) { const d = new Date(); d.setDate(d.getDate() + minAdd); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return iso(d); }
 function datePick(t) {

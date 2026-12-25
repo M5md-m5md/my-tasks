@@ -25,13 +25,60 @@
 .scard .wbars{display:flex;justify-content:space-between;padding:4px 6px 8px;height:92px;width:100%}
 .scard .wb{flex:1}
 .dlist{max-height:220px;overflow:auto;border-top:1px solid var(--line)}
-/* the open task: the work, Approve, or a change */
-.stack .panel.bare{height:min(700px,calc(100dvh - 60px))}
-.okbar{display:flex;flex-wrap:wrap;gap:8px}
-.okbar>*{min-height:42px;padding:0 18px;border-radius:14px;font-size:14.5px;font-weight:600}
-.okyes{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}
-.okno{border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.22));color:var(--ink)}.okno:hover{background:var(--chip)}
-.owork{flex:1 1 100%;display:flex;align-items:center;justify-content:space-between;color:var(--ink);text-decoration:none;text-align:start;border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.22))}
+/* ---------- the open task (laptop.js) ---------- */
+.lp{--y:#F2D04B;--fill:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.05));--q:light-dark(#5C6267,#A9AFB4)}
+.lp .panel.bare{height:min(700px,calc(100dvh - 60px));background:light-dark(#F1F3F4,#25282C)}
+.lp button svg{width:18px;height:18px}
+.lp button:disabled{cursor:default}
+.lleft{display:flex;flex-direction:column;min-height:0;padding:22px 26px}
+.lproj{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--q);display:flex;align-items:center;gap:10px;min-height:32px}.lproj>span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lp .panel.bare .ttl{flex:none;font-size:25px;line-height:1.18;font-weight:650;letter-spacing:-.022em;padding:0;border:0;background:none;outline:none;width:100%}
+/* status, due date and person: 3 equal buttons, each opens its own list */
+.lfacts{flex:none;position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0 14px}
+.lf3{display:grid;gap:1px;padding:9px 12px 10px;border-radius:14px;text-align:start;background:var(--fill);box-shadow:inset 0 0 0 1px light-dark(rgba(27,30,33,.13),rgba(255,255,255,.12))}
+.lf3 small{font-size:12.5px;color:var(--q)}
+.lf3 span{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600}.lf3 b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lf3 svg{width:14px!important;height:14px!important;opacity:.6;transform:rotate(90deg)}
+.lf3:not(:disabled):hover,.lf3[aria-expanded=true]{box-shadow:inset 0 0 0 1.5px light-dark(#1B1E21,#F2D04B)}
+.lf3.late b{color:var(--red)}
+.sd{display:inline-block;width:10px;height:10px;border-radius:50%;background:light-dark(#8A9197,#A9AFB4);flex:none}.sd.doing{background:#4A7BD0}.sd.check{background:#D9A400}.sd.done{background:#2E9E5B}.sd.hold{background:none;box-shadow:inset 0 0 0 2.5px light-dark(#8A9197,#A9AFB4)}
+.lmenu,.lfacts .dsheet{position:absolute;z-index:6;top:calc(100% + 6px);left:0;width:320px;padding:6px;border-radius:18px;background:light-dark(#fff,#30343A);box-shadow:0 0 0 1px var(--line),0 18px 44px rgb(0 0 0/.28);display:grid;gap:2px;animation:fadein .12s ease-out}
+.lfacts .dpick{display:contents}.lfacts .dsheet{left:auto;right:0}.lfacts .dh{display:none}
+.lmenu button{display:grid;grid-template-columns:10px 1fr 16px;align-items:center;gap:0 12px;padding:8px 12px;border-radius:12px;text-align:start}
+.lmenu b{font-size:15px;font-weight:600}.lmenu small{grid-column:2;font-size:13px;color:var(--q)}
+.lmenu button:hover,.lmenu button:focus-visible{background:var(--chip);outline:none}.lmenu .on{background:var(--chip)}
+/* the task */
+.lp .panel.bare .pleft{flex:1;min-height:0;overflow:auto;padding:0 0 12px;gap:12px;overscroll-behavior:contain}
+.oask{border-radius:18px;padding:14px 17px 16px;background:light-dark(#FAE58F,rgba(242,208,75,.17));display:grid;gap:3px}
+.oask small{font-size:13px;font-weight:500;color:light-dark(#6B5200,#F2D04B)}
+.oask p{margin:0;font-size:17px;line-height:1.36;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+.oask.none{background:var(--chip)}.oask.none small{color:var(--q)}.oask.none p{font-weight:500}
+.lnext{margin:0;padding:0 2px;font-size:14.5px;line-height:1.45;overflow-wrap:anywhere}.lnext small{display:block;font-size:13px;color:var(--q)}
+.lwait{display:flex;align-items:center;gap:10px;min-height:36px;font-size:14.5px;text-align:start;color:var(--ink)}.lwait svg{color:var(--q)}.lwait b{font-weight:400}
+.lp .steps2 small{font-size:13px;color:var(--q)}
+.lmore{display:flex;align-items:center;gap:6px;align-self:flex-start;min-height:36px;font-size:14.5px;font-weight:600;color:var(--q)}.lmore:hover{color:var(--ink)}
+.lmore svg{width:14px!important;height:14px!important;transform:rotate(90deg);transition:transform .15s}.lmore[aria-expanded=true] svg{transform:rotate(-90deg)}
+.ogrp{border-radius:16px;background:var(--fill);overflow:hidden}
+.orow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 14px;font-size:14.5px;text-align:start}.orow+.orow{border-top:1px solid var(--line)}
+.orow>span{flex:none;color:var(--q)}.orow b,.orow input{flex:1;font-weight:500;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.orow input{border:0;background:none;outline:none;padding:0;height:30px}
+.orow input::-webkit-calendar-picker-indicator{display:none!important}
+.orow svg{width:13px!important;height:13px!important;opacity:.5}.orow:not(:disabled):hover{background:var(--chip)}
+.otext{padding:4px 14px}.otext div{padding:9px 0}.otext div+div{border-top:1px solid var(--line)}.otext small{font-size:12.5px;color:var(--q)}.otext p{margin:0;font-size:14.5px;overflow-wrap:anywhere}
+.lp .ofold{padding:4px 14px;display:grid;gap:4px}.lp .ofold .histbtn{min-height:38px;font-size:14.5px;color:var(--ink);margin:0!important}
+.lp .ofold .psum,.lp .ofold .srcbox,.lp .ofold .hist{margin-bottom:10px}
+/* 1 big button */
+.lfoot{flex:none;padding-top:12px}
+.omain,.osec{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;border-radius:16px;font-size:16px;font-weight:600}
+.omain{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}.omain svg{stroke-width:2.4}
+.omain.soft,.osec{background:var(--chip);color:var(--ink)}.osec{font-weight:500}
+.omain:hover,.osec:hover{filter:brightness(light-dark(1.25,1.06))}
+.oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+/* the chat, with the arrows and X on top */
+.lchead{flex:none;display:flex;align-items:center;gap:4px;padding:8px 8px 0 18px;min-height:48px}.lchead>b{flex:1;font-size:15px;font-weight:600}
+.lchead button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}.lchead button:not(:disabled):hover{background:var(--chip)}.lchead button:disabled{opacity:.3}
+.lchead .ox{background:var(--chip);margin-inline-start:6px}
+body:has(.lp) .toast{bottom:14px}
+.owork{flex:none;min-height:46px;padding:0 16px;border-radius:14px;font-size:15px;font-weight:600;display:flex;align-items:center;gap:10px;justify-content:space-between;color:var(--ink);text-decoration:none;text-align:start;border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.22))}
 .owork:hover{background:var(--chip)}
 .owork svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .owork.none{border:0;padding:0 2px;min-height:32px;font-weight:400;color:var(--dim)}.owork.none:hover{background:none}.owork.none b{font-weight:600;color:var(--ink);text-decoration:underline}
