@@ -613,8 +613,8 @@ function linkify(html) {
 // Details: the summary lines first, then dated updates as a short timeline (newest first, older ones folded)
 function notesView(notes, id) {
   const lines = String(notes).split("\n").map(x => x.trim()).filter(Boolean), sum = [], ups = [];
-  let inUps = false;
-  lines.forEach(l => { if (/^updates:?$/i.test(l)) { inUps = true; return; } if (/^links?:/i.test(l)) { sum.push(l); return; } const m = l.match(/^(\d{4}-\d{2}-\d{2}):\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+\d{1,2}\s+\w{3}\w*:\s*)?(.*)$/); if (m) ups.push([m[1], m[2]]); else if (inUps) ups.push(["", l.replace(/^[-•]\s*/, "")]); else sum.push(l); });
+  const dated = (task(id) || {}).due; let inUps = false;
+  lines.forEach(l => { if (dated && /^(?:\d{4}-\d{2}-\d{2}:\s*)?due (?:by |on )?(?:[a-z]{3,9},? )?\d{1,2} [a-z]{3,9}(?: \d{4})?\.?$/i.test(l)) return; if (/^updates:?$/i.test(l)) { inUps = true; return; } if (/^links?:/i.test(l)) { sum.push(l); return; } const m = l.match(/^(\d{4}-\d{2}-\d{2}):\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+\d{1,2}\s+\w{3}\w*:\s*)?(.*)$/); if (m) ups.push([m[1], m[2]]); else if (inUps) ups.push(["", l.replace(/^[-•]\s*/, "")]); else sum.push(l); });
   ups.reverse();
   const open = S.allUps === id, shown = open ? ups : ups.slice(0, 1);
   return (sum.length ? `<div class="nsum">${sum.map(l => `<p>${linkify(esc(l))}</p>`).join("")}</div>` : "") +

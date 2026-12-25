@@ -67,6 +67,15 @@ ok('link set',(await t('masterkey','update_task',{id:m2.id,link:'https://claude.
 ok('his link hidden from salem',(await t(sal.key,'get_task',{id:m2.id})).link===''); ok('bad link refused',!!(await t('masterkey','update_task',{id:m2.id,link:'javascript:alert(1)'})).err);
 ok('salem adds link',(await t(sal.key,'update_task',{id:m2.id,link:'https://example.com/work'})).link==='https://example.com/work'); ok('he sees it',(await t('masterkey','get_task',{id:m2.id})).link==='https://example.com/work');
 await t('masterkey','reply_on_task',{id:m2.id,text:'Ready',link:'https://claude.ai/artifact/y'}); ok('link from a reply',(await t('masterkey','get_task',{id:m2.id})).link==='https://claude.ai/artifact/y');
+// one deadline per task: a date at the end of "your part" moves into the due date
+const od=(await t('masterkey','add_tasks',{tasks:[{title:'One date',project:'Management',ask:'Pick a name. By Thu 31 Dec 2026.'}]})).added[0]; ok('ask date becomes due',od.due==='2026-12-31',od);
+const og=async()=>{const z=await t('masterkey','get_task',{id:od.id});return [z.due,z.ask].join('|')}; ok('and leaves the words',await og()==='2026-12-31|Pick a name.',await og());
+await t('masterkey','update_task',{id:od.id,ask:'Sign the form by 5 January 2027'}); ok('newer date wins',await og()==='2027-01-05|Sign the form.',await og());
+ok('2 dates refused',!!(await t('masterkey','update_task',{id:od.id,ask:'Sign. By 6 Jan 2027.',due:'2027-01-09'})).err&&await og()==='2027-01-05|Sign the form.');
+await t('masterkey','update_task',{id:od.id,ask:'Update the card. It was due Mon 21 Dec.'}); ok('other dates stay',await og()==='2027-01-05|Update the card. It was due Mon 21 Dec.',await og());
+await t('masterkey','update_task',{id:od.id,owner:'Abey',ask:'Approve the names. By 31 Dec 2026.'}); ok("his step on someone's task stays",await og()==='2027-01-05|Approve the names. By 31 Dec 2026.',await og());
+await t('masterkey','reply_on_task',{id:od.id,text:'Ready',status:'check',ask:'Check the names. By 30 Dec 2026.'}); ok('approval date becomes due',await og()==='2026-12-30|Check the names.',await og());
+await t('masterkey','update_task',{id:od.id,archived:true});
 // questions still work
 ok('question',(await t(sal.key,'add_question',{question:'How many people join the pilot group in January?'})).number===1); ok('questions list',(await t(sal.key,'list_questions')).count===1);
 ok('abey cannot see tasks',(await t(ab.key,'list_tasks')).count===0); ok('abey get refused',!!(await t(ab.key,'get_task',{id:m2.id})).err);
