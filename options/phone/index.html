@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>10 phone task views</title>
+<meta name="claude:search" content="A gallery of 10 working ways to open a task on a phone in a to-do app, next to the current version. Tap a picture to try it with sample tasks. Grey and yellow look, light and dark.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#D3D7DA,#1D2023);--ink:light-dark(#1B1E21,#F0F2F1);--dim:light-dark(#4F565B,#A9AFB4);--card:light-dark(#E6E9EB,#292D31);--y:#F2D04B}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+main{max-width:1240px;margin:0 auto;padding:36px 16px 72px}
+h1{font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:300;letter-spacing:-.035em;margin:0 0 12px;text-wrap:balance}
+main>p{max-width:60ch;margin:0 0 28px;color:var(--dim);font-size:17px}
+#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:34px 20px}
+#g button{display:grid;gap:4px;align-content:start}
+#g img{width:100%;height:auto;aspect-ratio:1/2;border-radius:22px;display:block;margin-bottom:10px;background:var(--card)}
+#g h2{font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.01em;margin:0}
+#g p{margin:0;font-size:15px}#g .d{color:var(--dim)}
+#g .pick img{box-shadow:0 0 0 5px var(--y)}
+.tag{display:inline-block;background:var(--y);color:#1B1E21;font-size:13px;font-weight:600;border-radius:7px;padding:1px 8px;margin-inline-start:6px;vertical-align:2px;letter-spacing:0;white-space:nowrap}
+#v{position:fixed;inset:0;background:var(--bg);display:grid;grid-template-rows:auto 1fr;z-index:5}#v[hidden]{display:none}
+#v header{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#1B1E21;color:#fff}
+#v header button{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;font-weight:500;text-align:center}#v header button:active{background:rgba(255,255,255,.14)}
+#v header b{flex:1;text-align:center;font-size:15px;font-weight:600;line-height:1.2}
+#fr{position:relative;min-height:0;display:flex;justify-content:center;align-items:center;gap:56px}
+iframe{border:0;width:100%;height:100%;display:block;background:var(--bg)}
+#note{display:none}
+@media(max-width:520px){#g{grid-template-columns:1fr 1fr;gap:28px 14px}#g img{border-radius:16px}#g h2{font-size:16.5px}}
+@media(min-width:700px){iframe{width:390px;height:min(780px,100% - 48px);border-radius:44px;box-shadow:0 0 0 10px #1B1E21,0 30px 70px rgba(20,25,30,.35)}}
+@media(min-width:900px){#note{display:grid;gap:14px;width:320px}#note h2{margin:0;font-size:32px;font-weight:300;letter-spacing:-.03em;line-height:1.1}#note p{margin:0;font-size:17px}#note .d{color:var(--dim)}}
+</style></head><body>
+<main><h1>10 ways to open a task on your phone</h1>
+<p>Tap a picture to try it. Every button works on sample tasks, and nothing is saved. Swipe left on the card to see the next task.</p>
+<div id="g"></div></main>
+<div id="v" hidden><header><button id="all">All</button><b id="nm" aria-live="polite"></b><button id="pv" aria-label="Previous option">‹</button><button id="nx" aria-label="Next option">›</button></header>
+<div id="fr"><iframe id="f" src="phone.html" title="Working phone screen"></iframe><div id="note"></div></div></div>
+<script>
+{
+const O = [
+{"n": "Your phone today", "a": "Everything shows at once, with the same weight.", "b": "For comparison.", "t": 21},
+{"n": "Just the essentials", "a": "The name, your part and 1 big button. The rest sits behind Date, Claude and More.", "b": "Steps open with 1 tap.", "t": 8},
+{"n": "Half sheet", "a": "The task slides up over half the screen. Pull it up for everything.", "b": "You keep your list in sight.", "t": 9},
+{"n": "Three tabs", "a": "Task, Chat and Settings each get their own tab.", "b": "You always know where things are, but you switch more.", "t": 11},
+{"n": "Read and tap", "a": "The top is for reading. All changes live in 1 bar at the bottom.", "b": "The bar also shows the status, date and person.", "t": 11},
+{"n": "Two sides", "a": "The front says what to do. Turn the card over to change things.", "b": "Very calm, but the back is easy to forget.", "t": 5},
+{"n": "Settings list", "a": "Rows like the iPhone Settings app. Each row shows its value.", "b": "Familiar, but still a lot to read.", "t": 10},
+{"n": "One sentence", "a": "The task reads like a note. Tap an underlined word to change it.", "b": "New to most people, so it takes a day to learn.", "t": 10},
+{"n": "Chat first", "a": "The task opens as a chat. Claude says what it needs, and you tap an answer.", "b": "Closest to the Majlis idea.", "t": 9},
+{"n": "So far, now, next", "a": "A short line shows what happened, your part and what comes after.", "b": "Best for tasks with steps, but the longest page.", "t": 9},
+{"n": "One question", "a": "1 question and 3 answers. Nothing else.", "b": "The fastest, but you need 1 more tap to see the details.", "t": 5}
+];
+const $ = i => document.getElementById(i);
+let cur = -1, ready = false, last = null;
+const name = i => i ? `${i}. ${O[i].n}` : O[i].n;
+const taps = i => `${O[i].t} things to tap`;
+$("g").innerHTML = O.map((o, i) => `<button data-i="${i}" class="${i === 1 ? "pick" : ""}"><img src="${i}.jpg" alt="Phone screen: ${o.n}" width="585" height="1170"><h2>${name(i)}${i === 1 ? '<span class="tag">My pick</span>' : ""}</h2><p>${o.a}</p><p class="d">${o.b} ${taps(i)}.</p></button>`).join("");
+const send = () => ready && cur >= 0 && $("f").contentWindow.postMessage({ opt: cur }, "*");
+function show(i) {
+  cur = i; $("v").hidden = i < 0; document.body.style.overflow = i < 0 ? "" : "hidden"; if (i < 0) { if (last) last.focus(); return; }
+  $("nm").textContent = name(i); $("note").innerHTML = `<h2>${name(i)}</h2><p>${O[i].a}</p><p class="d">${O[i].b}</p><p class="d">${taps(i)} on the first screen.</p>`; send();
+}
+const step = d => show((cur + d + O.length) % O.length);
+$("g").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { last = b; show(+b.dataset.i); $("nx").focus({ preventScroll: true }); } };
+$("all").onclick = () => show(-1); $("pv").onclick = () => step(-1); $("nx").onclick = () => step(1);
+addEventListener("message", e => { if (e.source === $("f").contentWindow && e.data && e.data.phone === "ready") { ready = true; send(); } });
+addEventListener("keydown", e => { if (cur < 0) return; if (e.key === "Escape") show(-1); if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+}
+</script></body></html>
