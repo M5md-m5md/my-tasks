@@ -56,3 +56,37 @@ body:has(.op) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:
 @media(prefers-reduced-motion:reduce){.op *{animation:none!important}}
 .o4b.two{grid-template-columns:1fr 1fr}.op button:disabled{cursor:default}.op .ro .orow input{pointer-events:none}
 .orow input::-webkit-calendar-picker-indicator{display:none!important}
+/* ---------- the lists (phone-lists.js) ---------- */
+/* a row: the full title first, then project, date and the rest on a line below */
+.main .task{flex-wrap:wrap;row-gap:3px}
+.main .task .body{min-width:0}
+.main .task .rt{flex:0 0 100%;padding-inline-start:37px;gap:4px 8px;flex-wrap:wrap}
+.main .list .task .pill{display:block;order:-2;max-width:60%;padding:0;background:none;font-size:14px;font-weight:450}
+.main .list .task .by{order:-3;font-size:14px;color:var(--dim)}
+.main .list .task .due{order:-1;font-size:14px}
+.main .task .by+*,.main .task .pill+.due{margin:0}
+.main .task .nudge{margin-inline-start:auto;min-height:36px;padding:0 15px;font-size:14px}
+.main .task .tg{margin:4px 0 2px}
+.main .task:has(.tg) .rt{padding-inline-start:37px}
+/* easier to read on the dark list */
+[data-theme=d] .list{--red:#FF9C8A;--blue:#7FB2F0;--amber:#F2B84B}
+/* the circle takes taps just around it too */
+.main .task .ring{position:relative}.main .task button.ring::before{content:"";position:absolute;inset:-12px -8px -12px -12px}
+/* one quiet line on top: what is done, and the project filter */
+.pwtop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:-6px 4px 8px}
+.pwtop.end{justify-content:flex-start}
+.pwsum{flex:none;white-space:nowrap;min-height:44px;font-size:15px;color:var(--dim);text-align:start}
+.pwtop .msel{width:auto;min-width:0;height:44px;margin:0;padding:0 4px;gap:6px;background:none;border:0;-webkit-backdrop-filter:none;backdrop-filter:none}
+.pwtop .msel span,.pwtop .msel em{display:none}.pwtop .msel b,.pwtop .msel.isall b{font-size:15px;font-weight:600;color:var(--ink)}.pwtop .msel i{flex:none}
+/* what needs your OK */
+.okc{display:flex;align-items:center;gap:12px;border-radius:24px;padding:12px 14px 12px 20px;margin-bottom:10px;background:light-dark(#FAE58F,rgba(242,208,75,.17))}
+.okt{flex:1;min-height:48px;text-align:start;display:grid;align-content:center;gap:1px}.okt b{font-size:19px;font-weight:650;letter-spacing:-.01em}.okt small{font-size:14px;color:light-dark(#6B5200,#F2D04B)}
+.okgo{min-height:48px;padding:0 22px;border-radius:16px;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);font-size:16.5px;font-weight:600}
+.main .dfold.lf,.main .dfold.lf~.dfold{margin:8px 0 0;min-height:52px;padding-inline:18px;font-size:16px}
+.lf .nd{margin-inline-start:2px}
+.lf+.list,.lf+.sec{margin-top:8px}
+/* the open task: the work to look at, and where you are in the approvals */
+.owork{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:0 16px;border-radius:18px;background:var(--fill);color:var(--ink);font-size:16.5px;font-weight:600;text-decoration:none;text-align:start;box-shadow:inset 0 0 0 1.5px light-dark(rgba(27,30,33,.16),rgba(255,255,255,.16))}
+.owork svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.owork.none{background:none;box-shadow:none;padding:0 2px;min-height:44px;font-size:15px;font-weight:400;color:var(--q)}.owork.none b{font-weight:600;color:var(--ink)}
+.orun{display:flex;align-items:center;gap:4px;margin-inline-start:auto;font-size:15px;color:var(--q);font-variant-numeric:tabular-nums}.orun button{min-height:44px;padding:0 10px;font-size:15px;font-weight:600;color:var(--ink)}

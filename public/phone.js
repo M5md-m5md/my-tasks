@@ -28,7 +28,7 @@ function mMain(t, edit) {
   if (!edit) return "";
   if (t.status === "done") return b('data-status="todo"', "Done. Tap to reopen", "omain soft");
   if (t.status === "hold") return b(`data-reopen="${t.id}"`, "Reopen");
-  if (canApprove(t)) return `<div class="oyes">${b('data-status="done"', pi("check") + "Approve")}${mBtn("change", "Ask for a change", "osec")}</div>`;
+  if (canApprove(t)) return `<div class="oyes">${b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Approve")}${mBtn("change", "Ask for a change", "osec")}</div>`;
   if (t.owner === NOBODY) return b(`data-tm="take" data-id="${t.id}"`, "Take it");
   if (isGiven(t) && t.owner !== "Claude") return t.waiting ? mBtn("chat", "Waiting for Claude", "omain soft") : b(`data-nudge="${t.id}"`, `${pi("bell")}Remind ${esc(t.owner)}`);
   if (t.owner === "Claude") return mBtn("change", pi("chat") + "Message Claude", "omain");
@@ -45,9 +45,10 @@ function mTask(t, edit) {
   const b = briefOf(t), late = t.due && t.due < addDays(0) && isOpen(t), st = t.steps || [], wait = blocker(t);
   const part = b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : t.owner && t.owner !== NOBODY ? `With ${t.owner}` : "Where it is", b.now];
   const open = st.length && isOpen(t) && !canApprove(t), day = mDay(t.due);
-  return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${mClose()}</div>
+  return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
     <div class="pleft obody">${mTitle(t, edit)}
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
+      ${workRow(t, edit)}
       ${wait && t.status !== "done" ? `<button class="olast" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}><span>${pi("clock")}</span><b>Waits for “${esc(wait.title)}”</b>${edit ? pi("go") : ""}</button>` : ""}
       ${mLast(t)}
       ${st.length ? open ? "" : mBtn("steps", `Steps<b>${st.filter(s => s.done).length} of ${st.length}</b>${pi("go")}`, "oline" + (M.steps ? " open" : ""), `aria-expanded="${M.steps}"`) : ""}

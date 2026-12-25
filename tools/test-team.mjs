@@ -62,6 +62,11 @@ const r=(await t('masterkey','add_tasks',{tasks:[{title:'Pay rent',project:'Mana
 await x(me,`tasks/${r.id}`,'PATCH',{status:'done'}); let c=(await x(me,'all')).d.tasks.filter(z=>z.title==='Pay rent'); ok('next copy',c.length===2&&c.find(z=>z.status==='todo').due==='2027-02-28'&&!c.find(z=>z.status==='todo').steps[0].done,c);
 const c2=c.find(z=>z.status==='todo'); await x(me,`tasks/${c2.id}`,'PATCH',{status:'done'}); ok('keeps the 31st',(await x(me,'all')).d.tasks.some(z=>z.title==='Pay rent'&&z.due==='2027-03-31'));
 await x(me,`tasks/${c2.id}`,'PATCH',{status:'todo'}); ok('undo removes copy',(await x(me,'all')).d.tasks.filter(z=>z.title==='Pay rent').length===2);
+// link to the finished work
+ok('link set',(await t('masterkey','update_task',{id:m2.id,link:'https://claude.ai/artifact/x'})).link==='https://claude.ai/artifact/x');
+ok('his link hidden from salem',(await t(sal.key,'get_task',{id:m2.id})).link===''); ok('bad link refused',!!(await t('masterkey','update_task',{id:m2.id,link:'javascript:alert(1)'})).err);
+ok('salem adds link',(await t(sal.key,'update_task',{id:m2.id,link:'https://example.com/work'})).link==='https://example.com/work'); ok('he sees it',(await t('masterkey','get_task',{id:m2.id})).link==='https://example.com/work');
+await t('masterkey','reply_on_task',{id:m2.id,text:'Ready',link:'https://claude.ai/artifact/y'}); ok('link from a reply',(await t('masterkey','get_task',{id:m2.id})).link==='https://claude.ai/artifact/y');
 // questions still work
 ok('question',(await t(sal.key,'add_question',{question:'How many people join the pilot group in January?'})).number===1); ok('questions list',(await t(sal.key,'list_questions')).count===1);
 ok('abey cannot see tasks',(await t(ab.key,'list_tasks')).count===0); ok('abey get refused',!!(await t(ab.key,'get_task',{id:m2.id})).err);

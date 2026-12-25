@@ -52,6 +52,8 @@ The register lives in Redis hash `mt:postmen` (project name -> last check time).
 - **What they change:** their own tasks, tasks they gave, and unassigned ones. Muhammad can change every task in his projects, and cannot see private lists.
 - **Task fields:** `owner` ("" = Muhammad, "Nobody yet" = unassigned), `giver` (who gave it; decides Waiting on others), `maker`, `steps`, `after` (waits for), `repeat` (day, week, month; the next copy is added when one is done), `per` (each colleague's private chat, star and part).
 - `public/phone.js` and `public/phone.css` hold the open task on phones (up to 899px wide). Laptops use `panel()` in `public/app.js`. The task decides the big button: Approve, Remind, Take it or Mark done.
+- `public/phone-lists.js` holds My Work and Waiting on phones: 1 card for everything that needs an OK (Start goes through them one at a time), 5 tasks to do next, the rest folded. Laptops use `workView()` and `waitingView()`.
+- **Link to the work:** a task's `link` is the finished thing to check. Claude sets it when a task moves to check, and the phone shows it as an Open button. With no `link`, the newest link Claude wrote on the task is used. Colleagues see only links their own side added.
 - `public/team.js` holds the project page, sharing, board, week and selecting; `api/app.js` holds the rules (`canSeeTask`, `canEditTask`, `viewTask`).
 - Test the rules: `node tools/test-team.mjs`.
 

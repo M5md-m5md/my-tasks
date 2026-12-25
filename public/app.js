@@ -123,7 +123,8 @@ function row(t, opts = {}) {
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
   const sub = opts.sub || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : "");
-  const right = picking ? (opts.face ? face(ownerOf(t), "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const by = opts.by ? `<span class="by">From ${esc(opts.by)}</span>` : "";
+  const right = by + (picking ? (opts.face ? face(ownerOf(t), "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? face(ownerOf(t), "s") : "",
@@ -131,7 +132,7 @@ function row(t, opts = {}) {
     opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
     !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
-  ].join("");
+  ].join(""));
   const ring = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : edit ? `<button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>` : `<span class="ring ${t.status} still"></span>`;
   return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}"`}>
     ${ring}
@@ -207,6 +208,7 @@ function progress() {
   return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}${wins()}</div>`;
 }
 function workView(mine) {
+  if (PHONE.matches) return phoneWork(mine);
   const pool = mine.filter(t => !S.pf || t.project === S.pf);
   const check = pool.filter(t => t.status === "check");
   const rest = pool.filter(t => t.status !== "check");
@@ -262,10 +264,10 @@ function doneFor(day) {
     return !!t.due && inDay(t, day) && bucket(t.due) !== "late";
   })()).sort((a, b) => String(b.doneAt || b.updated).localeCompare(String(a.doneAt || a.updated)));
 }
-function doneFold() {
-  const list = doneFor(S.day);
+function doneFold(day = S.day) {
+  const list = doneFor(day);
   if (!list.length) return "";
-  const label = S.day === "today" ? "Done today" : S.day === "all" ? "Done this week" : "Done";
+  const label = day === "today" ? "Done today" : day === "all" ? "Done this week" : "Done";
   return `<button class="dfold ${S.bump ? "bump" : ""}" data-act="daydone"><span class="dck">✓</span>${label} <span class="n">${list.length}</span><i>${S.dayDone ? "Hide" : "Show"}</i></button>
     ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to undo.</p>` : ""}`;
 }
@@ -277,6 +279,7 @@ function holdFold(list, opts = {}) {
     ${S.showHold ? `<div class="list">${held.map(t => row(t, { showDue: false, ...opts, sub: esc(t.owner) })).join("")}</div>` : ""}`;
 }
 function waitingView(theirs) {
+  if (PHONE.matches) return phoneWaiting(theirs);
   const pool = theirs.filter(t => !S.pf || t.project === S.pf);
   const people = [...new Set(pool.map(t => t.owner))].sort();
   return head("Waiting on others", "", "", true) + wide(projFilter(theirs) +
