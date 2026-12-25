@@ -112,6 +112,7 @@ const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</
 // ---------- small sheets: a list to pick from, and who sees a project ----------
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
+  if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
   if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}</div>`);
   if (!S.share) return "";
@@ -148,9 +149,43 @@ function drawWho() { const box = $(".pick .pb"), y = box ? box.scrollTop : 0; re
 // A finished task you give to someone else leaves your approvals, so its card closes, or the next approval opens
 async function giveTask(id, owner) {
   const t = task(id), asked = canApprove(t); if (owner === t.owner) return;
-  const saving = update(id, { owner }, gaveTo(owner, asked));
+  const had = ownersOf(t), saving = update(id, { owner }, gaveTo(owner, asked)).then(() => offerTell([id], had));
   if (asked && !hasOwner(t, ME_NAME) && S.open === id) { if (inRun() && S.run.indexOf(id) < S.run.length - 1) stepTask(1); else closeTask(); }
   return saving;
+}
+// ---------- telling them on Slack: Claude's message, sent only after you tap Send ----------
+const canTell = n => n !== ME_NAME && n !== NOBODY && n !== "Claude";
+const tellOf = t => t.tell || (S.tasks.find(x => x.tell && x.tell.ids.includes(t.id) && x.tell.to.every(n => hasOwner(t, n))) || {}).tell;
+function tellText(list, to) {
+  const about = t => t.about && t.about.trim() ? `\n${t.about.trim()}` : "", date = t => !t.due ? "No date yet" : `${t.due < addDays(0) ? "Was due" : "Due"} ${prettyDue(t.due)}`;
+  const hi = `Hi ${andList(to)},\n\nMuhammad has given you `, end = "Please reply here if anything is unclear. Thank you.";
+  if (list.length > 1) return `${hi}these ${list.length} tasks:\n\n${list.map(t => `• ${t.title}. ${date(t)}`).join("\n")}\n\n${end}`;
+  const t = list[0]; return `${hi}this task:\n\n“${t.title}”${about(t)}\n\n${t.due && t.due < addDays(0) ? `It was due ${prettyDue(t.due)}. Please say when you can finish it.` : t.due ? `It is due ${prettyDue(t.due)}.` : "It has no date yet. Please say when you can finish it."}\n\n${end}`;
+}
+// had = who had it before; only new people get a message
+function offerTell(ids, had = []) {
+  const list = ids.map(task).filter(t => t && isOpen(t)); if (ME_NAME !== "Muhammad" || !list.length || S.ask) return;
+  const to = ownersOf(list[0]).filter(n => canTell(n) && !had.includes(n)); if (!to.length) return;
+  S.tell = { id: list[0].id, ids: list.map(t => t.id), to, text: tellText(list, to) }; render();
+}
+async function sendTell(x) {
+  try { merge(await api(`tasks/${x.id}/tell`, "POST", { to: x.to.join(", "), text: x.text, ids: x.ids })); } catch (e) { return false; }
+  render(); toast(`${andList(x.to)} will get it on Slack`, () => stopTell(x.id)); return true;
+}
+async function stopTell(id) {
+  const x = task(id).tell; if (!x) return;
+  try { merge(await api(`tasks/${id}/tell`, "POST", { cancel: true })); } catch (e) { return; }
+  render(); toast("Message cancelled", () => sendTell({ ...x, id }));
+}
+// One line on the open task: is the message waiting, sent or stuck. quiet = also offer to write one.
+function tellLine(t, quiet) {
+  if (ME_NAME !== "Muhammad" || !isOpen(t)) return "";
+  const x = tellOf(t), to = others(t).filter(canTell), id = x ? x.ids[0] : t.id; if (!to.length) return "";
+  if (!x) return quiet && t.status !== "check" ? `<div class="tell"><button data-tm="tellnew" data-id="${t.id}">Tell ${esc(andList(to))} on Slack</button></div>` : "";
+  const who = esc(andList(x.to));
+  return x.state === "sent" ? `<div class="tell"><span>✓ ${who} told on Slack, ${esc(prettyDue(iso(new Date(x.sentAt))))}</span></div>`
+    : x.state === "failed" ? `<div class="tell bad"><span>${who} not told yet. ${esc(x.problem)}</span><button data-tm="tellagain" data-id="${id}">Try again</button></div>`
+    : `<div class="tell"><span>Slack message to ${who} goes out within 30 minutes</span><button data-tm="tellstop" data-id="${id}">Cancel</button></div>`;
 }
 const dayOpts = run => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ["No date", ""]].map(([l, d]) => ({ label: l, sub: d ? prettyDue(d) : "", run: () => run(d) }));
 const gaveTo = (o, asked) => o === NOBODY ? "Moved to Unassigned" : o ? `Given to ${andList(o.split(", ").map(n => n === ME_NAME ? "you" : n))}${asked && !o.split(", ").includes(ME_NAME) ? ". It is off your list" : ""}` : "It is your task now";
@@ -190,6 +225,7 @@ async function changeSelected(patch, msg) {
   const run = l => Promise.all(l.map(([id, p]) => api("tasks/" + id, "PATCH", p).then(() => 1, () => 0))).then(async r => { await load(); return r.filter(Boolean).length; });
   const n = await run(ids.map(id => [id, patch])); if (!n) return;
   if (patch.owner != null) old.forEach(o => { o[1] = undoOwner(before.get(o[0]), task(o[0]), o[1]); });
+  if (patch.owner) offerTell(ids.filter(id => !task(id) || (task(id).owner === patch.owner && before.get(id).owner !== patch.owner)));
   toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, () => run(old));
 }
 async function setShare(p, n, on) { await api(`projects/${encodeURIComponent(p)}/share`, "POST", { name: n, on }); await load(); }
@@ -198,7 +234,7 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; return render(); }
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
   if (k === "person") { S.person = S.person === d.n ? "" : d.n; S.sel = null; return redraw(); }
   if (k === "wkone") { S.scope = d.n === NOBODY ? "none" : d.n === ME_NAME ? "mine" : "all"; S.person = S.scope === "all" ? d.n : ""; S.lay = "list"; return redraw(); }
@@ -213,6 +249,10 @@ document.addEventListener("click", async e => {
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
   if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));
+  if (k === "tellgo") { const x = S.tell; x.text = $("#tellt").value.trim(); if (!x.text) return $("#tellt").focus(); S.tell = null; render(); if (!await sendTell(x)) { S.tell = x; render(); } return; }
+  if (k === "tellnew") return offerTell([id]);
+  if (k === "tellagain") { S.tell = { ...t.tell, id }; return render(); }
+  if (k === "tellstop") return stopTell(id);
   if (k === "who") { tickWho(d.n); return drawWho(); }
   if (k === "whogo") { const a = S.ask, o = ownerFor(a.sel); S.ask = null; render(); return a.cur.length && o === ownerFor(a.cur) ? undefined : a.run(o); }
   if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
@@ -223,6 +263,7 @@ document.addEventListener("click", async e => {
   if (k === "share") { S.share = d.p; return render(); }
   if (k === "tog") { const p = S.share, n = d.n, was = members(p).includes(n); await setShare(p, n, !was); return toast(was ? `${n} no longer sees ${p}` : `${n} now sees ${p}`, () => setShare(p, n, was)); }
 });
+document.addEventListener("input", e => { if (e.target.id === "tellt" && S.tell) S.tell.text = e.target.value; });
 document.addEventListener("submit", e => {
   if (e.target.id === "stepf") { const v = $("#stepi").value.trim(), t = task(S.open); if (!v) return; $("#stepi").value = ""; update(t.id, { steps: [...(t.steps || []), { t: v, done: false }] }, "Step added"); const i = $("#stepi"); if (i) i.focus(); }
   if (e.target.id === "otherf") {
@@ -233,8 +274,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
@@ -247,6 +288,7 @@ document.addEventListener("drop", e => {
   e.preventDefault(); const t = task(dragId), d = z.dataset, patch = {}; dragId = 0; clearOver(); if (!t) return;
   if (d.drop === "status") { if (t.status !== d.k) update(t.id, { status: d.k }, `Moved to ${WORD[d.k]}`); return; }
   const n = d.n === NOBODY || t.owner === NOBODY ? ownerFor([d.n]) : ownerFor([...new Set(ownersOf(t).map(x => x === dragFrom ? d.n : x))]); if (n !== t.owner) patch.owner = n; if (d.d !== t.due) patch.due = d.d;
-  if (Object.keys(patch).length) update(t.id, patch, `${nameOf(d.n)}, ${prettyDue(d.d)}`);
+  const had = ownersOf(t);
+  if (Object.keys(patch).length) update(t.id, patch, `${nameOf(d.n)}, ${prettyDue(d.d)}`).then(() => patch.owner && offerTell([t.id], had));
 });
 PHONE.addEventListener("change", () => { if (S.tasks) render(); });

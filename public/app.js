@@ -72,7 +72,7 @@ function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.quer
 
 function render() {
   const app = $("#app");
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
@@ -649,6 +649,7 @@ function panel(t) {
       ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}
       <div class="pdots">${Object.keys(WORD).filter(s => edit || t.status === s).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" ${edit ? "" : "disabled"} data-status="${s}">${WORD[s]}</button>`).join("")}</div>
       ${cardBrief(t, okBar(t, edit))}
+      ${tellLine(t, edit)}
       ${stepsBox(t, edit)}
       <button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>
       ${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}
@@ -815,7 +816,7 @@ function removeTasks(ids) {
   toast(`Removed ${ids.length} task${ids.length > 1 ? "s" : ""}`, async () => { for (const id of ids) merge(await api("tasks/" + id, "PATCH", { archived: false })); render(); });
 }
 async function update(id, patch, msg) {
-  const t = task(id), old = { ...t };
+  const t = task(id), old = { ...t }; if (patch.owner != null) S.tell = null;
   Object.assign(t, patch); render();
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
   if (patch.status && t.repeat) await load(); // the next copy of a repeating task comes or goes
@@ -838,7 +839,7 @@ async function openTask(id) {
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.ask = null; S.share = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render();
+  S.ask = null; S.share = null; S.tell = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -941,7 +942,7 @@ document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.t
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }

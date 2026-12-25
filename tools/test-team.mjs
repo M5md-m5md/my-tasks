@@ -94,6 +94,17 @@ v=await t('masterkey','update_task',{id:fr.id,owner:'nobody'}); ok('unassigned l
 const o1=await mt({title:'Call the venue',now:'Venue has 2 dates.',ask:'Call them.'}); v=await t('masterkey','update_task',{id:o1.id,owner:'Salem'}); ok('his own task: his part goes',v.ask===''&&v.now==='Venue has 2 dates.'&&/Your part was: Call them\./.test(v.notes),v);
 ok('salem never sees his part',!JSON.stringify(await t(sal.key,'get_task',{id:o1.id})).includes('Call them'));
 for(const z of [w,fr,o1]) await t('masterkey','update_task',{id:z.id,archived:true});
+// telling people on Slack: only his tap on the site approves a message, and it goes out once
+const tl=await mt({title:'Tell test',owner:'Pheba'}), post=(b,ck=me)=>x(ck,`tasks/${tl.id}/tell`,'POST',b), box=async()=>((await t('masterkey','inbox',{others:true})).slack_to_send||[]);
+ok('nothing to send before his tap',(await box()).length===0); ok('salem cannot approve one',(await post({to:'Pheba',text:'hi'},S)).s===403); ok('no tool can approve one',!(await t('masterkey','update_task',{id:tl.id,tell:{to:['Pheba'],text:'x',ids:[],state:'ready'}})).tell);
+ok('empty refused',(await post({to:'Pheba',text:' '})).s===400); ok('only people on the task',(await post({to:'Abey',text:'hi'})).s===400);
+v=(await post({to:'Pheba',text:'Hello\nPheba'})).d; ok('approved',v.tell?.state==='ready',v); ok('hidden from salem',!(await t(sal.key,'get_task',{id:tl.id})).tell);
+let q1=await box(); ok('handed over word for word',q1.length===1&&q1[0].text==='Hello\nPheba'&&q1[0].send_to[0]==='Pheba',q1); ok('only once',(await box()).length===0); ok('no cancel while sending',(await post({cancel:true})).s===400);
+v=await t('masterkey','told_on_slack',{id:tl.id}); ok('sent',v.slack_message==='sent',v); ok('no cancel after',(await post({cancel:true})).s===400);
+await post({to:'Pheba',text:'2'}); ok('cancel',!(await post({cancel:true})).d.tell&&(await box()).length===0);
+await post({to:'Pheba',text:'3'}); ok('asked again after a cancel',(await box())[0]?.text==='3'); ok('problem shown',(await t('masterkey','reply_on_task',{id:tl.id,text:'Not sent on Slack: 2 people have this name.'})).slack_message==='failed'&&(await t('masterkey','get_task',{id:tl.id})).tell.problem==='2 people have this name.');
+await post({to:'Pheba',text:'4'}); await x(me,`tasks/${tl.id}`,'PATCH',{owner:'Abey'}); ok('dropped when the task moves on',(await box()).length===0&&!(await t('masterkey','get_task',{id:tl.id})).tell);
+await t('masterkey','update_task',{id:tl.id,archived:true});
 // questions still work
 ok('question',(await t(sal.key,'add_question',{question:'How many people join the pilot group in January?'})).number===1); ok('questions list',(await t(sal.key,'list_questions')).count===1);
 ok('abey cannot see tasks',(await t(ab.key,'list_tasks')).count===0); ok('abey get refused',!!(await t(ab.key,'get_task',{id:m2.id})).err);

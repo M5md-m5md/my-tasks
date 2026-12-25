@@ -100,10 +100,10 @@ async function seeTask(who, id) {
 const mineOf = (t, who) => who === ME ? t : ((t.per = t.per || {})[who] = t.per[who] || { msgs: [], waiting: false, news: false, star: false, ask: "" });
 // One task the way `who` sees it: their own tasks have owner "". Details and Source of tasks Muhammad made stay with him.
 function viewTask(t, who) {
-  const { per, was, rday, nextId, linkBy, ...x } = t;
+  const { per, was, rday, nextId, linkBy, tell, ...x } = t;
   x.giver = giverName(t); x.maker = makerName(t);
   x.steps = t.steps || []; x.after = t.after || 0; x.repeat = t.repeat || ""; x.link = t.link || ""; x.star = !!t.star; // older tasks lack these, and Undo needs a value to go back to
-  if (who === ME) return x;
+  if (who === ME) return tell ? { ...x, tell } : x;
   const own = (per || {})[who] || {};
   Object.assign(x, { owner: same(ownerName(t), who) ? "" : ownerName(t), msgs: own.msgs || [], waiting: !!own.waiting, news: !!own.news, star: !!own.star, ask: own.ask || "" });
   if (!same(linkBy || ME, who)) x.link = ""; // a link Muhammad's side added stays with him
@@ -294,11 +294,48 @@ async function updateTask(person, id, a, who = person) {
   if (a.add_note != null && clean(a.add_note)) { const d = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); t.notes = clean(`${t.notes ? t.notes + "\n" : ""}${d}: ${clean(a.add_note, 1500)}`, 6000); said.push("added to the details"); }
   if (a.star != null && !!a.star !== !!t.star) { t.star = !!a.star; said.push(t.star ? "added to Top 3" : "removed from Top 3"); }
   if (a.archived != null && !!a.archived !== !!t.archived) { t.archived = !!a.archived; said.push(t.archived ? "removed" : "restored"); }
+  // An approved message that is still waiting is dropped when the task leaves that person, is done or is removed
+  if (t.tell && t.tell.state !== "sent" && (t.archived || t.status === "done" || !t.tell.to.every(n => owns(t, n)))) delete t.tell;
   if (!said.length) return t;
   t.updated = now(); t.by = who;
   if (said.length) addHistory(t, who, said.join(", "));
   await saveTask(t); await logTask(who, `${said.join(", ")} · “${t.title}”`, t);
   return viewTask(t, person);
+}
+// Telling people on Slack that they got a task. Muhammad reads the message on the site and taps Send; that tap is the only way
+// to approve one (Claude has no tool for it). The next inbox check hands the exact words to Claude, who sends them and reports back.
+const TELL_LEASE = 25 * 60; // seconds one check has to send a message before another check may pick it up
+async function approveTell(id, a) {
+  const t = await seeTask(ME, id), text = clean(a.text, 2000), to = splitNames(a.to).filter(n => owns(t, n) && !same(n, ME) && !same(n, "Claude"));
+  if (!text) throw new UserError("The message is empty.");
+  if (!to.length) throw new UserError("Pick who gets the message first.");
+  if (t.status === "done") throw new UserError("This task is done.");
+  t.tell = { to, text, ids: [t.id, ...(Array.isArray(a.ids) ? a.ids : []).map(Number).filter(n => n && n !== t.id)].slice(0, 50), state: "ready", at: now() };
+  await redis("DEL", `mt:tell:${t.id}`); t.updated = now(); t.by = ME; addHistory(t, ME, `approved a Slack message to ${to.join(", ")}`);
+  await saveTask(t); await log(ME, `approved a Slack message to ${to.join(", ")} · “${t.title}”`); return viewTask(t, ME);
+}
+async function cancelTell(id) {
+  const t = await seeTask(ME, id); if (!t.tell || t.tell.state === "sent") throw new UserError("This message is already sent.");
+  // the same lock as the inbox, so a message can't be cancelled and sent at the same time
+  if (t.tell.state === "ready" && !(await redis("SET", `mt:tell:${t.id}`, "cancel", "NX", "EX", 30))) throw new UserError("Claude is sending it now, so it can't be cancelled.");
+  delete t.tell; addHistory(t, ME, "cancelled the Slack message"); await saveTask(t); return viewTask(t, ME);
+}
+async function tellsToSend(want) {
+  const out = [];
+  for (const x of await listTasks()) {
+    if (!x.tell || x.tell.state !== "ready" || !want(x.project) || !(await redis("SET", `mt:tell:${x.id}`, "send", "NX", "EX", TELL_LEASE))) continue;
+    const t = await oneTask(x.id); if (!t.tell || t.tell.state !== "ready") continue; // cancelled a moment ago
+    out.push({ task_id: t.id, project: t.project, send_to: t.tell.to, text: t.tell.text, approved_by: ME, approved_at: t.tell.at });
+  }
+  return out;
+}
+async function tellResult(id, a, who) {
+  const t = await seeTask(ME, id); if (!t.tell) throw new UserError("There is no Slack message on this task.");
+  if (t.tell.state === "sent") return viewTask(t, ME);
+  const problem = clean(a.problem, 200);
+  t.tell = problem ? { ...t.tell, state: "failed", problem } : { ...t.tell, state: "sent", sentAt: now(), problem: "" };
+  addHistory(t, who, problem ? `could not send the Slack message: ${problem}` : `told ${t.tell.to.join(", ")} on Slack`);
+  t.updated = now(); t.by = who; await saveTask(t); await log(who, `${problem ? "could not tell" : "told"} ${t.tell.to.join(", ")} on Slack · “${t.title}”`); return viewTask(t, ME);
 }
 async function nextCopy(t, who) {
   const n = blankTask({ title: t.title, about: t.about, project: t.project, owner: t.owner, giver: giverName(t), maker: makerName(t), source: t.source, source_chat: t.source_chat, source_text: t.source_text, repeat: t.repeat, steps: (t.steps || []).map(x => ({ t: x.t, done: false })), due: nextDue(t.due, t.repeat, t.rday), id: await redis("INCR", "mt:seq"), by: who });
@@ -531,14 +568,16 @@ const teamInstructions = m => `My Tasks, connected as ${m.name}. This is ${m.nam
 1. Tasks: ${m.name}'s own private list, plus every task in the projects Muhammad shares (see list_projects). After a meeting, or when ${m.name} mentions real work, add it with add_tasks; search first so nothing is added twice. Keep each task current: now (where it is), ask (${m.name}'s own part), next, due date and status (todo, doing, hold, check = finished and waiting for an OK, done). ${m.name} can change only tasks that are theirs, that they gave, or that are unassigned. Everyone in a shared project reads its tasks, so keep private matters on ${m.name}'s own list. Check inbox for notes ${m.name} left on the website and answer with reply_on_task.
 2. Questions for Muhammad${m.projects.length ? ` about ${m.projects.join(", ")}` : ""}: when a decision or a fact only Muhammad can give is needed, search list_questions and the master plan (${MASTER_URL}) first. If there is no answer, call add_question: one clear question per call, with what is being built, what the answer unblocks and the options. Answered questions are final. To pick up new answers, call list_questions with status answered,saved and since = the last time you checked.
 Write in plain, short sentences: the point first, one idea per line, dates as "Thu 17 Dec". Dates are Dubai time (UTC+4).`;
+const TELL_HOW = "Muhammad read each of these messages on My Tasks and tapped Send, so send them now. For each one: find each person in send_to in Slack by name. Only if there is 1 clear match, send them the exact text as a direct message, unchanged, once per person. No clear match or Slack refuses: don't guess and don't send. Then call told_on_slack with the task id (add problem if it was not sent). If you don't have told_on_slack, call reply_on_task with the text 'Sent on Slack', or 'Not sent on Slack: ' and the reason. Do this right away: after 25 minutes with no answer, another check gets the same message.";
 const TOOLS = [
   { name: "list_tasks", description: "List tasks. Statuses: todo, doing, hold (On hold: paused), check (finished, waiting for Muhammad's OK), done. open_only leaves out done tasks but keeps On hold ones, so a paused task is still found when it comes up again; due_by leaves On hold ones out. Empty owner = Muhammad's own; a name = assigned to someone else. Sorted by due date.", inputSchema: { type: "object", properties: { status: F.status, project: F.project, owner: F.owner, open_only: { type: "boolean" }, due_by: { type: "string", description: "YYYY-MM-DD: only tasks due on or before" }, search: { type: "string" } } }, annotations: { title: "List tasks", readOnlyHint: true } },
   { name: "get_task", description: "One task with its full conversation between Muhammad and Claude.", inputSchema: { type: "object", properties: { id: { type: "number" } }, required: ["id"] }, annotations: { title: "Get task", readOnlyHint: true } },
   { name: "add_tasks", description: "Add one or more tasks (e.g. everything that came out of a meeting). Search first to avoid duplicates. Always set project, about, now, next (and ask when Muhammad must act), the source fields (source_text = the exact words that started it, source_chat = the chat or meeting name, source = the link) and, when known, due and owner.", inputSchema: { type: "object", properties: { tasks: { type: "array", items: { type: "object", properties: F, required: ["title"] } } }, required: ["tasks"] }, annotations: { title: "Add tasks" } },
   { name: "update_task", description: "Change a task: title, about, project, status, due, owner, source, archived, and the card lines now / ask / next (keep these 3 current every time the task moves). Send only what changes. A new owner starts the task: one that was in check goes back to todo and his ask is cleared, so also set now and next. When work is finished but Muhammad hasn't approved it, use status check, not done.", inputSchema: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] }, annotations: { title: "Update task", destructiveHint: false } },
   { name: "update_tasks", description: "Change many tasks in one go (e.g. after Muhammad gives a whole-project update). Each item takes id plus only the fields that change.", inputSchema: { type: "object", properties: { updates: { type: "array", items: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] } } }, required: ["updates"] }, annotations: { title: "Update many tasks", destructiveHint: false } },
-  { name: "inbox", description: "Everything waiting for Claude: tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project). Each Claude project checks its own notes: pass project (one My Tasks project name, or several separated by commas) to see only those, which also marks them as having their own postman. Pass others: true to see only notes from projects with no postman of their own (one that hasn't checked in for 3 hours counts as none).", inputSchema: { type: "object", properties: { project: { type: "string", description: "My Tasks project name(s) this chat looks after, comma-separated" }, others: { type: "boolean", description: "Only notes from projects without their own postman" } } }, annotations: { title: "Inbox", readOnlyHint: true } },
+  { name: "inbox", description: "Everything waiting for Claude: slack_to_send = Slack messages Muhammad approved word for word, to send now (then call told_on_slack); tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project). Each Claude project checks its own notes: pass project (one My Tasks project name, or several separated by commas) to see only those, which also marks them as having their own postman. Pass others: true to see only notes from projects with no postman of their own (one that hasn't checked in for 3 hours counts as none).", inputSchema: { type: "object", properties: { project: { type: "string", description: "My Tasks project name(s) this chat looks after, comma-separated" }, others: { type: "boolean", description: "Only notes from projects without their own postman" } } }, annotations: { title: "Inbox", readOnlyHint: true } },
   { name: "reply_on_task", description: "Post Claude's answer or an update in a task's conversation (Muhammad sees it on the website). Optionally change status in the same step. Also pass now / ask / next when they change (update_task). Always pass note: one short line for the task's Details (what changed or was decided), because Muhammad reads Details, not the whole chat. The site adds the date, so never start a note with a date. Write text in the Majlis voice: first line is the point (e.g. 'Done ✅', 'On track', 'Need your answer'), then one idea per line, max 5 lines, short active sentences, numbers as digits, dates as 'Thu 17 Dec'. Put links on their own last line as 'Link: <url>'; the site shows them as a short button.", inputSchema: { type: "object", properties: { id: { type: "number" }, text: { type: "string" }, status: F.status, now: F.now, ask: F.ask, next: F.next, link: F.link, note: { type: "string", description: "One line added to the task's Details" } }, required: ["id", "text"] }, annotations: { title: "Reply on task" } },
+  { name: "told_on_slack", description: "Report back on a message from inbox's slack_to_send, right after sending it on Slack. Only those messages may be sent: Muhammad approved their exact words on the site. The task then shows him that the person was told.", inputSchema: { type: "object", properties: { id: { type: "number", description: "task_id from slack_to_send" }, problem: { type: "string", description: "Only when it was NOT sent: why, in a few plain words (e.g. 'There are 2 people named Abey in Slack.')" } }, required: ["id"] }, annotations: { title: "Told on Slack" } },
   { name: "reply_on_project", description: "Post Claude's answer on a project's update thread (Muhammad sees it on the project page), e.g. a short list of what you changed.", inputSchema: { type: "object", properties: { project: F.project, text: { type: "string" } }, required: ["project", "text"] }, annotations: { title: "Reply on project" } },
   { name: "set_brief", description: "Write today's short morning brief shown at the top of My Work (1-2 plain sentences: what's due, what's late, who to chase, what to start with). It shows for the current Dubai day only.", inputSchema: { type: "object", properties: { text: { type: "string" } }, required: ["text"] }, annotations: { title: "Set morning brief" } },
   { name: "list_projects", description: "Projects with their roadmap, files, number of open tasks (open) and paused tasks (on_hold).", inputSchema: { type: "object", properties: {} }, annotations: { title: "List projects", readOnlyHint: true } },
@@ -580,10 +619,13 @@ async function runTool(name, a = {}) {
     const want = name => (!mine.length || mine.includes(lc(name))) && !(a.others && covered.has(lc(name)));
     const t = all.filter(x => x.waiting && want(x.project));
     const p = (await hall("mt:projects")).filter(x => x.waiting && want(x.name));
-    return { count: t.length + p.length,
+    const slack = await tellsToSend(want);
+    return { count: t.length + p.length + slack.length, ...(slack.length ? { slack_to_send: slack, slack_how: TELL_HOW } : {}),
       tasks: t.map(x => ({ id: x.id, title: x.title, project: x.project, status: x.status, due: x.due, owner: x.owner, details: x.notes || "", source: x.source, source_chat: x.source_chat || "", source_text: x.source_text || "", conversation: x.msgs })),
       project_updates: p.map(x => ({ project: x.name, conversation: x.msgs, open_tasks: all.filter(y => y.project.toLowerCase() === x.name.toLowerCase() && y.status !== "done").map(y => ({ id: y.id, title: y.title, status: y.status, due: y.due, owner: y.owner })) })) };
   }
+  if (name === "told_on_slack") { const t = await tellResult(a.id, a, who); return { id: t.id, slack_message: t.tell.state }; }
+  if (name === "reply_on_task" && /^(sent on slack|not sent on slack)\b/i.test(clean(a.text))) { const t = await tellResult(a.id, /^not/i.test(clean(a.text)) ? { problem: clean(a.text).replace(/^not sent on slack[\s:.,]*/i, "") || "Slack did not take it." } : {}, who); return { id: t.id, slack_message: t.tell.state }; } // for chats that don't have told_on_slack yet
   if (name === "reply_on_task") { let t = await postMessage(ME, a.id, a.text, {}, who); if (a.status || a.note || a.now != null || a.ask != null || a.next != null || a.link != null) t = await updateTask(ME, a.id, { ...(a.status ? { status: a.status } : {}), ...(a.note ? { add_note: a.note } : {}), ...(a.now != null ? { now: a.now } : {}), ...(a.ask != null ? { ask: a.ask } : {}), ...(a.next != null ? { next: a.next } : {}), ...(a.link != null ? { link: a.link } : {}) }, who); return { id: t.id, status: t.status, messages: t.msgs.length }; }
   if (name === "list_projects") return listProjects();
   if (name === "set_brief") { const b = { text: clean(a.text, 400), day: dubaiDay(), at: now() }; await redis("HSET", "mt:meta", "brief", JSON.stringify(b)); return b; }
@@ -709,6 +751,7 @@ async function site(req, url, path) {
     if ((m = path.match(/^tasks\/(\d+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendTask(who, m[1]));
     if ((m = path.match(/^tasks\/(\d+)\/seen$/)) && req.method === "POST") return Response.json(await seenTask(who, m[1]));
     if (who !== ME) return Response.json({ error: "Only Muhammad can do this." }, { status: 403 }); // everything below is his
+    if ((m = path.match(/^tasks\/(\d+)\/tell$/)) && req.method === "POST") { const b = await req.json(); return Response.json(b.cancel ? await cancelTell(m[1]) : await approveTell(m[1], b)); }
     if ((m = path.match(/^projects\/(.+)\/share$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await shareProject(decodeURIComponent(m[1]), b.name, !!b.on)); }
     if ((m = path.match(/^projects\/(.+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendProject(decodeURIComponent(m[1])));
     if ((m = path.match(/^projects\/(.+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await projectMessage(ME, decodeURIComponent(m[1]), b.text, { voice: b.voice })); }

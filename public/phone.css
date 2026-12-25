@@ -52,7 +52,7 @@
 .inr{animation:inr .22s cubic-bezier(.2,.8,.2,1)}.inl{animation:inl .2s cubic-bezier(.2,.8,.2,1)}
 @keyframes inr{from{transform:translateX(26px);opacity:.4}}@keyframes inl{from{transform:translateX(-18px);opacity:.5}}
 /* messages sit at the top, clear of the X and the buttons */
-body:has(.op) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op) .toast button{pointer-events:auto}
+body:has(.op,#tellt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op,#tellt) .toast button{pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.op *{animation:none!important}}
 .o4b.two{grid-template-columns:1fr 1fr}.op button:disabled{cursor:default}.op .ro .orow input{pointer-events:none}
 .orow input::-webkit-calendar-picker-indicator{display:none!important}
