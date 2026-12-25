@@ -975,6 +975,11 @@ a.sitem{text-decoration:none}
 body:has(.op) .toast{bottom:auto;top:18px;left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op) .toast button{pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.op *{animation:none!important}}
 .o1 .sx,.o2 .sx,.o3t .sx,.o4 .sx{display:none}.o1 .steps2 small{display:none}
+/* 11 the mix */
+.o11 .sx{display:none}
+.olast{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:4px 0 14px;text-align:start;border-bottom:1px solid var(--line);font-size:16px}.olast b{flex:1;font-weight:400;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.olast span{display:grid;color:var(--q)}.olast>svg{width:16px!important;height:16px!important;opacity:.6}
+.oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oyes .osec{min-height:56px;border-radius:18px}
+.o4b{display:grid;grid-template-columns:repeat(4,1fr)}.o4b button{display:grid;justify-items:center;gap:3px;min-height:52px;align-content:center;font-size:13.5px;font-weight:500;color:var(--q);position:relative}.o4b svg{color:var(--ink)}.o4b .nd{position:absolute;top:5px;left:calc(50% + 9px);width:10px;height:10px;background:#D9A400}
 </style></head><body><div id="app"></div>
 <script>(function(){
 window.__showWins = true;
@@ -1003,8 +1008,23 @@ const DATA = (() => {
     { id: 5, title: "Send the build timeline", about: "A week by week plan for January and February.", project: "Majlis", status: "doing", due: day(2), owner: "Salem",
       now: "Salem is working on it.", ask: "", next: "Salem sends it. You follow up.", history: hist([[60, "Claude", "Created"], [26, "Salem", "moved to Doing"]]) },
     { id: 6, title: "Weekly numbers for the team", about: "A short list of this week's results.", project: "Clients", status: "todo", due: day(6), repeat: "week", history: hist([[90, "Muhammad", "Created"]]) },
+    { id: 11, title: "Approve the January budget", about: "What the company plans to spend in January.", project: "Company", status: "check", due: day(0),
+      now: "The budget is ready. It is 4% lower than December.", ask: "Say yes, or list what to change.", next: "Finance sends it to the team leads.",
+      msgs: [{ from: "Claude", text: "Finance added the new camera to the list.", at: at(2) }], history: hist([[30, "Claude", "Created"], [4, "Claude", "moved to Check"]]) },
+    { id: 21, title: "Confirm the crew for Sunday's shoot", about: "Camera, light and sound for the client shoot.", project: "Clients", status: "doing", due: day(-1), owner: "Abey",
+      now: "Abey has 2 of 3 people. Sound is still open.", next: "Abey sends you the full list.", history: hist([[60, "Claude", "Created"], [30, "Abey", "moved to Doing"]]) },
+    { id: 22, title: "Choose who edits the launch film", about: "The film needs 1 editor for 3 days.", project: "Clients", status: "todo", due: day(1),
+      now: "2 editors are free this week.", ask: "Give this task to 1 editor.", next: "The editor starts tomorrow.", history: hist([[20, "Claude", "Created"]]) },
+    { id: 31, title: "Design 3 posts for the store opening", about: "3 square posts for the new store in Dubai.", project: "Clients", status: "doing", due: day(1),
+      now: "The copy is approved. 1 post is done.", ask: "Finish posts 2 and 3.", next: "The account manager sends them to the client.",
+      steps: [{ t: "Post 1: opening date", done: true }, { t: "Post 2: the location map", done: false }, { t: "Post 3: the opening offer", done: false }, { t: "Export all sizes", done: false }],
+      notes: "Use the client's blue, not the new teal.\nThe logo stays at the top left.\nSizes: square and story.", msgs: [{ from: "Claude", text: "The client likes post 1. Keep the same style.", at: at(3) }], news: true, history: hist([[44, "Claude", "Created"], [20, "Claude", "moved to Doing"]]) },
+    { id: 41, title: "Cut the 30 second launch film", about: "The short film for the product launch.", project: "Clients", status: "doing", due: day(3),
+      now: "Version 1 is with the client. The feedback is in.", ask: "Make version 2 with a faster opening.", next: "The client watches version 2 on Tuesday.",
+      steps: [{ t: "Version 1", done: true }, { t: "Faster opening", done: false }, { t: "Change the music", done: false }, { t: "Add Arabic subtitles", done: false }],
+      msgs: [{ from: "Muhammad", text: "What did the client say?", at: at(5) }, { from: "Claude", text: "The first 5 seconds are too slow. They also want new music.", at: at(4) }], news: true, history: hist([[90, "Claude", "Created"], [70, "Claude", "moved to Doing"]]) },
   ].map(t => ({ ...base, ...t }));
-  return { tasks: T, questions: [], team: [], projects: [{ name: "Majlis", roadmap: [], files: [], members: ["Salem"] }, { name: "Clients", roadmap: [], files: [] }] };
+  return { tasks: T, questions: [], team: [], projects: [{ name: "Majlis", roadmap: [], files: [], members: ["Salem", "Abey"] }, { name: "Clients", roadmap: [], files: [], members: ["Salem", "Abey"] }, { name: "Company", roadmap: [], files: [] }] };
 })();
 const now = () => new Date().toISOString();
 const clone = x => JSON.parse(JSON.stringify(x));
@@ -2346,7 +2366,7 @@ const V = {
     <div class="pleft obody o7"><p>${w(`data-tm="give" data-id="${t.id}"`, own ? "You" : t.owner === NOBODY ? "Nobody" : esc(t.owner))} ${own ? "have" : "has"} this ${t.due ? "until" : "with"} ${w('data-act="dpick"', t.due ? i.due.replace(/^To/, "to") : "no date")}.</p>
     ${i.ask && t.status !== "done" ? `<p class="big">${i.ask}</p>` : `<p>${i.now}</p>`}
     <p class="dim">It is in ${w('data-mo="st"', WORD[t.status])}${i.n ? `, with ${w('data-mo="stepsp"', `${i.dn} of ${i.n} steps`)} done` : ""}.${i.next ? ` After this: ${i.next}` : ""}</p>
-    ${mo("more", "Everything else", "omorelink left")}</div><div class="ofoot">${main(t, i)}</div>${composer("Tell Claude…")}`; },
+    ${mo("more", "Everything else", "omorelink left")}${mo("chat", "See the chat" + news(t), "omorelink left")}</div><div class="ofoot">${main(t, i)}</div>${composer("Tell Claude…")}`; },
   8: (t, i) => { const ms = (t.msgs || []), say = [i.now, i.ask && t.status !== "done" ? `<b>${i.ask}</b>` : i.next].filter(Boolean).map(x => `<p>${x}</p>`).join("");
     return `<div class="ohead o8h">${mo("more", `<b>${esc(t.title)}</b><small>${t.due ? "Due " + i.due.replace(/^To/, "to") : "No date"}, ${WORD[t.status].toLowerCase()}</small>`, "", 'aria-label="Open all settings"')}${X}</div>
     <div class="pchat o8"><div class="thread">${P.story ? story(t) : mo("story", "Show earlier", "oearly") + ms.slice(-2).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div></div>`).join("")}
@@ -2362,6 +2382,14 @@ const V = {
     return `<div class="ohead">${mo("more", "See the full task", "oturn")}${X}</div>
     <div class="pleft obody o10"><small>${esc(t.title)}</small><h3>${q}</h3><p>${i.ask && !done ? i.ask : i.now}</p></div>
     <div class="ofoot oans">${done ? `<button data-status="todo">Reopen it</button>` : `<button class="hot" data-status="done">${t.status === "check" ? "Yes, it is good" : "Yes, it is done"}</button>${i.theirs ? `<button data-nudge="${t.id}">No, remind ${who}</button>` : mo("chat", t.status === "check" ? "No, change something" : "No, I need help")}<button data-due="${addDays(1)}">Ask me tomorrow</button>`}</div>`; },
+  // The mix: option 1, plus what each kind of task needs. The task decides, not the job title.
+  11: (t, i) => { const yes = t.status === "check" && !i.theirs, last = (t.msgs || []).slice(-1)[0], open = i.n && !yes && t.status !== "done";
+    return `<div class="ohead">${quiet(t, i)}${X}</div>
+    <div class="pleft obody o11">${title(t)}${part(t, i)}
+    ${last && last.from === "Claude" ? mo("chat", `<span>${ic("chat")}</span><b>${esc(last.text.split("\n")[0])}</b>${ic("go")}`, "olast") : ""}
+    ${open ? stepList(t) : i.n ? mo("steps", `Steps<b>${i.dn} of ${i.n}</b>${ic("go")}`, "oline" + (P.steps ? " open" : "")) + (P.steps ? stepList(t) : "") : ""}</div>
+    <div class="ofoot">${yes ? `<div class="oyes"><button class="omain" data-status="done">${ic("check")}Approve</button>${mo("chat", "Ask for a change", "osec")}</div>` : main(t, i)}
+    <div class="o4b"><button data-act="dpick">${ic("cal")}Date</button><button data-tm="give" data-id="${t.id}">${ic("person")}Give</button>${mo("chat", ic("chat") + "Claude" + news(t))}${mo("more", ic("more") + "More")}</div></div>`; },
 };
 panel = function (t) {
   if (!OPT) return today(t);
@@ -2399,8 +2427,9 @@ addEventListener("touchstart", e => { if (OPT && S.open && (P.pg || P.flip || e.
 let ty = null;
 addEventListener("touchstart", e => { ty = OPT === 2 && e.target.closest(".ograb,.v2 .ohead") ? e.touches[0].clientY : null; }, { capture: true, passive: true });
 addEventListener("touchend", e => { if (ty === null) return; const d = e.changedTouches[0].clientY - ty; ty = null; if (d < -30 && !P.big) go({ big: true }, "grow1"); else if (d > 30) P.big ? go({ big: false }) : closeTask(); }, true);
-window.showOption = (n, id = 1) => { OPT = +n; reset(); document.querySelectorAll('.toast').forEach(x => x.remove()); document.documentElement.dataset.po = n; S.view = "work"; S.day = "all"; S.dpick = false; S.ask = null; S.search = false; S.showDet = S.showSrc = S.showHist = false; S.seq = [1, 3, 2, 4, 6]; if (S.tasks) { S.open = null; render(); openTask(id); } };
-addEventListener("message", e => { if (e.source === parent && e.data && e.data.opt !== undefined) window.showOption(e.data.opt); });
+const ROLE = { any: [1, 3, 2, 4, 6], ceo: [11, 1, 5], gm: [21, 22, 5, 2, 6], des: [31, 3, 6], vid: [41, 3] };
+window.showOption = (n, id = 1) => { const seq = ROLE[id] || ROLE.any; if (ROLE[id]) id = seq[0]; OPT = +n; reset(); document.querySelectorAll('.toast').forEach(x => x.remove()); document.documentElement.dataset.po = n; S.view = "work"; S.day = "all"; S.dpick = false; S.ask = null; S.search = false; S.showDet = S.showSrc = S.showHist = false; S.seq = seq; if (S.tasks) { S.open = null; render(); openTask(id); } };
+addEventListener("message", e => { if (e.source === parent && e.data && e.data.opt !== undefined) window.showOption(e.data.opt, e.data.role || 1); });
 const wait = setInterval(() => { if (!S.tasks) return; clearInterval(wait); if (parent !== window) parent.postMessage({ phone: "ready" }, "*"); }, 30);
 })();
 </script></body></html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>10 phone task views</title>
-<meta name="claude:search" content="A gallery of 10 working ways to open a task on a phone in a to-do app, next to the current version. Tap a picture to try it with sample tasks. Grey and yellow look, light and dark.">
+<meta name="claude:search" content="A gallery of 10 working ways to open a task on a phone in a to-do app, plus a mix of the best parts. Each has a score, a reason and a suggested change, judged for a CEO, a general manager, a designer and a video editor. Tap a picture to try it with sample tasks. Grey and yellow look, light and dark.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#D3D7DA,#1D2023);--ink:light-dark(#1B1E21,#F0F2F1);--dim:light-dark(#4F565B,#A9AFB4);--card:light-dark(#E6E9EB,#292D31);--y:#F2D04B}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -9,61 +9,98 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
-main{max-width:1240px;margin:0 auto;padding:36px 16px 72px}
+main{max-width:1180px;margin:0 auto;padding:36px 16px 72px}
 h1{font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:300;letter-spacing:-.035em;margin:0 0 12px;text-wrap:balance}
-main>p{max-width:60ch;margin:0 0 28px;color:var(--dim);font-size:17px}
-#g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:34px 20px}
-#g button{display:grid;gap:4px;align-content:start}
-#g img{width:100%;height:auto;aspect-ratio:1/2;border-radius:22px;display:block;margin-bottom:10px;background:var(--card)}
-#g h2{font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.01em;margin:0}
-#g p{margin:0;font-size:15px}#g .d{color:var(--dim)}
-#g .pick img{box-shadow:0 0 0 5px var(--y)}
-.tag{display:inline-block;background:var(--y);color:#1B1E21;font-size:13px;font-weight:600;border-radius:7px;padding:1px 8px;margin-inline-start:6px;vertical-align:2px;letter-spacing:0;white-space:nowrap}
-#v{position:fixed;inset:0;background:var(--bg);display:grid;grid-template-rows:auto 1fr;z-index:5}#v[hidden]{display:none}
+h2{font-size:clamp(26px,4vw,36px);line-height:1.1;font-weight:300;letter-spacing:-.03em;margin:60px 0 10px;text-wrap:balance}
+h3{font-size:21px;line-height:1.25;font-weight:600;letter-spacing:-.015em;margin:0}
+.p{max-width:62ch;margin:0 0 24px;color:var(--dim);font-size:17px}
+img{width:100%;height:auto;aspect-ratio:1/2;border-radius:20px;display:block;background:var(--card)}
+#who{display:grid;grid-template-columns:repeat(4,1fr);gap:20px}
+#who button{display:grid;gap:3px;align-content:start}#who img{margin-bottom:10px;box-shadow:0 0 0 4px var(--y)}#who span{color:var(--dim)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:500;font-size:14.5px;color:var(--dim);text-align:center;padding:8px 4px;vertical-align:bottom}th:first-child{text-align:start}
+td{border-top:1px solid light-dark(rgba(20,25,30,.14),rgba(255,255,255,.12));padding:0 4px;height:48px;text-align:center;font-size:16px}td:first-child{text-align:start}td:first-child button{min-height:48px;font-weight:500;line-height:1.2}
+td i{font-style:normal;display:inline-grid;place-items:center;width:34px;height:30px;border-radius:8px}td i.hi{background:var(--y);color:#1B1E21;font-weight:600}td i.lo{background:light-dark(rgba(20,25,30,.13),rgba(255,255,255,.13))}
+td:last-child{font-weight:700;font-size:18px}tr.now td{color:var(--dim)}
+#g{display:grid;grid-template-columns:1fr 1fr;gap:48px 40px}
+article{display:grid;grid-template-columns:200px 1fr;gap:20px;align-items:start;scroll-margin-top:16px}
+article>button{display:block;width:100%}.top img{box-shadow:0 0 0 4px var(--y)}
+.n{display:grid;gap:12px}.n p{margin:0}.n .how{color:var(--dim)}.n b{display:block;font-weight:600}
+.sc{display:flex;align-items:baseline;gap:8px;font-size:16px;color:var(--dim)}.sc strong{font-size:40px;line-height:1;font-weight:300;letter-spacing:-.04em;color:var(--ink)}
+.try{justify-self:start;min-height:44px;padding:0 18px;border-radius:14px;background:#1B1E21;color:#fff;font-weight:600}
+:root[data-theme=dark] .try{background:var(--y);color:#1B1E21}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .try{background:var(--y);color:#1B1E21}}
+#v{position:fixed;inset:0;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto;z-index:5}#v[hidden]{display:none}
 #v header{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#1B1E21;color:#fff}
 #v header button{min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;font-weight:500;text-align:center}#v header button:active{background:rgba(255,255,255,.14)}
-#v header b{flex:1;text-align:center;font-size:15px;font-weight:600;line-height:1.2}
-#fr{position:relative;min-height:0;display:flex;justify-content:center;align-items:center;gap:56px}
+#nm{flex:1;text-align:center;font-size:15.5px;font-weight:600;line-height:1.2}
+#fr{display:flex;justify-content:center;align-items:center;min-height:0}
 iframe{border:0;width:100%;height:100%;display:block;background:var(--bg)}
-#note{display:none}
-@media(max-width:520px){#g{grid-template-columns:1fr 1fr;gap:28px 14px}#g img{border-radius:16px}#g h2{font-size:16.5px}}
-@media(min-width:700px){iframe{width:390px;height:min(780px,100% - 48px);border-radius:44px;box-shadow:0 0 0 10px #1B1E21,0 30px 70px rgba(20,25,30,.35)}}
-@media(min-width:900px){#note{display:grid;gap:14px;width:320px}#note h2{margin:0;font-size:32px;font-weight:300;letter-spacing:-.03em;line-height:1.1}#note p{margin:0;font-size:17px}#note .d{color:var(--dim)}}
+#side{background:#1B1E21;color:#fff;--ink:#fff;--dim:#B4BABF}
+#bar{display:flex;align-items:center;gap:8px;padding:6px 8px}
+#role{flex:1;min-height:44px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:#fff;font:500 16px/1 inherit;font-family:inherit;padding:0 12px}#role option{color:#1B1E21;background:#fff}
+#why{min-height:44px;padding:0 14px;border-radius:12px;background:var(--y);color:#1B1E21;font-weight:600}
+#body{padding:10px 16px 18px;max-height:60vh;overflow:auto}#body[hidden]{display:none}
+@media(max-width:940px){#g{grid-template-columns:1fr}}
+@media(max-width:700px){#who{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:6px 16px 10px;scroll-padding:16px;gap:16px}#who button{flex:0 0 62%;scroll-snap-align:start}}
+@media(max-width:520px){article{grid-template-columns:1fr}article>button{width:68%}th{font-size:13px}td{font-size:15px;padding:0 1px}#g{gap:56px}}
+@media(min-width:900px){#v{grid-template:auto minmax(0,1fr)/1fr 1fr}#v header{grid-column:1/-1}#fr{justify-content:flex-end;padding-inline-end:36px}iframe{width:390px;height:min(780px,100% - 48px);border-radius:44px;box-shadow:0 0 0 10px #1B1E21,0 30px 70px rgba(20,25,30,.35)}
+#side{background:none;color:var(--ink);align-self:center;max-width:400px;padding-inline-start:28px;--ink:inherit;--dim:light-dark(#4F565B,#A9AFB4)}#why{display:none}#body,#body[hidden]{display:block;max-height:none;padding:20px 8px}#role{background:var(--card);color:light-dark(#1B1E21,#F0F2F1)}}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style></head><body>
 <main><h1>10 ways to open a task on your phone</h1>
-<p>Tap a picture to try it. Every button works on sample tasks, and nothing is saved. Swipe left on the card to see the next task.</p>
+<p class="p">Each option now has a reason, a score and a change I would make. No single one fits everybody, so I also made a mix of the best parts. Tap any picture to try it on sample tasks. Nothing is saved.</p>
+<h2 style="margin-top:36px">The mix, opened by 4 different people</h2>
+<p class="p">The page stays the same for everyone. The task decides what shows in the middle and what the big button says, so nobody has to set anything up.</p>
+<div id="who"></div>
+<h2>How well each option fits each person</h2>
+<p class="p">Scores are out of 10. "All" is the average of the 4 people. These are Claude's own scores, based on how each person works. Real staff have not tested them yet.</p>
+<table id="t"></table>
+<h2>Why, the score and what I would change</h2><p class="p">The 10 options are in their original order, after the mix and today's version.</p>
 <div id="g"></div></main>
 <div id="v" hidden><header><button id="all">All</button><b id="nm" aria-live="polite"></b><button id="pv" aria-label="Previous option">‹</button><button id="nx" aria-label="Next option">›</button></header>
-<div id="fr"><iframe id="f" src="phone.html" title="Working phone screen"></iframe><div id="note"></div></div></div>
+<div id="fr"><iframe id="f" src="phone.html" title="Working phone screen"></iframe></div>
+<div id="side"><div id="bar"><select id="role" aria-label="Try it as"></select><button id="why" aria-expanded="false" aria-controls="body"></button></div><div id="body" hidden></div></div></div>
 <script>
 {
 const O = [
-{"n": "Your phone today", "a": "Everything shows at once, with the same weight.", "b": "For comparison.", "t": 21},
-{"n": "Just the essentials", "a": "The name, your part and 1 big button. The rest sits behind Date, Claude and More.", "b": "Steps open with 1 tap.", "t": 8},
-{"n": "Half sheet", "a": "The task slides up over half the screen. Pull it up for everything.", "b": "You keep your list in sight.", "t": 9},
-{"n": "Three tabs", "a": "Task, Chat and Settings each get their own tab.", "b": "You always know where things are, but you switch more.", "t": 11},
-{"n": "Read and tap", "a": "The top is for reading. All changes live in 1 bar at the bottom.", "b": "The bar also shows the status, date and person.", "t": 11},
-{"n": "Two sides", "a": "The front says what to do. Turn the card over to change things.", "b": "Very calm, but the back is easy to forget.", "t": 5},
-{"n": "Settings list", "a": "Rows like the iPhone Settings app. Each row shows its value.", "b": "Familiar, but still a lot to read.", "t": 10},
-{"n": "One sentence", "a": "The task reads like a note. Tap an underlined word to change it.", "b": "New to most people, so it takes a day to learn.", "t": 10},
-{"n": "Chat first", "a": "The task opens as a chat. Claude says what it needs, and you tap an answer.", "b": "Closest to the Majlis idea.", "t": 9},
-{"n": "So far, now, next", "a": "A short line shows what happened, your part and what comes after.", "b": "Best for tasks with steps, but the longest page.", "t": 9},
-{"n": "One question", "a": "1 question and 3 answers. Nothing else.", "b": "The fastest, but you need 1 more tap to see the details.", "t": 5}
+{"n":"Your phone today","t":21,"s":[5,5,6,6],"a":"Everything shows at once, with the same weight.","w":"It is only here to compare.","c":"One thing must lead. The rest must move one tap away."},
+{"n":"Just the essentials","s":[9,8,7,7],"t":8,"a":"The name, your part and 1 big button. The rest sits behind Date, Claude and More.","w":"You understand it in one look, on any task.","c":"Show the steps right away on long tasks. Designers and editors live in them."},
+{"n":"Half sheet","s":[8,9,6,6],"t":9,"a":"The task slides up over half the screen. Pull it up for everything.","w":"A manager can check many tasks fast and keep the list in sight.","c":"Open it at full height when the task has steps or new feedback."},
+{"n":"Three tabs","s":[6,7,8,8],"t":11,"a":"Task, Chat and Settings each get their own tab.","w":"Everything has a fixed place. That helps people who stay in 1 task for hours.","c":"Show the newest message on the Task tab, so nobody misses feedback."},
+{"n":"Read and tap","s":[6,8,8,7],"t":11,"a":"The top is for reading. All changes live in 1 bar at the bottom.","w":"The bar shows the status, date and person, and changes them too.","c":"Add a big Done button. Finishing a task takes 2 taps here."},
+{"n":"Two sides","s":[8,5,5,5],"t":5,"a":"The front says what to do. Turn the card over to change things.","w":"It is very calm. It suits a CEO with a few big tasks.","c":"Put the date and person on the front. A busy manager turns the card too often."},
+{"n":"Settings list","s":[5,8,6,6],"t":10,"a":"Rows like the iPhone Settings app. Each row shows its value.","w":"Everyone knows this pattern, so nobody needs to learn it.","c":"Cut it to 4 rows. Now it reads like a form, not like work."},
+{"n":"One sentence","s":[7,6,5,6],"t":11,"a":"The task reads like a note. Tap an underlined word to change it.","w":"It feels human, and you can write to Claude straight away.","c":"Keep the sentence for reading only, and use normal buttons for changes."},
+{"n":"Chat first","s":[8,6,6,8],"t":9,"a":"The task opens as a chat. Claude says what it needs, and you tap an answer.","w":"It is the closest to Majlis. Feedback comes first, which editors need.","c":"Pin your part at the top, so it does not move away when the chat grows."},
+{"n":"So far, now, next","s":[7,6,9,8],"t":9,"a":"A short line shows what happened, your part and what comes after.","w":"It is the best one for long work with steps, such as a design or a film.","c":"Hide \"So far\" and \"Next\" on small tasks. They only add length there."},
+{"n":"One question","s":[9,7,3,4],"t":5,"a":"1 question and 3 answers. Nothing else.","w":"It is the fastest way to approve something between 2 meetings.","c":"Use it only for approvals. A designer needs the steps, not a question."},
+{"n":"The mix","s":[9,9,9,8],"t":11,"a":"The calm page from 1, the approve buttons from 10, the open steps from 9 and the newest message from 8.","w":"The page stays the same for everyone. Only the middle and the big button change with the task.","c":"Test it with 4 real people for a week. Then add file previews for designers and editors."}
 ];
-const $ = i => document.getElementById(i);
+const R = [["ceo", "CEO", "Few tasks, many approvals, seconds to spare. Approve and Ask for a change come first."], ["gm", "General manager", "Many tasks, most with other people. The big button reminds the person who has it."], ["des", "Designer", "A few long tasks. The steps are open, so the work is right there."], ["vid", "Video editor", "Long tasks with rounds of feedback. The newest message sits above the steps."]];
+const MIX = O.length - 1, $ = i => document.getElementById(i);
 let cur = -1, ready = false, last = null;
-const name = i => i ? `${i}. ${O[i].n}` : O[i].n;
-const taps = i => `${O[i].t} things to tap`;
-$("g").innerHTML = O.map((o, i) => `<button data-i="${i}" class="${i === 1 ? "pick" : ""}"><img src="${i}.jpg" alt="Phone screen: ${o.n}" width="585" height="1170"><h2>${name(i)}${i === 1 ? '<span class="tag">My pick</span>' : ""}</h2><p>${o.a}</p><p class="d">${o.b} ${taps(i)}.</p></button>`).join("");
-const send = () => ready && cur >= 0 && $("f").contentWindow.postMessage({ opt: cur }, "*");
+const all = i => (O[i].s.reduce((a, b) => a + b, 0) / O[i].s.length), show1 = i => (Math.round(all(i) * 10 + 1e-6) / 10).toFixed(1);
+const name = i => i && i !== MIX ? `${i}. ${O[i].n}` : O[i].n;
+const notes = i => `<div class="sc"><strong>${show1(i)}</strong>out of 10</div><p class="how">${O[i].a}</p><p><b>${i ? "Why I suggest it" : "Why it is here"}</b>${O[i].w}</p><p><b>What I would change</b>${O[i].c}</p>`;
+$("who").innerHTML = R.map(r => `<button data-i="${MIX}" data-r="${r[0]}"><img src="${r[0]}.jpg" alt="The mix, opened by a ${r[1]}" width="585" height="1170"><h3>${r[1]}</h3><span>${r[2]}</span></button>`).join("");
+const cell = n => `<td><i class="${n >= 8 ? "hi" : n <= 5 ? "lo" : ""}">${n}</i></td>`;
+$("t").innerHTML = `<thead><tr><th scope="col">Option</th>${["CEO", "Manager", "Design", "Video", "All"].map(x => `<th scope="col">${x}</th>`).join("")}</tr></thead><tbody>${O.map((o, i) => i).sort((a, b) => all(b) - all(a) || a - b).map(i => `<tr class="${i ? "" : "now"}"><td><button data-go="o${i}">${name(i)}</button></td>${O[i].s.map(cell).join("")}<td>${show1(i)}</td></tr>`).join("")}</tbody>`;
+$("g").innerHTML = [MIX, 0, ...O.keys()].filter((x, k) => k < 2 || (x && x !== MIX)).map(i => `<article id="o${i}" class="${i === MIX ? "top" : ""}"><button data-i="${i}" aria-label="Try ${O[i].n}"><img src="${i}.jpg" alt="Phone screen: ${O[i].n}" width="585" height="1170" loading="lazy"></button><div class="n"><h3>${name(i)}</h3>${notes(i)}<button class="try" data-i="${i}">Try it</button></div></article>`).join("");
+$("role").innerHTML = R.map(r => `<option value="${r[0]}">Try as: ${r[1]}</option>`).join("");
+const send = () => ready && cur >= 0 && $("f").contentWindow.postMessage({ opt: cur, role: $("role").value }, "*");
+const more = on => { $("body").hidden = !on; $("why").setAttribute("aria-expanded", on); $("why").textContent = on ? "Close" : `${show1(Math.max(cur, 0))} of 10. Why?`; };
 function show(i) {
-  cur = i; $("v").hidden = i < 0; document.body.style.overflow = i < 0 ? "" : "hidden"; if (i < 0) { if (last) last.focus(); return; }
-  $("nm").textContent = name(i); $("note").innerHTML = `<h2>${name(i)}</h2><p>${O[i].a}</p><p class="d">${O[i].b}</p><p class="d">${taps(i)} on the first screen.</p>`; send();
+  cur = i; $("v").hidden = i < 0; document.body.style.overflow = i < 0 ? "hidden auto" : "hidden"; if (i < 0) { if (last) last.focus({ preventScroll: true }); return; }
+  $("nm").textContent = name(i); $("body").innerHTML = `<div class="n">${notes(i)}<p class="how">${O[i].t} things to tap on the first screen of the same sample task.</p></div>`; more(false); send();
 }
 const step = d => show((cur + d + O.length) % O.length);
-$("g").onclick = e => { const b = e.target.closest("[data-i]"); if (b) { last = b; show(+b.dataset.i); $("nx").focus({ preventScroll: true }); } };
+addEventListener("click", e => {
+  const go = e.target.closest("[data-go]"); if (go) return $(go.dataset.go).scrollIntoView();
+  const b = e.target.closest("[data-i]"); if (!b) return; last = b; if (b.dataset.r) $("role").value = b.dataset.r; show(+b.dataset.i); $("nx").focus({ preventScroll: true });
+});
+$("role").onchange = send; $("why").onclick = () => more($("body").hidden);
 $("all").onclick = () => show(-1); $("pv").onclick = () => step(-1); $("nx").onclick = () => step(1);
 addEventListener("message", e => { if (e.source === $("f").contentWindow && e.data && e.data.phone === "ready") { ready = true; send(); } });
-addEventListener("keydown", e => { if (cur < 0) return; if (e.key === "Escape") show(-1); if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
+addEventListener("keydown", e => { if (cur < 0 || e.target.id === "role") return; if (e.key === "Escape") show(-1); if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); });
 }
 </script></body></html>

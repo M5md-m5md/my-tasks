@@ -80,7 +80,7 @@ const V = {
     <div class="pleft obody o7"><p>${w(`data-tm="give" data-id="${t.id}"`, own ? "You" : t.owner === NOBODY ? "Nobody" : esc(t.owner))} ${own ? "have" : "has"} this ${t.due ? "until" : "with"} ${w('data-act="dpick"', t.due ? i.due.replace(/^To/, "to") : "no date")}.</p>
     ${i.ask && t.status !== "done" ? `<p class="big">${i.ask}</p>` : `<p>${i.now}</p>`}
     <p class="dim">It is in ${w('data-mo="st"', WORD[t.status])}${i.n ? `, with ${w('data-mo="stepsp"', `${i.dn} of ${i.n} steps`)} done` : ""}.${i.next ? ` After this: ${i.next}` : ""}</p>
-    ${mo("more", "Everything else", "omorelink left")}</div><div class="ofoot">${main(t, i)}</div>${composer("Tell Claude…")}`; },
+    ${mo("more", "Everything else", "omorelink left")}${mo("chat", "See the chat" + news(t), "omorelink left")}</div><div class="ofoot">${main(t, i)}</div>${composer("Tell Claude…")}`; },
   8: (t, i) => { const ms = (t.msgs || []), say = [i.now, i.ask && t.status !== "done" ? `<b>${i.ask}</b>` : i.next].filter(Boolean).map(x => `<p>${x}</p>`).join("");
     return `<div class="ohead o8h">${mo("more", `<b>${esc(t.title)}</b><small>${t.due ? "Due " + i.due.replace(/^To/, "to") : "No date"}, ${WORD[t.status].toLowerCase()}</small>`, "", 'aria-label="Open all settings"')}${X}</div>
     <div class="pchat o8"><div class="thread">${P.story ? story(t) : mo("story", "Show earlier", "oearly") + ms.slice(-2).map(m => `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${esc(m.text).replace(/\n/g, "<br>")}</div></div>`).join("")}
@@ -96,6 +96,14 @@ const V = {
     return `<div class="ohead">${mo("more", "See the full task", "oturn")}${X}</div>
     <div class="pleft obody o10"><small>${esc(t.title)}</small><h3>${q}</h3><p>${i.ask && !done ? i.ask : i.now}</p></div>
     <div class="ofoot oans">${done ? `<button data-status="todo">Reopen it</button>` : `<button class="hot" data-status="done">${t.status === "check" ? "Yes, it is good" : "Yes, it is done"}</button>${i.theirs ? `<button data-nudge="${t.id}">No, remind ${who}</button>` : mo("chat", t.status === "check" ? "No, change something" : "No, I need help")}<button data-due="${addDays(1)}">Ask me tomorrow</button>`}</div>`; },
+  // The mix: option 1, plus what each kind of task needs. The task decides, not the job title.
+  11: (t, i) => { const yes = t.status === "check" && !i.theirs, last = (t.msgs || []).slice(-1)[0], open = i.n && !yes && t.status !== "done";
+    return `<div class="ohead">${quiet(t, i)}${X}</div>
+    <div class="pleft obody o11">${title(t)}${part(t, i)}
+    ${last && last.from === "Claude" ? mo("chat", `<span>${ic("chat")}</span><b>${esc(last.text.split("\n")[0])}</b>${ic("go")}`, "olast") : ""}
+    ${open ? stepList(t) : i.n ? mo("steps", `Steps<b>${i.dn} of ${i.n}</b>${ic("go")}`, "oline" + (P.steps ? " open" : "")) + (P.steps ? stepList(t) : "") : ""}</div>
+    <div class="ofoot">${yes ? `<div class="oyes"><button class="omain" data-status="done">${ic("check")}Approve</button>${mo("chat", "Ask for a change", "osec")}</div>` : main(t, i)}
+    <div class="o4b"><button data-act="dpick">${ic("cal")}Date</button><button data-tm="give" data-id="${t.id}">${ic("person")}Give</button>${mo("chat", ic("chat") + "Claude" + news(t))}${mo("more", ic("more") + "More")}</div></div>`; },
 };
 panel = function (t) {
   if (!OPT) return today(t);
@@ -133,7 +141,8 @@ addEventListener("touchstart", e => { if (OPT && S.open && (P.pg || P.flip || e.
 let ty = null;
 addEventListener("touchstart", e => { ty = OPT === 2 && e.target.closest(".ograb,.v2 .ohead") ? e.touches[0].clientY : null; }, { capture: true, passive: true });
 addEventListener("touchend", e => { if (ty === null) return; const d = e.changedTouches[0].clientY - ty; ty = null; if (d < -30 && !P.big) go({ big: true }, "grow1"); else if (d > 30) P.big ? go({ big: false }) : closeTask(); }, true);
-window.showOption = (n, id = 1) => { OPT = +n; reset(); document.querySelectorAll('.toast').forEach(x => x.remove()); document.documentElement.dataset.po = n; S.view = "work"; S.day = "all"; S.dpick = false; S.ask = null; S.search = false; S.showDet = S.showSrc = S.showHist = false; S.seq = [1, 3, 2, 4, 6]; if (S.tasks) { S.open = null; render(); openTask(id); } };
-addEventListener("message", e => { if (e.source === parent && e.data && e.data.opt !== undefined) window.showOption(e.data.opt); });
+const ROLE = { any: [1, 3, 2, 4, 6], ceo: [11, 1, 5], gm: [21, 22, 5, 2, 6], des: [31, 3, 6], vid: [41, 3] };
+window.showOption = (n, id = 1) => { const seq = ROLE[id] || ROLE.any; if (ROLE[id]) id = seq[0]; OPT = +n; reset(); document.querySelectorAll('.toast').forEach(x => x.remove()); document.documentElement.dataset.po = n; S.view = "work"; S.day = "all"; S.dpick = false; S.ask = null; S.search = false; S.showDet = S.showSrc = S.showHist = false; S.seq = seq; if (S.tasks) { S.open = null; render(); openTask(id); } };
+addEventListener("message", e => { if (e.source === parent && e.data && e.data.opt !== undefined) window.showOption(e.data.opt, e.data.role || 1); });
 const wait = setInterval(() => { if (!S.tasks) return; clearInterval(wait); if (parent !== window) parent.postMessage({ phone: "ready" }, "*"); }, 30);
 })();

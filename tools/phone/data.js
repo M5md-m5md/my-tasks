@@ -24,6 +24,21 @@
     { id: 5, title: "Send the build timeline", about: "A week by week plan for January and February.", project: "Majlis", status: "doing", due: day(2), owner: "Salem",
       now: "Salem is working on it.", ask: "", next: "Salem sends it. You follow up.", history: hist([[60, "Claude", "Created"], [26, "Salem", "moved to Doing"]]) },
     { id: 6, title: "Weekly numbers for the team", about: "A short list of this week's results.", project: "Clients", status: "todo", due: day(6), repeat: "week", history: hist([[90, "Muhammad", "Created"]]) },
+    { id: 11, title: "Approve the January budget", about: "What the company plans to spend in January.", project: "Company", status: "check", due: day(0),
+      now: "The budget is ready. It is 4% lower than December.", ask: "Say yes, or list what to change.", next: "Finance sends it to the team leads.",
+      msgs: [{ from: "Claude", text: "Finance added the new camera to the list.", at: at(2) }], history: hist([[30, "Claude", "Created"], [4, "Claude", "moved to Check"]]) },
+    { id: 21, title: "Confirm the crew for Sunday's shoot", about: "Camera, light and sound for the client shoot.", project: "Clients", status: "doing", due: day(-1), owner: "Abey",
+      now: "Abey has 2 of 3 people. Sound is still open.", next: "Abey sends you the full list.", history: hist([[60, "Claude", "Created"], [30, "Abey", "moved to Doing"]]) },
+    { id: 22, title: "Choose who edits the launch film", about: "The film needs 1 editor for 3 days.", project: "Clients", status: "todo", due: day(1),
+      now: "2 editors are free this week.", ask: "Give this task to 1 editor.", next: "The editor starts tomorrow.", history: hist([[20, "Claude", "Created"]]) },
+    { id: 31, title: "Design 3 posts for the store opening", about: "3 square posts for the new store in Dubai.", project: "Clients", status: "doing", due: day(1),
+      now: "The copy is approved. 1 post is done.", ask: "Finish posts 2 and 3.", next: "The account manager sends them to the client.",
+      steps: [{ t: "Post 1: opening date", done: true }, { t: "Post 2: the location map", done: false }, { t: "Post 3: the opening offer", done: false }, { t: "Export all sizes", done: false }],
+      notes: "Use the client's blue, not the new teal.\nThe logo stays at the top left.\nSizes: square and story.", msgs: [{ from: "Claude", text: "The client likes post 1. Keep the same style.", at: at(3) }], news: true, history: hist([[44, "Claude", "Created"], [20, "Claude", "moved to Doing"]]) },
+    { id: 41, title: "Cut the 30 second launch film", about: "The short film for the product launch.", project: "Clients", status: "doing", due: day(3),
+      now: "Version 1 is with the client. The feedback is in.", ask: "Make version 2 with a faster opening.", next: "The client watches version 2 on Tuesday.",
+      steps: [{ t: "Version 1", done: true }, { t: "Faster opening", done: false }, { t: "Change the music", done: false }, { t: "Add Arabic subtitles", done: false }],
+      msgs: [{ from: "Muhammad", text: "What did the client say?", at: at(5) }, { from: "Claude", text: "The first 5 seconds are too slow. They also want new music.", at: at(4) }], news: true, history: hist([[90, "Claude", "Created"], [70, "Claude", "moved to Doing"]]) },
   ].map(t => ({ ...base, ...t }));
-  return { tasks: T, questions: [], team: [], projects: [{ name: "Majlis", roadmap: [], files: [], members: ["Salem"] }, { name: "Clients", roadmap: [], files: [] }] };
+  return { tasks: T, questions: [], team: [], projects: [{ name: "Majlis", roadmap: [], files: [], members: ["Salem", "Abey"] }, { name: "Clients", roadmap: [], files: [], members: ["Salem", "Abey"] }, { name: "Company", roadmap: [], files: [] }] };
 })()

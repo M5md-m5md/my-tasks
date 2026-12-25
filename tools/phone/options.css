@@ -110,3 +110,8 @@
 body:has(.op) .toast{bottom:auto;top:18px;left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op) .toast button{pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.op *{animation:none!important}}
 .o1 .sx,.o2 .sx,.o3t .sx,.o4 .sx{display:none}.o1 .steps2 small{display:none}
+/* 11 the mix */
+.o11 .sx{display:none}
+.olast{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:4px 0 14px;text-align:start;border-bottom:1px solid var(--line);font-size:16px}.olast b{flex:1;font-weight:400;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.olast span{display:grid;color:var(--q)}.olast>svg{width:16px!important;height:16px!important;opacity:.6}
+.oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oyes .osec{min-height:56px;border-radius:18px}
+.o4b{display:grid;grid-template-columns:repeat(4,1fr)}.o4b button{display:grid;justify-items:center;gap:3px;min-height:52px;align-content:center;font-size:13.5px;font-weight:500;color:var(--q);position:relative}.o4b svg{color:var(--ink)}.o4b .nd{position:absolute;top:5px;left:calc(50% + 9px);width:10px;height:10px;background:#D9A400}
