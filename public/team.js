@@ -10,16 +10,21 @@ const face = (n, c = "") => n === NOBODY ? `<span class="face un ${c}" title="${
 const PEOPLE = '<svg class="pp" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3 3.2-4.6 6-4.6s5.2 1.6 6 4.6"/><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c1.6.7 2.6 2.1 3 4.2"/></svg>';
 const LOCK = '<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 
-const ownerOf = t => t.owner || ME_NAME, nameOf = n => n === ME_NAME ? "You" : n, poss = n => n + (n.endsWith("s") ? "'" : "'s");
-const isGiven = t => !!t.owner && t.owner !== NOBODY && (t.giver || "Muhammad") === ME_NAME; // someone else does it, and you gave it: Waiting on others
+// 1 task can have several people: owner is then "Abey, Pheba" (or "Muhammad, Abey" when you do it too)
+const ownersOf = t => t.owner ? t.owner.split(", ") : [ME_NAME], hasOwner = (t, n) => ownersOf(t).includes(n), isMine = t => hasOwner(t, ME_NAME);
+const andList = l => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}` : l[0] || "", whoText = t => andList(ownersOf(t));
+const others = t => ownersOf(t).filter(n => n !== ME_NAME), does = (t, one, many) => ownersOf(t).length > 1 ? many : one;
+const faces = (t, c = "") => ownersOf(t).length > 1 ? `<span class="faces">${ownersOf(t).slice(0, 3).map(n => face(n, c)).join("")}${ownersOf(t).length > 3 ? `<small>+${ownersOf(t).length - 3}</small>` : ""}</span>` : face(ownersOf(t)[0], c);
+const nameOf = n => n === ME_NAME ? "You" : n, poss = n => n + (n.endsWith("s") ? "'" : "'s");
+const isGiven = t => !isMine(t) && t.owner !== NOBODY && (t.giver || "Muhammad") === ME_NAME; // someone else does it, and you gave it: Waiting on others
 const isMade = t => (t.maker || "Muhammad") === ME_NAME;
 const proj = name => S.projects.find(p => p.name === name) || { name, roadmap: [], files: [] };
 const leadOf = name => proj(name).lead || "Muhammad";
 const members = name => [ME_NAME, ...[leadOf(name), ...(proj(name).members || [])].filter(n => n !== ME_NAME)];
-const canEdit = t => !t.owner || t.owner === NOBODY || t.giver === ME_NAME || leadOf(t.project) === ME_NAME;
+const canEdit = t => isMine(t) || t.owner === NOBODY || t.giver === ME_NAME || leadOf(t.project) === ME_NAME;
 // Everyone in the project, plus anyone who has a task there but has not joined yet
-const peopleIn = name => [...new Set([...members(name), ...S.tasks.filter(t => t.project === name && isOpen(t) && t.owner && t.owner !== NOBODY).map(t => t.owner).sort()])];
-const whoLine = t => !t.owner ? "" : t.owner === NOBODY ? "Nobody has this task yet." : isGiven(t) ? `${t.owner} owns this task. You follow up.` : `${t.owner} owns this task.`;
+const peopleIn = name => [...new Set([...members(name), ...S.tasks.filter(t => t.project === name && isOpen(t) && t.owner !== NOBODY).flatMap(others).sort()])];
+const whoLine = t => !t.owner ? "" : t.owner === NOBODY ? "Nobody has this task yet." : isGiven(t) ? `${whoText(t)} ${does(t, "owns", "share")} this task. You follow up.` : `${whoText(t)} ${does(t, "owns", "share")} this task.`;
 const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.id - b.id;
 const blocker = t => { const b = t.after ? task(t.after) : null; return b && b.status !== "done" ? b : null; };
 function doneNote(t) {
@@ -31,7 +36,7 @@ function doneNote(t) {
 // ---------- the project page ----------
 const SCOPES = [["mine", "My tasks"], ["all", "Everyone"], ["none", "Unassigned"]];
 const LAYS = [["list", "List"], ["board", "Board"], ["week", "Week"]], GROUPS = [["date", "Date"], ["status", "Status"], ["person", "Person"]];
-const inScope = t => S.scope === "mine" ? !t.owner : S.scope === "none" ? t.owner === NOBODY : !S.person || ownerOf(t) === S.person;
+const inScope = t => S.scope === "mine" ? isMine(t) : S.scope === "none" ? t.owner === NOBODY : !S.person || hasOwner(t, S.person);
 const layOf = () => S.lay === "board" && PHONE.matches ? "list" : S.lay;
 function projectView(name) {
   const p = proj(name), ppl = peopleIn(name), joined = members(name), team = ppl.length > 1;
@@ -45,9 +50,9 @@ function projectView(name) {
   if (S.person && !ppl.includes(S.person)) S.person = "";
   const all = every.filter(inScope), open = all.filter(isOpen), done = all.filter(t => t.status === "done").sort(newest), lay = layOf();
   const gby = GROUPS.find(g => g[0] === S.gby && (g[0] !== "person" || team)) || GROUPS[0];
-  const n = { mine: count(t => !t.owner), all: count(() => true), none: count(t => t.owner === NOBODY) };
+  const n = { mine: count(isMine), all: count(() => true), none: count(t => t.owner === NOBODY) };
   const scope = `<div class="scope">${SCOPES.map(([k, l]) => `<button class="${S.scope === k ? "on" : ""}" data-tm="scope" data-k="${k}">${l}<em>${n[k]}</em></button>`).join("")}</div>` +
-    (S.scope === "all" && team ? `<div class="ppl">${ppl.map(x => `<button class="${S.person === x ? "on" : ""}" data-tm="person" data-n="${esc(x)}">${face(x, "s")}${x === ME_NAME ? "Me" : esc(x)}<em>${count(t => ownerOf(t) === x)}</em></button>`).join("")}</div>` : "");
+    (S.scope === "all" && team ? `<div class="ppl">${ppl.map(x => `<button class="${S.person === x ? "on" : ""}" data-tm="person" data-n="${esc(x)}">${face(x, "s")}${x === ME_NAME ? "Me" : esc(x)}<em>${count(t => hasOwner(t, x))}</em></button>`).join("")}</div>` : "");
   const tools = `<div class="ptools"><div class="lays">${LAYS.filter(l => l[0] !== "board" || !PHONE.matches).map(([k, l]) => `<button class="${lay === k ? "on" : ""}" data-tm="lay" data-k="${k}">${l}</button>`).join("")}</div>
     ${lay === "list" ? `<button class="gbtn" data-tm="gby">Group by <b>${gby[1]}</b><i></i></button><button class="gbtn" data-tm="sel">${S.sel ? "Cancel" : "Select"}</button>` : ""}</div>`;
   const top = roadmap(p) + scope + tools;
@@ -57,7 +62,7 @@ function projectView(name) {
   const o = { noProject: true, face: team && S.scope === "all" && !S.person };
   const sec = (label, l, x = {}, cls = "") => l.length ? `<div class="sec ${cls}">${label} <span class="n">${l.length}</span></div><div class="list">${l.map(t => row(t, { ...o, ...x })).join("")}</div>` : "";
   const st = s => open.filter(t => t.status === s).sort(byDue), oks = PHONE.matches || S.sel ? [] : okFor("p:" + name).filter(t => open.includes(t)), check = okCard(oks, "p:" + name) + sec("Check", st("check").filter(t => !oks.includes(t)), {}, "check");
-  const main = gby[0] === "person" ? [...ppl, NOBODY].map(x => sec(`${face(x, "s")}${esc(nameOf(x))}`, open.filter(t => ownerOf(t) === x).sort(byDue), { face: false }, "whos")).join("")
+  const main = gby[0] === "person" ? [...ppl, NOBODY].map(x => sec(`${face(x, "s")}${esc(nameOf(x))}`, open.filter(t => hasOwner(t, x)).sort(byDue), { face: false }, "whos")).join("")
     : gby[0] === "status" ? check + sec("Doing", st("doing")) + sec("To do", st("todo"))
     : check + grouped(open.filter(t => t.status !== "check"), o);
   const empty = S.scope === "none" ? `<div class="empty"><b>Every task has a person</b><span>Tasks with no person show here.</span></div>` : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`;
@@ -67,7 +72,7 @@ function projectView(name) {
 }
 function mini(t, showFace) {
   const b = blocker(t), n = (t.steps || []).length, late = isOpen(t) && t.due && t.due < addDays(0);
-  return `<button class="mini ${t.status}" ${canEdit(t) ? `draggable="true" data-drag="${t.id}"` : ""} data-open="${t.id}"><b>${esc(t.title)}</b>${b && isOpen(t) ? `<small>Waits for “${esc(b.title)}”</small>` : ""}<span>${showFace ? face(ownerOf(t), "s") : ""}${n ? `<em>${t.steps.filter(s => s.done).length}/${n}</em>` : ""}${t.repeat ? "<em>↻</em>" : ""}<i class="${late ? "late" : ""}">${t.status === "done" ? "" : dueLabel(t.due)}</i></span></button>`;
+  return `<button class="mini ${t.status}" ${canEdit(t) ? `draggable="true" data-drag="${t.id}"` : ""} data-open="${t.id}"><b>${esc(t.title)}</b>${b && isOpen(t) ? `<small>Waits for “${esc(b.title)}”</small>` : ""}<span>${showFace ? faces(t, "s") : ""}${n ? `<em>${t.steps.filter(s => s.done).length}/${n}</em>` : ""}${t.repeat ? "<em>↻</em>" : ""}<i class="${late ? "late" : ""}">${t.status === "done" ? "" : dueLabel(t.due)}</i></span></button>`;
 }
 // Board: one column per status; drag a card to change its status
 function board(all) {
@@ -78,7 +83,7 @@ function board(all) {
 // Week: who has what on which day. The phone shows only the counts.
 function week(open, ppl) {
   const days = [...Array(7)].map((_, i) => addDays(i)), who = [...ppl, NOBODY].filter(inWeek);
-  const at = (n, d, i) => open.filter(t => ownerOf(t) === n && t.due && (t.due === d || (!i && t.due < d))).sort(byDue), nodate = open.filter(t => !t.due).length;
+  const at = (n, d, i) => open.filter(t => hasOwner(t, n) && t.due && (t.due === d || (!i && t.due < d))).sort(byDue), nodate = open.filter(t => !t.due).length;
   if (PHONE.matches) return `<div class="wkp"><div class="wr"><span></span>${days.map((d, i) => `<small>${i ? prettyDue(d).slice(0, 2) : "Now"}</small>`).join("")}</div>${who.map(n => `<button class="wr" data-tm="wkone" data-n="${esc(n)}" aria-label="${esc(nameOf(n))}"><span>${face(n)}</span>${days.map((d, i) => { const c = at(n, d, i).length; return `<i class="h${Math.min(3, c)}">${c || ""}</i>`; }).join("")}</button>`).join("")}</div>
     <p class="dhint">Darker means more tasks that day. Late tasks count under Now. Tap a person to see their list.</p>`;
   return `<div class="wk" style="grid-template-columns:112px repeat(7,minmax(118px,1fr))"><div></div>${days.map((d, i) => `<h3>${i ? prettyDue(d).split(" ").slice(0, 2).join(" ").replace(",", "") : "Today"}</h3>`).join("")}${who.map(n => `<div class="wn">${face(n)}<b>${esc(nameOf(n))}</b></div>${days.map((d, i) => { const l = at(n, d, i); return `<div class="wc ${l.length > 2 ? "full" : ""}" data-drop="cell" data-n="${esc(n)}" data-d="${d}">${l.map(t => mini(t, false)).join("")}</div>`; }).join("")}`).join("")}</div>
@@ -94,7 +99,7 @@ function selBar() {
 // ---------- inside a task ----------
 function teamChips(t, edit) {
   const off = edit ? "" : "disabled", b = t.after ? task(t.after) : null;
-  return (t.owner ? `<button class="pchip" data-tm="give" data-id="${t.id}" ${off}>${face(t.owner, "xs")}<span>${esc(t.owner)}</span></button>` : `<button class="pchip unset" data-tm="give" data-id="${t.id}"><i>+</i><span>Assign</span></button>`) +
+  return (t.owner ? `<button class="pchip" data-tm="give" data-id="${t.id}" ${off}>${faces(t, "xs")}<span>${esc(t.owner)}</span></button>` : `<button class="pchip unset" data-tm="give" data-id="${t.id}"><i>+</i><span>Assign</span></button>`) +
     (t.repeat || edit ? `<button class="pchip ${t.repeat ? "" : "quiet"}" data-tm="rep" data-id="${t.id}" ${off}><i>↻</i><span>${t.repeat ? REPEAT[t.repeat] : "Repeat"}</span></button>` : "") +
     (b || edit ? `<button class="pchip cwait ${b ? "" : "quiet"}" data-tm="after" data-id="${t.id}" ${off}><i>⧗</i><span>${b ? `${b.status === "done" ? "Was waiting for" : "Waits for"} “${esc(b.title)}”` : "Waits for"}</span></button>` : "");
 }
@@ -106,8 +111,9 @@ function stepsBox(t, edit) {
 const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</button></div>`;
 // ---------- small sheets: a list to pick from, and who sees a project ----------
 function teamSheets() {
-  const wrap = (title, body) => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div></section></div>`;
-  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.other ? `<form class="otherf" id="otherf"><input class="in" id="othern" placeholder="Someone else" aria-label="Another name" autocomplete="off" maxlength="40"><button class="btn">Give</button></form>` : ""}</div>`);
+  const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
+  if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
+  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}</div>`);
   if (!S.share) return "";
   const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
   if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it.</p>${OUT}`);
@@ -117,12 +123,37 @@ function teamSheets() {
     ${mine ? `<form class="tadd one" id="tadd" data-share="${esc(p)}"><input class="in" id="tname" name="n" placeholder="Add a person" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Add</button></form>` : ""}</div>
     <p class="meta">${mine ? `They see the roadmap and every task in ${esc(p)}, and add their own. They change only their tasks, tasks they gave, and unassigned ones. Your Details, Source and chat with Claude stay private to you.` : `Muhammad decides who sees ${esc(p)}.`}</p>${mine ? "" : OUT}`);
 }
-const ask = (title, opts, other) => { S.ask = { title, opts, other }; render(); };
-const peopleOpts = (p, cur, run) => [...peopleIn(p), NOBODY].filter(n => leadOf(p) === "Muhammad" || n === ME_NAME).map(n => {
-  const wk = S.tasks.filter(t => ownerOf(t) === n && isOpen(t) && t.due && t.due <= addDays(6)).length;
-  return { label: n === ME_NAME ? "Me" : n, face: n, on: cur === n, sub: n === NOBODY ? "" : `${wk} this week`, run: () => run(n === ME_NAME ? "" : n) }; });
+const ask = (title, opts) => { S.ask = { title, opts }; render(); };
+// Who does it: tick 1 person or several, then the button. "Nobody yet" stands alone.
+const inOrder = l => [...l].sort((a, b) => (b === ME_NAME) - (a === ME_NAME)); // your own name comes first
+function askWho(title, p, cur, run) {
+  const list = [...new Set([...peopleIn(p), ...cur])].filter(n => n !== NOBODY && (leadOf(p) === "Muhammad" || n === ME_NAME));
+  S.ask = { title, who: true, list, cur, sel: [...cur], moved: false, run }; render();
+}
+const ownerFor = sel => sel.length === 1 && sel[0] === ME_NAME ? "" : inOrder(sel).join(", ");
+function whoSheet(a) {
+  const n = a.sel.length, same = n && a.cur.length && ownerFor(a.sel) === ownerFor(a.cur), to = inOrder(a.sel).map(x => x === ME_NAME ? "me" : x);
+  const label = !n ? "Pick a person" : same ? "Keep as it is" : a.sel[0] === NOBODY ? "Leave it unassigned" : ownerFor(a.sel) === "" ? "Make it my task" : n > 2 ? `Give to ${n} people` : `Give to ${esc(andList(to))}`;
+  const wk = x => S.tasks.filter(t => hasOwner(t, x) && isOpen(t) && t.due && t.due <= addDays(6)).length;
+  return [`<div class="picklist whos">${[...a.list, NOBODY].map(x => `<button class="pko ${a.sel.includes(x) ? "on" : ""}" role="checkbox" aria-checked="${a.sel.includes(x)}" data-tm="who" data-n="${esc(x)}">${face(x)}<span>${x === ME_NAME ? "Me" : esc(x)}</span>${x === NOBODY ? "" : `<em>${wk(x)} this week</em>`}<span class="cbx ${a.sel.includes(x) ? "on" : ""}"></span></button>`).join("")}
+    ${ME_NAME === "Muhammad" ? `<form class="otherf" id="otherf"><input class="in" id="othern" placeholder="Someone else" aria-label="Another name" autocomplete="off" maxlength="40"><button class="btn soft">Add</button></form>` : ""}</div>`, `<div class="whogo"><button class="btn" data-tm="whogo" ${n ? "" : "disabled"}>${label}</button></div>`];
+}
+function tickWho(n) {
+  const a = S.ask, on = a.sel.includes(n);
+  // Giving away your own task: the first name you tap takes your place. Tick Me again to share it.
+  const swap = !on && !a.moved && a.sel.length === 1 && a.sel[0] === ME_NAME && n !== NOBODY;
+  a.sel = on ? a.sel.filter(x => x !== n) : n === NOBODY ? [NOBODY] : [...(swap ? [] : a.sel.filter(x => x !== NOBODY)), n]; a.moved = true;
+}
+function drawWho() { const box = $(".pick .pb"), y = box ? box.scrollTop : 0; render(); const b = $(".pick .pb"); if (b) b.scrollTop = y; }
+// A finished task you give to someone else leaves your approvals, so its card closes, or the next approval opens
+async function giveTask(id, owner) {
+  const t = task(id), asked = canApprove(t); if (owner === t.owner) return;
+  const saving = update(id, { owner }, gaveTo(owner, asked));
+  if (asked && !hasOwner(t, ME_NAME) && S.open === id) { if (inRun() && S.run.indexOf(id) < S.run.length - 1) stepTask(1); else closeTask(); }
+  return saving;
+}
 const dayOpts = run => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ["No date", ""]].map(([l, d]) => ({ label: l, sub: d ? prettyDue(d) : "", run: () => run(d) }));
-const gaveTo = o => o === NOBODY ? "Moved to Unassigned" : o ? `Given to ${o}` : "It is your task now";
+const gaveTo = (o, asked) => o === NOBODY ? "Moved to Unassigned" : o ? `Given to ${andList(o.split(", ").map(n => n === ME_NAME ? "you" : n))}${asked && !o.split(", ").includes(ME_NAME) ? ". It is off your list" : ""}` : "It is your task now";
 
 // ---------- team keys ----------
 function teamBlock() {
@@ -150,11 +181,15 @@ URL: ${m.url}
 }
 
 // ---------- clicks, drag and keys ----------
+// Giving a task away can also change its status and card; Undo puts those back too
+const undoOwner = (old, t, patch) => ({ ...patch, ...Object.fromEntries(["status", "now", "ask", "next", "notes"].filter(k => t && (old[k] || "") !== (t[k] || "")).map(k => [k, old[k] || ""])) });
 async function changeSelected(patch, msg) {
   const ids = S.sel.slice(), old = ids.map(id => { const t = task(id); return [id, Object.fromEntries(Object.keys(patch).map(k => [k, t[k] || ""]))]; });
   S.sel = null; render();
+  const before = new Map(ids.map(id => [id, { ...task(id) }]));
   const run = l => Promise.all(l.map(([id, p]) => api("tasks/" + id, "PATCH", p).then(() => 1, () => 0))).then(async r => { await load(); return r.filter(Boolean).length; });
   const n = await run(ids.map(id => [id, patch])); if (!n) return;
+  if (patch.owner != null) old.forEach(o => { o[1] = undoOwner(before.get(o[0]), task(o[0]), o[1]); });
   toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, () => run(old));
 }
 async function setShare(p, n, on) { await api(`projects/${encodeURIComponent(p)}/share`, "POST", { name: n, on }); await load(); }
@@ -170,16 +205,18 @@ document.addEventListener("click", async e => {
   if (k === "lay") { S.lay = d.k; S.sel = null; return redraw(); }
   if (k === "gby") return ask("Group by", GROUPS.filter(g => g[0] !== "person" || peopleIn(S.view.slice(2)).length > 1).map(([x, l]) => ({ label: l, on: S.gby === x, run: () => { S.gby = x; redraw(); } })));
   if (k === "sel") { S.sel = S.sel ? null : []; return render(); }
-  if (k === "pick") { if (!canEdit(t)) return toast(`Only ${t.owner} can change this task.`); S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; return render(); }
+  if (k === "pick") { if (!canEdit(t)) return toast(`Only ${whoText(t)} can change this task.`); S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; return render(); }
   if (k === "bulk") {
     if (d.k === "status") return ask("Move to", Object.keys(WORD).map(s => ({ label: WORD[s], run: () => changeSelected({ status: s }, `moved to ${WORD[s]}`) })));
     if (d.k === "due") return ask("Due date", dayOpts(x => changeSelected({ due: x }, x ? `due ${prettyDue(x)}` : "with no date")));
-    return ask("Give to", peopleOpts(S.view.slice(2), null, n => changeSelected({ owner: n }, n === NOBODY ? "moved to Unassigned" : n ? `given to ${n}` : "given to you")));
+    return askWho("Give to", S.view.slice(2), [], n => changeSelected({ owner: n }, n === NOBODY ? "moved to Unassigned" : n ? `given to ${andList(n.split(", ").map(x => x === ME_NAME ? "you" : x))}` : "given to you"));
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
-  if (k === "give") return ask("Who does it?", peopleOpts(t.project, ownerOf(t), n => n === t.owner || update(id, { owner: n }, gaveTo(n))), ME_NAME === "Muhammad" && (n => update(id, { owner: n }, gaveTo(n))));
+  if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));
+  if (k === "who") { tickWho(d.n); return drawWho(); }
+  if (k === "whogo") { const a = S.ask, o = ownerFor(a.sel); S.ask = null; render(); return a.cur.length && o === ownerFor(a.cur) ? undefined : a.run(o); }
   if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
-  if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownerOf(x), on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
+  if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownersOf(x)[0], on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
   if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
   if (k === "step") { const x = task(S.open), s = x.steps.map((y, i) => i === +d.i ? { ...y, done: !y.done } : y); return update(x.id, { steps: s }, s.every(y => y.done) ? "All steps done" : s[+d.i].done ? "Step done" : "Step open again"); }
   if (k === "stepx") { const x = task(S.open); return update(x.id, { steps: x.steps.filter((y, i) => i !== +d.i) }, "Step removed"); }
@@ -188,23 +225,28 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("submit", e => {
   if (e.target.id === "stepf") { const v = $("#stepi").value.trim(), t = task(S.open); if (!v) return; $("#stepi").value = ""; update(t.id, { steps: [...(t.steps || []), { t: v, done: false }] }, "Step added"); const i = $("#stepi"); if (i) i.focus(); }
-  if (e.target.id === "otherf") { const v = $("#othern").value.trim(), run = S.ask.other; if (!v) return; $("#othern").value = ""; S.ask = null; run(v); }
+  if (e.target.id === "otherf") {
+    const v = $("#othern").value.replace(/\s*[,;&]\s*/g, " ").trim(), a = S.ask; if (!v) return;
+    const n = [...a.list, ...S.tasks.flatMap(ownersOf)].find(x => x.toLowerCase() === v.toLowerCase()) || v; $("#othern").value = "";
+    if (n === NOBODY) return; if (!a.list.includes(n)) a.list.push(n);
+    if (!a.sel.includes(n)) tickWho(n); drawWho();
+  }
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Escape" || !(S.ask || S.share || (S.sel && !S.open && !S.search))) return;
   if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
-let dragId = 0;
+let dragId = 0, dragFrom = "";
 const clearOver = () => document.querySelectorAll(".over").forEach(x => x.classList.remove("over"));
-document.addEventListener("dragstart", e => { const m = e.target.closest && e.target.closest("[data-drag]"); if (!m) return; dragId = +m.dataset.drag; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragId)); m.classList.add("drag"); });
+document.addEventListener("dragstart", e => { const m = e.target.closest && e.target.closest("[data-drag]"); if (!m) return; dragId = +m.dataset.drag; dragFrom = (m.closest("[data-n]") || { dataset: {} }).dataset.n || ""; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragId)); m.classList.add("drag"); });
 document.addEventListener("dragend", () => { dragId = 0; clearOver(); document.querySelectorAll(".mini.drag").forEach(x => x.classList.remove("drag")); });
 document.addEventListener("dragover", e => { const z = dragId && e.target.closest("[data-drop]"); if (!z) return; e.preventDefault(); if (!z.classList.contains("over")) { clearOver(); z.classList.add("over"); } });
 document.addEventListener("drop", e => {
   const z = dragId && e.target.closest("[data-drop]"); if (!z) return;
   e.preventDefault(); const t = task(dragId), d = z.dataset, patch = {}; dragId = 0; clearOver(); if (!t) return;
   if (d.drop === "status") { if (t.status !== d.k) update(t.id, { status: d.k }, `Moved to ${WORD[d.k]}`); return; }
-  const n = d.n === ME_NAME ? "" : d.n; if (n !== t.owner) patch.owner = n; if (d.d !== t.due) patch.due = d.d;
+  const n = d.n === NOBODY || t.owner === NOBODY ? ownerFor([d.n]) : ownerFor([...new Set(ownersOf(t).map(x => x === dragFrom ? d.n : x))]); if (n !== t.owner) patch.owner = n; if (d.d !== t.due) patch.due = d.d;
   if (Object.keys(patch).length) update(t.id, patch, `${nameOf(d.n)}, ${prettyDue(d.d)}`);
 });
 PHONE.addEventListener("change", () => { if (S.tasks) render(); });

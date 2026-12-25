@@ -76,17 +76,21 @@ async function log(who, what) {
 
 // ---------- who sees and changes what ----------
 // Tasks are stored from Muhammad's side: owner "" is Muhammad, a name is a colleague, NOBODY is unassigned.
+// Several people on one task are stored as "Abey, Pheba"; Muhammad is then written by name ("Muhammad, Abey").
 // A project belongs to its lead (Muhammad unless `lead` is set) and is private until people are added to `members`.
 // Each colleague also has a private list: a project they lead. Muhammad and his Claude never see it.
 const same = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
 const leadOf = p => p.lead || ME;
 const canSeeProject = (who, p) => same(leadOf(p), who) || (p.members || []).some(m => same(m, who));
 const ownerName = t => t.owner || ME, giverName = t => t.giver || ME, makerName = t => t.maker || ME;
+const splitNames = s => String(s || "").split(/\s*(?:[,;&]|\band\b)\s*/i).filter(Boolean);
+const owners = t => t.owner === NOBODY ? [] : splitNames(ownerName(t));
+const owns = (t, who) => owners(t).some(n => same(n, who));
 const ownList = who => `${who}'s own list`;
 async function projectMap() { return new Map((await hall("mt:projects")).map(p => [p.name.toLowerCase(), p])); }
 const metaOf = (map, name) => map.get(String(name).toLowerCase()) || { name };
 const canSeeTask = (who, t, map) => canSeeProject(who, metaOf(map, t.project));
-const canEditTask = (who, t, map) => canSeeTask(who, t, map) && (same(ownerName(t), who) || same(giverName(t), who) || t.owner === NOBODY || same(leadOf(metaOf(map, t.project)), who));
+const canEditTask = (who, t, map) => canSeeTask(who, t, map) && (owns(t, who) || same(giverName(t), who) || t.owner === NOBODY || same(leadOf(metaOf(map, t.project)), who));
 async function seeTask(who, id) {
   const t = await oneTask(id);
   if (!canSeeTask(who, t, await projectMap())) throw new UserError(`No task with id ${id}.`);
@@ -136,12 +140,19 @@ function askDate(ask) {
   return rest ? { due: day.toISOString().slice(0, 10), ask: /[.!?]$/.test(rest) ? rest : rest + "." } : null;
 }
 function oneDate(a, t = {}) {
-  const owner = a.owner != null ? normOwner(a.owner) : t.owner || "", status = a.status != null ? normStatus(a.status) : t.status, d = a.ask != null && !(a.repeat || t.repeat) && (!owner || status === "check") ? askDate(a.ask) : null;
+  const owner = a.owner != null ? normOwner(a.owner) : t.owner || "", status = a.status != null ? normStatus(a.status) : t.status, d = a.ask != null && !(a.repeat || t.repeat) && (owns({ owner }, ME) || status === "check") ? askDate(a.ask) : null;
   if (!d) return a;
   if (a.due && normDue(a.due) !== d.due) throw new UserError(`ask says ${d.due} but due says ${a.due}. A task has 1 deadline: put it in due and leave the date out of ask.`);
   return { ...a, ...d };
 }
-const normOwner = s => { const v = clean(s, 40); if (/^(nobody( yet)?|unassigned|no one)$/i.test(v)) return NOBODY; return !v || v.toLowerCase() === "me" || v.toLowerCase() === ME.toLowerCase() ? "" : v; };
+const normOne = s => { const v = clean(s, 40); return !v || same(v, "me") || same(v, ME) ? ME : v; };
+// "" = Muhammad alone, NOBODY, one name, or several names joined with ", "
+function normOwner(s) {
+  if (/^(nobody( yet)?|unassigned|no one)$/i.test(clean(s))) return NOBODY;
+  const l = splitNames(clean(s, 400)).map(normOne).filter((n, i, all) => all.findIndex(x => same(x, n)) === i);
+  if (l.length > 10) throw new UserError("A task can have up to 10 people.");
+  return !l.length || (l.length === 1 && l[0] === ME) ? "" : l.join(", ");
+}
 const normLink = s => { const v = clean(s, 500); if (v && !/^https:\/\/[^\s"<>]+$/.test(v)) throw new UserError("The link must start with https://"); return v; };
 function blankTask(a) {
   return { id: a.id, title: clean(a.title), about: clean(a.about), project: clean(a.project, 60) || "General", status: a.status ? normStatus(a.status) : "todo", due: normDue(a.due), owner: normOwner(a.owner), link: normLink(a.link), linkBy: a.maker || ME, source: clean(a.source, 500), source_chat: clean(a.source_chat, 160), source_text: clean(a.source_text, 2000), notes: clean(a.notes, 6000), now: clean(a.now, 300), ask: clean(a.ask, 300), next: clean(a.next, 300), created: now(), updated: now(), by: a.by, msgs: [], waiting: false, news: false, history: [{ at: now(), by: a.by, text: "Created" }], giver: a.giver || ME, maker: a.maker || ME, steps: normSteps(a.steps), after: 0, repeat: normRepeat(a.repeat) };
@@ -180,7 +191,7 @@ async function listTasks(f = {}, who = ME) {
   if (f.status) { const s = normStatus(f.status); t = t.filter(x => x.status === s); }
   if (f.open_only) t = t.filter(x => x.status !== "done");
   if (f.project) t = t.filter(x => x.project.toLowerCase() === clean(f.project).toLowerCase());
-  if (f.owner) { const n = normOwner(f.owner), o = who === ME ? n.toLowerCase() : same(n || ME, who) || /^me$/i.test(f.owner) ? "" : (n || ME).toLowerCase(); t = t.filter(x => x.owner.toLowerCase() === o); }
+  if (f.owner) { const n = normOwner(/^me$/i.test(f.owner) ? who : f.owner), want = owners({ owner: n }); t = t.filter(x => n === NOBODY ? x.owner === NOBODY : want.every(w => owns({ owner: x.owner || who }, w))); }
   if (f.due_by) t = t.filter(x => x.due && x.due <= f.due_by && (f.status || x.status !== "hold")); // paused work is never chased
   if (f.search) { const q = clean(f.search).toLowerCase(); t = t.filter(x => `${x.title} ${x.about} ${x.project} ${x.owner} ${x.notes || ""} ${x.source_text || ""}`.toLowerCase().includes(q)); }
   return t.sort((a, b) => (a.due || "9999").localeCompare(b.due || "9999") || ORDER[a.status] - ORDER[b.status] || b.updated.localeCompare(a.updated));
@@ -209,12 +220,30 @@ async function placeFor(person, name, map) {
   return own;
 }
 async function placeOwner(person, owner, project) {
-  if (person === ME) { const v = normOwner(owner), m = v && (await teamList()).find(x => same(x.name, v)); return m ? m.name : v; }
-  const v = clean(owner, 40); if (!v || /^me$/i.test(v) || same(v, person)) return person;
-  const n = normOwner(v); if (!n || n === NOBODY) { if (project && !n && !(canSeeProject(ME, await getProject(project)))) throw new UserError("Your own list is private, so its tasks are only yours."); return n; }
-  const m = ((await getProject(project)).members || []).find(x => same(x, n));
-  if (!m) throw new UserError(`${v} isn't in ${project}.`);
-  return m;
+  if (person === ME) { const v = normOwner(owner), team = v && v !== NOBODY ? await teamList() : []; return team.length ? splitNames(v).map(n => (team.find(x => same(x.name, n)) || { name: n }).name).join(", ") : v; }
+  const v = normOwner(splitNames(clean(owner, 400)).map(n => /^me$/i.test(n) ? person : n).join(", ") || person), p = await getProject(project);
+  if (v !== NOBODY && same(v, person)) return person;
+  if (project && v !== NOBODY && owns({ owner: v }, ME) && !canSeeProject(ME, p)) throw new UserError("Your own list is private, so its tasks are only yours.");
+  if (!v || v === NOBODY) return v;
+  return splitNames(v).map(n => {
+    if (n === ME || same(n, person)) return n === ME ? ME : person;
+    const m = (p.members || []).find(x => same(x, n)); if (!m) throw new UserError(`${n} isn't in ${project}.`); return m;
+  }).join(", ");
+}
+// A task given to someone new starts with them. If it was waiting for an OK, it leaves the approvals and goes back to To do.
+// The old "your part" and next step are kept in the Details. His "your part" goes there only when the Details are private to him.
+function handOver(t, before, a, person) {
+  const had = owners({ owner: before }), fresh = owners(t).filter(n => !had.some(h => same(h, n)) && !same(n, person) && !same(n, giverName(t)));
+  if (a.status != null || t.status === "done" || t.status === "hold" || !(fresh.length || t.owner === NOBODY)) return;
+  const review = t.status === "check", away = person === ME && !owns(t, ME); if (!review && !away) return;
+  const names = owners(t), who = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0], old = [];
+  if (a.ask == null && t.ask) { if (makerName(t) === ME) old.push(`Your part was: ${t.ask}`); t.ask = ""; }
+  if (review) {
+    t.status = "todo";
+    if (a.now == null) { if (t.now) old.push(`It was: ${t.now}`); t.now = who ? `With ${who}. Not started yet.` : "Nobody has this task yet."; }
+    if (a.next == null) { if (t.next) old.push(`Next was: ${t.next}`); t.next = who ? `${who} ${names.length > 1 ? "finish" : "finishes"} it. Then it comes back for approval.` : "Give it to a person."; }
+  }
+  if (old.length && a.notes == null) t.notes = clean(`${t.notes ? t.notes + "\n" : ""}${dubaiDay()}: ${who ? `Given to ${who}` : "Left unassigned"}. ${old.join(" ")}`, 6000);
 }
 async function updateTask(person, id, a, who = person) {
   const t = await seeTask(person, id), said = [], map = await projectMap();
@@ -246,13 +275,14 @@ async function updateTask(person, id, a, who = person) {
   if (a.repeat != null) { const v = normRepeat(a.repeat); if (v !== (t.repeat || "")) { t.repeat = v; t.rday = v === "month" && t.due ? Number(t.due.slice(8)) : 0; said.push("changed the repeat"); } }
   if (a.after != null) { const v = await normAfter(t, a.after, person, map); if (v !== (t.after || 0)) { t.after = v; said.push("changed what it waits for"); } }
   if (a.owner != null) {
-    const undo = t.was && a.owner !== NOBODY && same(t.was.owner || ME, clean(a.owner, 40) || person);
+    const undo = t.was && a.owner !== NOBODY && same(t.was.owner || ME, clean(a.owner, 400) || person);
     const v = undo ? t.was.owner : await placeOwner(person, a.owner, t.project);
     if (v !== t.owner) {
-      const back = t.was && t.was.owner === v ? t.was.giver : ""; // an undo also puts back who gave it
+      const before = t.owner, back = t.was && t.was.owner === v ? t.was.giver : ""; // an undo also puts back who gave it
       t.was = { owner: t.owner, giver: giverName(t) };
       if (back) t.giver = back; else if (!same(v || ME, person)) t.giver = person;
       t.owner = v; said.push(v === NOBODY ? "left it unassigned" : `assigned to ${v || ME}`);
+      handOver(t, before, a, person);
     }
   }
   if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { t.status = s; if (s === "done") t.doneAt = now(); else delete t.doneAt; if (s === "hold") t.star = false;
@@ -460,7 +490,7 @@ const F = {
   title: { type: "string" }, about: { type: "string", description: "WHAT IT IS: a few plain words saying what the task is about (e.g. 'Check our website hosting account is clean and safe.'). Shown first on the task card." },
   project: { type: "string", description: "Project name, e.g. Majlis, WPS 2026, Personal. Use the same spelling as list_projects." },
   status: { type: "string", enum: STATUSES, description: "todo, doing, hold (On hold: paused on purpose, off his open list until reopened), check (finished, waiting for his OK), done" }, due: { type: "string", description: "THE DEADLINE, YYYY-MM-DD. The only place for it: the site shows it on the task, so don't repeat it in now, ask, next or notes. Always set it when a deadline is known, and change it here when it moves." },
-  owner: { type: "string", description: "Who does it. Leave empty for Muhammad himself; a name (Salem, Abey…) means it's assigned to someone else and Muhammad is following up; 'nobody' = unassigned, for a task that has no person yet." },
+  owner: { type: "string", description: "Who does it. Leave empty for Muhammad himself; a name (Salem, Abey…) means it's assigned to someone else and Muhammad is following up; several people = names with commas ('Abey, Pheba', or 'Muhammad, Abey' when he does it too); 'nobody' = unassigned, for a task that has no person yet." },
   link: { type: "string", description: "THE WORK: the https link to the finished thing Muhammad must open and check (page, document, design, Slack post). The task shows it as an Open button. Always set it when a task moves to check and there is something to look at. Not the chat it came from: that is source. Empty string removes it." },
   source: { type: "string", description: "SOURCE LINK: the https link to the chat or thread where this task came from (e.g. the claude.ai chat or project thread URL). Kept for Claude only; the task card shows no link." },
   source_chat: { type: "string", description: "SOURCE CHAT: where this task came from, in plain words, always naming the Claude project when there is one (e.g. 'A chat in the Claude project Majlis (AI Assistant), thread: Fix Safari export button', 'A Claude chat, not in a project: Plan the WPS deck', 'Meeting with Salem, Sun 20 Dec'). Shown as plain text on the task; no links." },
@@ -482,7 +512,7 @@ const Q_COMMON = [
 ];
 const TF = (({ star, ...x }) => ({ ...x,
   project: { type: "string", description: "A project shared with you, spelled as in list_projects. Empty = your own private list." },
-  owner: { type: "string", description: "Who does it. Empty = you. A name = someone in that project. 'nobody' = unassigned." },
+  owner: { type: "string", description: "Who does it. Empty = you. A name = someone in that project; several names with commas = they share it. 'nobody' = unassigned." },
   ask: { type: "string", description: "YOUR PART: the exact thing you must do next, one short line with a deadline if any. Only you see it. Empty when nothing is needed." },
   notes: { type: "string", description: "The task's details: background, decisions, links, what's left. Everyone in the project can read them. Replaces the whole text; use add_note to add one line." },
   link: { type: "string", description: "THE WORK: the https link to the finished thing to check (page, document, design). Set it when the task moves to check. Muhammad gets an Open button." },
@@ -505,7 +535,7 @@ const TOOLS = [
   { name: "list_tasks", description: "List tasks. Statuses: todo, doing, hold (On hold: paused), check (finished, waiting for Muhammad's OK), done. open_only leaves out done tasks but keeps On hold ones, so a paused task is still found when it comes up again; due_by leaves On hold ones out. Empty owner = Muhammad's own; a name = assigned to someone else. Sorted by due date.", inputSchema: { type: "object", properties: { status: F.status, project: F.project, owner: F.owner, open_only: { type: "boolean" }, due_by: { type: "string", description: "YYYY-MM-DD: only tasks due on or before" }, search: { type: "string" } } }, annotations: { title: "List tasks", readOnlyHint: true } },
   { name: "get_task", description: "One task with its full conversation between Muhammad and Claude.", inputSchema: { type: "object", properties: { id: { type: "number" } }, required: ["id"] }, annotations: { title: "Get task", readOnlyHint: true } },
   { name: "add_tasks", description: "Add one or more tasks (e.g. everything that came out of a meeting). Search first to avoid duplicates. Always set project, about, now, next (and ask when Muhammad must act), the source fields (source_text = the exact words that started it, source_chat = the chat or meeting name, source = the link) and, when known, due and owner.", inputSchema: { type: "object", properties: { tasks: { type: "array", items: { type: "object", properties: F, required: ["title"] } } }, required: ["tasks"] }, annotations: { title: "Add tasks" } },
-  { name: "update_task", description: "Change a task: title, about, project, status, due, owner, source, archived, and the card lines now / ask / next (keep these 3 current every time the task moves). Send only what changes. When work is finished but Muhammad hasn't approved it, use status check, not done.", inputSchema: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] }, annotations: { title: "Update task", destructiveHint: false } },
+  { name: "update_task", description: "Change a task: title, about, project, status, due, owner, source, archived, and the card lines now / ask / next (keep these 3 current every time the task moves). Send only what changes. A new owner starts the task: one that was in check goes back to todo and his ask is cleared, so also set now and next. When work is finished but Muhammad hasn't approved it, use status check, not done.", inputSchema: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] }, annotations: { title: "Update task", destructiveHint: false } },
   { name: "update_tasks", description: "Change many tasks in one go (e.g. after Muhammad gives a whole-project update). Each item takes id plus only the fields that change.", inputSchema: { type: "object", properties: { updates: { type: "array", items: { type: "object", properties: { id: { type: "number" }, ...F, archived: { type: "boolean" } }, required: ["id"] } } }, required: ["updates"] }, annotations: { title: "Update many tasks", destructiveHint: false } },
   { name: "inbox", description: "Everything waiting for Claude: tasks where Muhammad wrote on a task (answer with reply_on_task), and project updates where he wrote one message about a whole project (apply it across the project's tasks with update_tasks / add_tasks, then answer with reply_on_project). Each Claude project checks its own notes: pass project (one My Tasks project name, or several separated by commas) to see only those, which also marks them as having their own postman. Pass others: true to see only notes from projects with no postman of their own (one that hasn't checked in for 3 hours counts as none).", inputSchema: { type: "object", properties: { project: { type: "string", description: "My Tasks project name(s) this chat looks after, comma-separated" }, others: { type: "boolean", description: "Only notes from projects without their own postman" } } }, annotations: { title: "Inbox", readOnlyHint: true } },
   { name: "reply_on_task", description: "Post Claude's answer or an update in a task's conversation (Muhammad sees it on the website). Optionally change status in the same step. Also pass now / ask / next when they change (update_task). Always pass note: one short line for the task's Details (what changed or was decided), because Muhammad reads Details, not the whole chat. The site adds the date, so never start a note with a date. Write text in the Majlis voice: first line is the point (e.g. 'Done ✅', 'On track', 'Need your answer'), then one idea per line, max 5 lines, short active sentences, numbers as digits, dates as 'Thu 17 Dec'. Put links on their own last line as 'Link: <url>'; the site shows them as a short button.", inputSchema: { type: "object", properties: { id: { type: "number" }, text: { type: "string" }, status: F.status, now: F.now, ask: F.ask, next: F.next, link: F.link, note: { type: "string", description: "One line added to the task's Details" } }, required: ["id", "text"] }, annotations: { title: "Reply on task" } },

@@ -83,7 +83,7 @@ function render() {
   }
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
-  const v = S.view, mine = S.tasks.filter(t => !t.owner && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
+  const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
   if (v === "work") main = workView(mine);
@@ -125,10 +125,10 @@ function row(t, opts = {}) {
   const sub = opts.sub || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : "");
   const by = opts.by ? `<span class="by">From ${esc(opts.by)}</span>` : "";
   const work = opts.work && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
-  const right = work + by + (picking ? (opts.face ? face(ownerOf(t), "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const right = work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
-    t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? face(ownerOf(t), "s") : "",
+    t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
     t.status === "hold" && !opts.found && edit ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
     !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
@@ -173,7 +173,7 @@ function projFilter(list) {
     mselBtn("pf", "Project", [["", "All projects", list.filter(isOpen).length], ...names.map(n => [n, n, list.filter(t => t.project === n && isOpen(t)).length])], S.pf);
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
-function doneDays() { return new Set(S.tasks.filter(t => !t.owner && t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
+function doneDays() { return new Set(S.tasks.filter(t => isMine(t) && t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
 function streak() {
   const days = doneDays(); let n = 0; const d = new Date();
   if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
@@ -184,7 +184,7 @@ function wins() {
   const wd = new Date().getDay();
   if (!(wd === 5 || wd === 6 || window.__showWins)) return "";
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  const done = S.tasks.filter(t => !t.owner && t.status === "done" && new Date(t.doneAt || t.updated) >= start);
+  const done = S.tasks.filter(t => isMine(t) && t.status === "done" && new Date(t.doneAt || t.updated) >= start);
   if (!done.length) return "";
   const projs = [...new Set(done.map(t => t.project))];
   return `<div class="wins2"><button class="wline" data-act="wins">🏆 <b>${done.length}</b> done this week${streak() > 1 ? ` · 🔥 ${streak()} days` : ""}<i>${S.showWins ? "Hide" : "See"}</i></button>${S.showWins ? `<ul>${done.slice(0, 8).map(t => `<li>✓ ${esc(t.title)}</li>`).join("")}</ul>${done.length > 8 ? `<small>and ${done.length - 8} more</small>` : ""}` : ""}</div>`;
@@ -197,7 +197,7 @@ function weekBars(mine) {
   return `<div class="wbars">${days.map((d, i) => `<div class="wb ${d.toDateString() === today ? "on" : ""}"><div class="wtrack"><i style="height:${Math.round(counts[i] / max * 100)}%"></i>${counts[i] ? `<em>${counts[i]}</em>` : ""}</div><small>${"MTWTFSS"[i]}</small></div>`).join("")}</div>`;
 }
 function progress() {
-  const mine = S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf));
+  const mine = S.tasks.filter(t => isMine(t) && (!S.pf || t.project === S.pf));
   const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
   const left = mine.filter(t => isOpen(t) && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
@@ -209,7 +209,7 @@ function workView(mine) {
   if (PHONE.matches) return phoneWork(mine);
   const { todo, open, next, rest } = workParts(mine), ok = approvals(), d = doneCounts();
   return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(projFilter([...todo, ...S.tasks.filter(canApprove)]) + okCard(ok, "work") + nextList(next, open, ok) + restFolds(rest, next) +
-    holdFold(S.tasks.filter(t => !t.owner && inPf(t))) + doneFold(), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
+    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold(), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
 const wide = (main, side) => `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>`;
@@ -222,7 +222,7 @@ function weekCard(list, clickable) {
   return `<section class="scard"><div class="sh">Next 7 days</div><div class="slist">${(late ? dayRow("Late", late, "late", "late") : "") + days.filter(([, c, k]) => k < 2 || c).map(([d, c, k]) => dayRow(k === 0 ? "Today" : k === 1 ? "Tomorrow" : prettyDue(d), c, k ? "soon" : "today")).join("")}${free ? `<p class="srest">${free === 5 ? "The 5 days after are free." : `The other ${free > 1 ? `${free} days are` : "day is"} free.`}</p>` : ""}</div></section>`;
 }
 function doneCard(d) {
-  return `<section class="scard"><div class="sh">Done this week${d.list.length ? `<button class="smore" data-act="wins" aria-expanded="${!!S.showWins}">${S.showWins ? "Hide" : `See ${d.week}`}</button>` : ""}</div>${weekBars(S.tasks.filter(t => !t.owner && inPf(t)))}${S.showWins && d.list.length ? `<div class="slist dlist">${d.list.map(t => `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b></button>`).join("")}</div>` : ""}</section>`;
+  return `<section class="scard"><div class="sh">Done this week${d.list.length ? `<button class="smore" data-act="wins" aria-expanded="${!!S.showWins}">${S.showWins ? "Hide" : `See ${d.week}`}</button>` : ""}</div>${weekBars(S.tasks.filter(t => isMine(t) && inPf(t)))}${S.showWins && d.list.length ? `<div class="slist dlist">${d.list.map(t => `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b></button>`).join("")}</div>` : ""}</section>`;
 }
 function waitCard(theirs) {
   if (!theirs.length) return "";
@@ -230,7 +230,7 @@ function waitCard(theirs) {
   return `<section class="scard"><div class="sh">Waiting on others <button class="smore" data-view="waiting">See all ${list.length}</button></div><div class="slist">${list.slice(0, 4).map(t => { const lt = t.due && t.due < addDays(0); return `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b><small class="${lt ? "late" : ""}">${esc(t.owner)}${t.due ? ` · ${lt ? "late, " : ""}${prettyDue(t.due)}` : ""}</small></button>`; }).join("")}</div></section>`;
 }
 function peopleCard(list, jump) {
-  const ppl = [...new Set(list.filter(t => t.owner).map(t => t.owner))].map(o => { const r = list.filter(t => t.owner === o); return [o, r.length, r.filter(t => t.due && t.due < addDays(0)).length]; }).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
+  const ppl = [...new Set(list.flatMap(others))].map(o => { const r = list.filter(t => hasOwner(t, o)); return [o, r.length, r.filter(t => t.due && t.due < addDays(0)).length]; }).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
   if (!ppl.length) return "";
   return `<section class="scard"><div class="sh">People</div><div class="slist">${ppl.map(([o, n, l]) => `<${jump ? `button data-act="jump" data-to="who-${esc(o)}"` : "div"} class="sperson"><span class="av">${esc(o.slice(0, 1).toUpperCase())}</span><b>${esc(o)}</b><small>${n} open${l ? ` · <span class="late">${l} late</span>` : ""}</small></${jump ? "button" : "div"}>`).join("")}</div></section>`;
 }
@@ -245,7 +245,7 @@ function filesCard(p) {
   return `<section class="scard"><div class="sh">Files</div><div class="slist">${f.map(x => `<a class="sitem" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}</a>`).join("")}</div></section>`;
 }
 function doneFold() {
-  const list = S.tasks.filter(t => !t.owner && t.status === "done" && inPf(t) && isToday(t.doneAt || t.updated)).sort((a, b) => String(b.doneAt || b.updated).localeCompare(String(a.doneAt || a.updated)));
+  const list = S.tasks.filter(t => isMine(t) && t.status === "done" && inPf(t) && isToday(t.doneAt || t.updated)).sort((a, b) => String(b.doneAt || b.updated).localeCompare(String(a.doneAt || a.updated)));
   if (!list.length) return "";
   return `<button class="dfold ${S.bump ? "bump" : ""}" data-act="daydone"><span class="dck">✓</span>Done today <span class="n">${list.length}</span><i>${S.dayDone ? "Hide" : "Show"}</i></button>
     ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to undo.</p>` : ""}`;
@@ -260,18 +260,18 @@ function holdFold(list, opts = {}) {
 function waitingView(theirs) {
   if (PHONE.matches) return phoneWaiting(theirs);
   const { pool, ok } = waitParts(theirs), isLate = t => t.due && t.due < addDays(0);
-  const people = [...new Set(pool.map(t => t.owner))].map(n => { const l = pool.filter(t => t.owner === n).sort(byDue); return [n, l, l.filter(isLate).length]; }).sort((a, b) => b[2] - a[2] || b[1].length - a[1].length);
+  const people = [...new Set(pool.flatMap(ownersOf))].map(n => { const l = pool.filter(t => hasOwner(t, n)).sort(byDue); return [n, l, l.filter(isLate).length]; }).sort((a, b) => b[2] - a[2] || b[1].length - a[1].length);
   return head("Waiting on others", "", "", true) + wide(projFilter(theirs) + okCard(ok, "waiting") +
-    (people.length ? people.map(([n, l, late]) => `<div class="sec" id="who-${esc(n)}">${esc(n)} <span class="n">${l.length}</span>${late ? `<span class="nl">${late} late</span>` : ""}</div><div class="list">${l.map(t => row(t, { nudge: true })).join("")}</div>`).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), weekCard(pool, false) + peopleCard(pool, true));
+    (people.length ? people.map(([n, l, late]) => `<div class="sec" id="who-${esc(n)}">${esc(n)} <span class="n">${l.length}</span>${late ? `<span class="nl">${late} late</span>` : ""}</div><div class="list">${l.map(t => row(t, { nudge: true, sub: withLine(t, n) })).join("")}</div>`).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
   return head("Projects") + `<div class="pgrid">${S.projects.map(p => {
     const r = p.roadmap || [], ni = r.findIndex(x => x.state === "now"), now = r[ni];
     const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(isOpen), held = ts.filter(t => t.status === "hold").length;
     const qo = projQs(p.name).filter(q => q.status === "open").length;
-    const need = open.filter(t => t.status === "check" && (!t.owner || isGiven(t))).length + qo;
+    const need = open.filter(t => t.status === "check" && (isMine(t) || isGiven(t))).length + qo;
     const late = open.filter(t => t.due && bucket(t.due) === "late").length;
-    const wait = open.filter(t => t.owner && t.owner !== NOBODY).length;
+    const wait = open.filter(t => !isMine(t) && t.owner !== NOBODY).length;
     const doneN = ts.length - open.length - held, live = ts.length - held, pct = live ? Math.round(doneN / live * 100) : 0;
     const bar = r.length ? `<div class="psegs">${r.map(x => `<i class="${x.state}"></i>`).join("")}</div><div class="pstage"><span>${now ? `Stage ${ni + 1} of ${r.length}` : "Roadmap"}</span><b>${now ? esc(now.name) : ""}</b></div>`
       : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${live} done</span><b></b></div>`;
@@ -359,7 +359,7 @@ function addSheet() {
     const list = S.added.map(task).filter(Boolean);
     return head + `<div class="pb newf"><p class="addok">✓ Added ${list.length} task${list.length > 1 ? "s" : ""}. Tap one to change it.</p>
       <div class="list">${list.map(t => `<div class="task" data-open="${t.id}"><span class="ring"></span><div class="body"><div class="t"><span class="tt">${esc(t.title)}</span></div>
-        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", t.owner ? "Waiting on " + t.owner : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>
+        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", isMine(t) ? "" : t.owner === NOBODY ? NOBODY : "Waiting on " + whoText(t)].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>
       <div class="row2"><button class="link" data-act="undoadd">Undo</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
   }
   return head + `<form class="pb newf" id="add">
@@ -472,7 +472,7 @@ function md(day, mon) {
   return iso(new Date(y, mon, day));
 }
 function parsePrompt(text) {
-  const known = [...new Set([...S.tasks.map(t => t.owner), ...S.projects.flatMap(p => p.members || [])].filter(n => n && n !== NOBODY))];
+  const known = [...new Set([...S.tasks.flatMap(ownersOf), ...S.projects.flatMap(p => p.members || [])].filter(n => n && n !== NOBODY))];
   const projects = S.projects.map(p => p.name);
   const defProj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (ME_NAME !== "Muhammad" ? "" : projects[0] || "General");
   const notName = new Set([...WD, ...MON, "i", "we", "me", "my", "the", "also", "then", "please", "call", "send", "email", "review", "check", "finish", "book", "ask"]);
@@ -498,7 +498,7 @@ function details(t) {
   const lines = [];
   if (t.notes) lines.push(`<div class="dtext">${esc(t.notes).replace(/\n/g, "<br>")}</div>`);
   else {
-    const bits = [t.about, `Part of ${t.project}.`, t.owner ? `${t.owner} is on it; you're following up.` : "", t.due ? `Due ${dueLabel(t.due).replace(/^Due /, "")}.` : ""].filter(Boolean);
+    const bits = [t.about, `Part of ${t.project}.`, !isMine(t) ? `${whoText(t)} ${does(t, "is", "are")} on it; you're following up.` : "", t.due ? `Due ${dueLabel(t.due).replace(/^Due /, "")}.` : ""].filter(Boolean);
     lines.push(`<div class="dtext">${bits.map(esc).join(" ")}</div>`);
     const src = String(t.source || "").replace(/^From your prompt: /, "");
     if (src && !/^https?:/.test(src)) lines.push(`<div class="dsrc">From what you said: “${esc(src)}”</div>`);
@@ -510,10 +510,10 @@ function details(t) {
 // What the card says: your part, where it is, what comes next, and what it is
 function briefOf(t) {
   const lastAi = [...(t.msgs || [])].reverse().find(m => m.from === "Claude"), due = t.due ? prettyDue(t.due) : "", lateD = t.due && t.due < addDays(0);
-  const own = !t.owner, free = t.owner === NOBODY, given = isGiven(t), written = !!(t.now && t.now.trim());
-  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own || free ? "Not started yet." : `With ${t.owner}. Not started yet.`;
+  const own = isMine(t), free = t.owner === NOBODY, given = isGiven(t), written = !!(t.now && t.now.trim());
+  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${whoText(t)} ${does(t, "is", "are")} working on it.`) : own || free ? "Not started yet." : `With ${whoText(t)}. Not started yet.`;
   const ask = written ? (t.ask || (own && t.giver && t.giver !== ME_NAME && isOpen(t) && due ? `Finish it by ${due}.` : "")) : t.status === "hold" ? "" : t.status === "check" && (own || given) ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
-  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? "The task closes when you tap Done." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
+  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? "The task closes when you tap Done." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${whoText(t)} ${does(t, "delivers", "deliver")}${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
   return { ask, now, next, what };
 }
@@ -646,7 +646,7 @@ function panel(t) {
         ${teamChips(t, edit)}
       </div>
       <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
-      ${edit ? "" : `<p class="whose">Only ${esc(ownerOf(t))} can change this task.</p>`}
+      ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}
       <div class="pdots">${Object.keys(WORD).filter(s => edit || t.status === s).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" ${edit ? "" : "disabled"} data-status="${s}">${WORD[s]}</button>`).join("")}</div>
       ${cardBrief(t, okBar(t, edit))}
       ${stepsBox(t, edit)}
@@ -725,7 +725,7 @@ function satisfy(btn, rowEl) {
   }
 }
 function cheer() {
-  const n = S.tasks.filter(t => !t.owner && t.status === "done" && isToday(t.doneAt || t.updated)).length + 1;
+  const n = S.tasks.filter(t => isMine(t) && t.status === "done" && isToday(t.doneAt || t.updated)).length + 1;
   const lines = ["Done ✓"];
   return n > 1 ? `${lines[n % lines.length]} · ${n} today` : lines[0];
 }
@@ -820,7 +820,8 @@ async function update(id, patch, msg) {
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
   if (patch.status && t.repeat) await load(); // the next copy of a repeating task comes or goes
   if (patch.status === "done" && msg) msg = doneNote(t) || msg;
-  if (msg) toast(msg, () => update(id, Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]))));
+  const back = Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]));
+  if (msg) toast(msg, () => update(id, patch.owner != null ? undoOwner(old, task(id), back) : back));
 }
 const reopen = id => update(id, { status: "todo" }, "Back on your list ↩");
 function stepTask(d) {
@@ -865,8 +866,8 @@ document.addEventListener("click", async e => {
   if (el.dataset.reopen) return reopen(el.dataset.reopen);
   if (el.dataset.nudge) {
     e.stopPropagation(); const t = task(el.dataset.nudge); if (t.waiting) return toast("Claude is already drafting this one.");
-    merge(await api(`tasks/${t.id}/msg`, "POST", { text: `Nudge: please draft a short, polite follow-up message to ${t.owner} about “${t.title}”${t.due ? ` (due ${t.due})` : ""} for me to send. Don't send it.` }));
-    render(); return toast(`Claude will draft a follow-up to ${t.owner} for you`, () => unsendTask(t.id, true));
+    merge(await api(`tasks/${t.id}/msg`, "POST", { text: `Nudge: please draft a short, polite follow-up message to ${whoText(t)} about “${t.title}”${t.due ? ` (due ${t.due})` : ""} for me to send. Don't send it.` }));
+    render(); return toast(`Claude will draft a follow-up to ${whoText(t)} for you`, () => unsendTask(t.id, true));
   }
   if (el.dataset.tick) {
     e.stopPropagation(); const t = task(el.dataset.tick);
@@ -887,7 +888,7 @@ document.addEventListener("click", async e => {
   if (el.dataset.due !== undefined && S.open) { S.dpick = false; return update(S.open, { due: el.dataset.due }, el.dataset.due ? `Due ${prettyDue(el.dataset.due)}` : "Date removed"); }
   if (a0 === "pick") { S.pick = el.dataset.kind; S.fresh = true; render(); S.fresh = false; return; }
   if (el.dataset.pickv !== undefined) { const v = el.dataset.pickv; S.pick = null; S.pf = v; S.anim = "list"; return render(); }
-  if (el.dataset.open) { e.preventDefault(); const box = el.closest(".list") || el.parentElement; S.seq = [...box.querySelectorAll("[data-open]")].map(x => +x.dataset.open); return openTask(el.dataset.open); }
+  if (el.dataset.open) { e.preventDefault(); const box = el.closest(".list") || el.parentElement; S.seq = [...new Set([...box.querySelectorAll("[data-open]")].map(x => +x.dataset.open))]; return openTask(el.dataset.open); }
   if (a0 === "prev" || a0 === "next") return stepTask(a0 === "next" ? 1 : -1);
   if (el.dataset.status) {
     if (el.dataset.status === "done" && task(S.open).status !== "done") { satisfy(el); setTimeout(() => update(S.open, { status: "done" }, cheer()), calm ? 0 : 420); return; }

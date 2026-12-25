@@ -76,6 +76,24 @@ await t('masterkey','update_task',{id:od.id,ask:'Update the card. It was due Mon
 await t('masterkey','update_task',{id:od.id,owner:'Abey',ask:'Approve the names. By 31 Dec 2026.'}); ok("his step on someone's task stays",await og()==='2027-01-05|Approve the names. By 31 Dec 2026.',await og());
 await t('masterkey','reply_on_task',{id:od.id,text:'Ready',status:'check',ask:'Check the names. By 30 Dec 2026.'}); ok('approval date becomes due',await og()==='2026-12-30|Check the names.',await og());
 await t('masterkey','update_task',{id:od.id,archived:true});
+// several people on one task, and giving a finished task away
+const mt=async a=>(await t('masterkey','add_tasks',{tasks:[{project:'Majlis',...a}]})).added[0], g=id=>t('masterkey','get_task',{id});
+const w=await mt({title:'Shared work',owner:'salem and Pheba, Salem'}); ok('names tidied',w.owner==='Salem, Pheba',w);
+v=(await x(S,'all')).d.tasks.find(z=>z.id===w.id); ok('salem sees both names',v.owner==='Salem, Pheba',v); ok('salem can edit a shared task',(await x(S,`tasks/${w.id}`,'PATCH',{status:'doing'})).s===200);
+ok('found by each name',(await t('masterkey','list_tasks',{owner:'Pheba'})).tasks.some(z=>z.id===w.id)&&(await t('masterkey','list_tasks',{owner:'Salem'})).tasks.some(z=>z.id===w.id)&&(await t(sal.key,'list_tasks',{owner:'me'})).tasks.some(z=>z.id===w.id));
+v=await t('masterkey','update_task',{id:w.id,owner:'me, Salem'}); ok('with him',v.owner==='Muhammad, Salem',v); ok('his list has it',(await t('masterkey','list_tasks',{owner:'me'})).tasks.some(z=>z.id===w.id));
+ok('salem names an outsider: refused',(await x(S,`tasks/${w.id}`,'PATCH',{owner:'Salem, Fatima'})).s===400);
+ok('longer names stay whole',(await t('masterkey','update_task',{id:w.id,owner:'Muhammad Molla, Pheba, Abdullah Al Mansoori, Rajeswari'})).owner==='Muhammad Molla, Pheba, Abdullah Al Mansoori, Rajeswari'); ok('Muhammad Molla is not him',!(await t('masterkey','list_tasks',{owner:'me'})).tasks.some(z=>z.id===w.id));
+const fr=await mt({title:'Rates',owner:'Fatima',status:'check',now:'Rates are ready.',ask:'Check the rates.',next:'Fatima sends them.',notes:'Start'});
+v=(await x(me,`tasks/${fr.id}`,'PATCH',{owner:'Muhammad Molla'})).d; ok('given away: starts again',v.status==='todo'&&v.ask===''&&v.now==='With Muhammad Molla. Not started yet.'&&/comes back for approval/.test(v.next)&&/^Start\n.*Check the rates\. It was: Rates are ready\. Next was: Fatima sends them\.$/.test(v.notes),v);
+v=(await x(me,`tasks/${fr.id}`,'PATCH',{owner:'Fatima',status:'check',now:'Rates are ready.',ask:'Check the rates.',next:'Fatima sends them.',notes:'Start'})).d; ok('undo puts all back',v.owner==='Fatima'&&v.status==='check'&&v.ask==='Check the rates.'&&v.notes==='Start'&&v.next==='Fatima sends them.',v);
+v=await t('masterkey','update_task',{id:fr.id,owner:'Salem',status:'check',ask:'Check it.'}); ok('owner and check together stay',v.status==='check'&&v.ask==='Check it.',v);
+v=await t('masterkey','update_task',{id:fr.id,status:'doing'}); v=await t('masterkey','update_task',{id:fr.id,status:'check'}); ok('a normal finish still asks him',v.status==='check'&&v.owner==='Salem');
+v=await t('masterkey','update_task',{id:fr.id,owner:''}); ok('taking it himself keeps it',v.status==='check'&&v.owner==='',v);
+v=await t('masterkey','update_task',{id:fr.id,owner:'nobody'}); ok('unassigned leaves approvals',v.status==='todo'&&v.now==='Nobody has this task yet.',v);
+const o1=await mt({title:'Call the venue',now:'Venue has 2 dates.',ask:'Call them.'}); v=await t('masterkey','update_task',{id:o1.id,owner:'Salem'}); ok('his own task: his part goes',v.ask===''&&v.now==='Venue has 2 dates.'&&/Your part was: Call them\./.test(v.notes),v);
+ok('salem never sees his part',!JSON.stringify(await t(sal.key,'get_task',{id:o1.id})).includes('Call them'));
+for(const z of [w,fr,o1]) await t('masterkey','update_task',{id:z.id,archived:true});
 // questions still work
 ok('question',(await t(sal.key,'add_question',{question:'How many people join the pilot group in January?'})).number===1); ok('questions list',(await t(sal.key,'list_questions')).count===1);
 ok('abey cannot see tasks',(await t(ab.key,'list_tasks')).count===0); ok('abey get refused',!!(await t(ab.key,'get_task',{id:m2.id})).err);

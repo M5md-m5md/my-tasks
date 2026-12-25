@@ -90,3 +90,6 @@ body:has(.op) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:
 .owork svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .owork.none{background:none;box-shadow:none;padding:0 2px;min-height:44px;font-size:15px;font-weight:400;color:var(--q)}.owork.none b{font-weight:600;color:var(--ink)}
 .orun{display:flex;align-items:center;gap:4px;margin-inline-start:auto;font-size:15px;color:var(--q);font-variant-numeric:tabular-nums}.orun button{min-height:44px;padding:0 10px;font-size:15px;font-weight:600;color:var(--ink)}
+
+/* Which project this task belongs to, right above its name */
+.oproj{margin:0 0 -11px;font-size:14px;font-weight:600;color:var(--q);overflow-wrap:anywhere}

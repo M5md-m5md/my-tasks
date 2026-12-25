@@ -21,7 +21,7 @@ const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x
 const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1) ? "tomorrow" : prettyDue(d);
 const mTitle = (t, edit) => `<textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task" ${edit ? "" : "readonly"}>${esc(t.title)}</textarea>`;
 const mWaiting = t => t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? "Sent. Claude answers within the hour." : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : "";
-const canApprove = t => t.status === "check" && canEdit(t) && (!t.owner || isGiven(t));
+const canApprove = t => t.status === "check" && canEdit(t) && (isMine(t) || isGiven(t));
 
 function mMain(t, edit) {
   const b = (attr, inner, cls = "omain") => `<button class="${cls}" ${attr}>${inner}</button>`;
@@ -30,7 +30,7 @@ function mMain(t, edit) {
   if (t.status === "hold") return b(`data-reopen="${t.id}"`, "Reopen");
   if (canApprove(t)) return `<div class="oyes">${b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Approve")}${mBtn("change", "Ask for a change", "osec")}</div>`;
   if (t.owner === NOBODY) return b(`data-tm="take" data-id="${t.id}"`, "Take it");
-  if (isGiven(t) && t.owner !== "Claude") return t.waiting ? mBtn("chat", "Waiting for Claude", "omain soft") : b(`data-nudge="${t.id}"`, `${pi("bell")}Remind ${esc(t.owner)}`);
+  if (isGiven(t) && t.owner !== "Claude") return t.waiting ? mBtn("chat", "Waiting for Claude", "omain soft") : b(`data-nudge="${t.id}"`, `${pi("bell")}Remind ${others(t).length > 1 ? "them" : esc(t.owner)}`);
   if (t.owner === "Claude") return mBtn("change", pi("chat") + "Message Claude", "omain");
   return b('data-status="done"', pi("check") + "Mark done");
 }
@@ -43,17 +43,17 @@ function mLast(t) {
 }
 function mTask(t, edit) {
   const b = briefOf(t), late = t.due && t.due < addDays(0) && isOpen(t), st = t.steps || [], wait = blocker(t);
-  const part = b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : t.owner && t.owner !== NOBODY ? `With ${t.owner}` : "Where it is", b.now];
+  const part = b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : !isMine(t) && t.owner !== NOBODY ? `With ${whoText(t)}` : "Where it is", b.now];
   const open = st.length && isOpen(t) && !canApprove(t), day = mDay(t.due);
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
-    <div class="pleft obody">${mTitle(t, edit)}
+    <div class="pleft obody"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
       ${workRow(t, edit)}
       ${wait && t.status !== "done" ? `<button class="olast" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}><span>${pi("clock")}</span><b>Waits for “${esc(wait.title)}”</b>${edit ? pi("go") : ""}</button>` : ""}
       ${mLast(t)}
       ${st.length ? open ? "" : mBtn("steps", `Steps<b>${st.filter(s => s.done).length} of ${st.length}</b>${pi("go")}`, "oline" + (M.steps ? " open" : ""), `aria-expanded="${M.steps}"`) : ""}
       ${st.length && (open || M.steps) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
-      ${edit ? "" : `<p class="whose">Only ${esc(ownerOf(t))} can change this task.</p>`}</div>
+      ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}</div>
     <div class="ofoot">${mMain(t, edit)}
       <div class="o4b ${edit ? "" : "two"}">${edit ? `<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button>` : ""}${mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
 }

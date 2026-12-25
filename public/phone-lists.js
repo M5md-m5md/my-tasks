@@ -20,8 +20,8 @@ function nextRank(t) {
 const doNext = open => open.filter(t => !blocker(t)).sort((a, b) => nextRank(a) - nextRank(b) || (a.due || "").localeCompare(b.due || "") || byStart(a) - byStart(b) || a.id - b.id).slice(0, NEXT_MAX);
 
 // Approvals shown by one card: "work" = all, "waiting" = other people's work, "p:Name" = one project
-const okFor = where => where.startsWith("p:") ? S.tasks.filter(t => canApprove(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : approvals().filter(t => where === "work" || t.owner);
-const okRow = (t, where) => row(t, PHONE.matches ? { by: t.owner } : { sub: t.owner ? `From ${esc(t.owner)}` : "", noProject: where.startsWith("p:"), work: true });
+const okFor = where => where.startsWith("p:") ? S.tasks.filter(t => canApprove(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : approvals().filter(t => where === "work" || !isMine(t));
+const okRow = (t, where) => row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t) } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: true });
 function okCard(list, where) {
   if (!list.length) return "";
   const open = S.okList === where, n = list.length;
@@ -37,7 +37,7 @@ function fold2(k, label, list, more) {
 }
 function doneCounts() {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
-  const at = t => t.doneAt || t.updated, done = S.tasks.filter(t => !t.owner && t.status === "done" && inPf(t)), list = done.filter(t => new Date(at(t)) >= start).sort((a, b) => String(at(b)).localeCompare(String(at(a))));
+  const at = t => t.doneAt || t.updated, done = S.tasks.filter(t => isMine(t) && t.status === "done" && inPf(t)), list = done.filter(t => new Date(at(t)) >= start).sort((a, b) => String(at(b)).localeCompare(String(at(a))));
   return { today: done.filter(t => isToday(at(t))).length, week: list.length, list };
 }
 function doneLine(filter) {
@@ -54,14 +54,16 @@ const restFolds = (rest, next) => FOLDS.map(([k, label, f]) => fold2(k, label, r
 function phoneWork(mine) {
   const { todo, open, next, rest } = workParts(mine), ok = approvals();
   return head("My Work", "", "", true) + doneLine(projFilter([...todo, ...S.tasks.filter(canApprove)])) + okCard(ok, "work") + nextList(next, open, ok) + restFolds(rest, next) +
-    holdFold(S.tasks.filter(t => !t.owner && inPf(t))) + doneFold();
+    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold();
 }
+// A task 2 people share shows under each of them, with the other name on it
+const withLine = (t, n) => { const l = ownersOf(t).filter(x => x !== n); return l.length ? `With ${esc(andList(l))}` : ""; };
 // Waiting: only what others still have to do. What they finished waits for your OK in the card on top.
 const waitParts = theirs => ({ pool: theirs.filter(t => !canApprove(t) && inPf(t)), ok: okFor("waiting") });
 function phoneWaiting(theirs) {
-  const { pool, ok } = waitParts(theirs), people = [...new Set(pool.map(t => t.owner))].sort();
+  const { pool, ok } = waitParts(theirs), people = [...new Set(pool.flatMap(ownersOf))].sort();
   return head("Waiting on others", "", "", true) + `<div class="pwtop end">${projFilter(theirs)}</div>` + okCard(ok, "waiting") +
-    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("")
+    (people.length ? people.map(p => { const rows = pool.filter(t => hasOwner(t, p)); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true, sub: withLine(t, p) })).join("")}</div>`; }).join("")
       : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t)));
 }
 
@@ -69,7 +71,7 @@ function phoneWaiting(theirs) {
 const webLinks = s => (String(s || "").match(/https?:\/\/[^\s<>"”]+/g) || []).map(u => u.replace(/[.,;:)\]]+$/, "")).filter(u => !/claude\.ai\/(code|chat|project)\//.test(u)); // a chat is where the task came from, not the work
 function workLink(t) {
   if (/^https?:\/\//.test(t.link || "")) return t.link;
-  if (!canApprove(t) && !(t.ask && isOpen(t) && !t.owner)) return "";
+  if (!canApprove(t) && !(t.ask && isOpen(t) && isMine(t))) return "";
   for (const m of [...(t.msgs || [])].reverse()) if (m.from === "Claude") { const l = webLinks(m.text); if (l.length) return l[l.length - 1]; }
   return webLinks(`${t.ask || ""}\n${t.now || ""}\n${t.notes || ""}`)[0] || "";
 }
