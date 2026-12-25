@@ -51,6 +51,7 @@ The register lives in Redis hash `mt:postmen` (project name -> last check time).
 - **What they see:** their own private list, plus every task and the roadmap of projects shared with them (`members` on the project). Projects start private. Muhammad's Details, Source, "your part", star and chat with Claude never leave the server for them. Files, questions and private projects are left out too.
 - **What they change:** their own tasks, tasks they gave, and unassigned ones. Muhammad can change every task in his projects, and cannot see private lists.
 - **Task fields:** `owner` ("" = Muhammad, "Nobody yet" = unassigned), `giver` (who gave it; decides Waiting on others), `maker`, `steps`, `after` (waits for), `repeat` (day, week, month; the next copy is added when one is done), `per` (each colleague's private chat, star and part).
+- `public/phone.js` and `public/phone.css` hold the open task on phones (up to 899px wide). Laptops use `panel()` in `public/app.js`. The task decides the big button: Approve, Remind, Take it or Mark done.
 - `public/team.js` holds the project page, sharing, board, week and selecting; `api/app.js` holds the rules (`canSeeTask`, `canEditTask`, `viewTask`).
 - Test the rules: `node tools/test-team.mjs`.
 

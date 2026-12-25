@@ -1,0 +1,58 @@
+/* The open task on the phone. Markup is in phone.js. Loaded only on screens up to 899px wide. */
+.op{--y:#F2D04B;--fill:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.06));--q:light-dark(#5C6267,#A9AFB4)}
+.op .stack{height:100%;padding-bottom:26px}
+.op .opn{height:100%;max-height:none!important;display:flex;flex-direction:column;background:light-dark(#F1F3F4,#25282C)}
+.op .opn.sub{height:calc(100% + 26px)}
+.op button svg{width:21px;height:21px}
+.ohead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 4px 20px;min-height:60px}
+.ohead>b{font-size:17px;font-weight:600;flex:1;text-align:center}
+.ox,.oback{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.sub .ohead{padding-inline-start:12px}
+.oq{min-height:44px;font-size:15px;font-weight:500;color:var(--q)}
+.oq.late,.orow.late b{color:var(--red)}
+.op .obody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 20px 20px;gap:16px}
+.op .obody .ttl{font-size:27px;line-height:1.16;font-weight:650;letter-spacing:-.022em;padding:0;border:0;background:none;outline:none;width:100%}
+.op .sub .obody .ttl{font-size:21px;padding-top:6px}
+.oask{border-radius:18px;padding:15px 17px 17px;background:light-dark(#FAE58F,rgba(242,208,75,.17));display:grid;gap:3px}
+.oask small{font-size:13.5px;font-weight:500;color:light-dark(#6B5200,#F2D04B)}
+.oask p{margin:0;font-size:18.5px;line-height:1.34;font-weight:600;letter-spacing:-.01em}
+.oask.none{background:var(--chip)}.oask.none small{color:var(--q)}.oask.none p{font-weight:500}
+.ofoot{flex:none;padding:10px 16px 16px;display:grid;gap:10px}
+.omain{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:56px;border-radius:18px;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);font-size:17px;font-weight:600}
+.omain svg{stroke-width:2.4}
+.omain.soft{background:var(--chip);color:var(--ink)}
+.osec{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:16px;background:var(--chip);font-size:16px;font-weight:500;position:relative}
+.nd{width:8px;height:8px;border-radius:50%;background:var(--y);display:inline-block}
+.sd{display:inline-block;width:10px;height:10px;border-radius:50%;background:light-dark(#8A9197,#A9AFB4);flex:none}.sd.doing{background:#4A7BD0}.sd.check{background:#D9A400}.sd.done{background:#2E9E5B}.sd.hold{background:none;box-shadow:inset 0 0 0 2.5px light-dark(#8A9197,#A9AFB4)}
+.op .pko .sd{width:12px;height:12px}
+.op .dpick{border-radius:inherit}.op .dsheet{padding-bottom:18px}
+/* rows */
+.ogrp{border-radius:18px;background:var(--fill);overflow:hidden}
+.orow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 10px 0 16px;text-align:start;font-size:16px;position:relative}
+.orow+.orow::before{content:"";position:absolute;top:0;inset-inline:16px 0;height:1px;background:var(--line)}
+.orow span{flex:none}.orow b,.orow input{flex:1;font-weight:400;color:var(--q);text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orow input{border:0;background:none;outline:none;padding:0;font-size:16px}
+.orow .sd{margin-inline-end:8px}.orow>svg{width:16px!important;height:16px!important;color:var(--q);opacity:.6}
+.orow .sw{margin-inline-end:6px}
+.otext{padding:4px 16px}.otext div{padding:11px 0}.otext div+div{border-top:1px solid var(--line)}
+.otext small{font-size:13.5px;color:var(--q)}.otext p{margin:1px 0 0;font-size:16px;line-height:1.4}
+.op .ofold{padding:4px 16px;display:grid}.op .ofold .histbtn{min-height:46px;font-size:16px;color:var(--ink);margin:0;padding:0}.op .ofold .histbtn i{font-size:14px}
+.osteps .steps2{margin:0}.op .steps2 small{font-size:13.5px;color:var(--q)}.op .stp button:first-child{min-height:46px;font-size:16.5px}.op .sx{opacity:.55}.main1 .sx{display:none}
+.op #stepi{min-height:44px;font-size:16px}
+.op .pchat{flex:1;min-height:0;overflow:auto!important;padding:8px 16px 14px}
+.op .composer{flex:none;position:static;background:none!important;padding:8px 12px 14px}
+.op .composer textarea{font-size:16px;background:var(--fill)}
+/* a folded line, such as Steps */
+.oline{display:flex;align-items:center;gap:8px;min-height:48px;font-size:16.5px;width:100%;text-align:start}.oline b{flex:1;text-align:end;font-weight:400;color:var(--q)}.oline svg{width:16px!important;height:16px!important;opacity:.6;transition:transform .2s}.oline.open svg{transform:rotate(90deg)}
+/* newest message, approve buttons, bottom row */
+.olast{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:4px 0 14px;text-align:start;border-bottom:1px solid var(--line);font-size:16px}.olast b{flex:1;font-weight:400;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.olast span{display:grid;color:var(--q)}.olast>svg{width:16px!important;height:16px!important;opacity:.6}
+.oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oyes .osec{min-height:56px;border-radius:18px}
+.o4b{display:grid;grid-template-columns:repeat(4,1fr)}.o4b button{display:grid;justify-items:center;gap:3px;min-height:52px;align-content:center;font-size:13.5px;font-weight:500;color:var(--q);position:relative}.o4b svg{color:var(--ink)}.o4b .nd{position:absolute;top:5px;left:calc(50% + 9px);width:10px;height:10px;background:#D9A400}
+/* motion */
+.inr{animation:inr .22s cubic-bezier(.2,.8,.2,1)}.inl{animation:inl .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes inr{from{transform:translateX(26px);opacity:.4}}@keyframes inl{from{transform:translateX(-18px);opacity:.5}}
+/* messages sit at the top, clear of the X and the buttons */
+body:has(.op) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op) .toast button{pointer-events:auto}
+@media(prefers-reduced-motion:reduce){.op *{animation:none!important}}
+.o4b.two{grid-template-columns:1fr 1fr}.op button:disabled{cursor:default}.op .ro .orow input{pointer-events:none}
+.orow input::-webkit-calendar-picker-indicator{display:none!important}

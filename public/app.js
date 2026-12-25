@@ -102,15 +102,15 @@ function render() {
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
-  const restore = !S.fresh;
+  const restore = !S.fresh, sent = S.fresh === "msg";
   S.keptOpen = S.open;
   S.anim = false; S.fresh = false;
   const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
   fitPanel();
   if (restore) keepIn.forEach(([c, y]) => { const e = document.querySelector("." + c); if (e) e.scrollTop = y; });
   if ($("#sres")) $("#sres").scrollTop = S.sTop || 0;
-  // A newly opened task shows the latest part of its story first
-  if (!keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
+  // A newly opened task, or one you just wrote on, shows the latest part of its story first
+  if (sent || !keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
 
 }
 
@@ -525,14 +525,19 @@ function details(t) {
   return lines.join("");
 }
 // The task card answers 3 questions first: where it is, what Muhammad must do, what's next (Majlis voice)
-function cardBrief(t) {
+// What the card says: your part, where it is, what comes next, and what it is
+function briefOf(t) {
   const lastAi = [...(t.msgs || [])].reverse().find(m => m.from === "Claude"), due = t.due ? prettyDue(t.due) : "", lateD = t.due && t.due < addDays(0);
   const own = !t.owner, free = t.owner === NOBODY, given = isGiven(t), written = !!(t.now && t.now.trim());
   const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own || free ? "Not started yet." : `With ${t.owner}. Not started yet.`;
   const ask = written ? (t.ask || (own && t.giver && t.giver !== ME_NAME && isOpen(t) && due ? `Finish it by ${due}.` : "")) : t.status === "hold" ? "" : t.status === "check" && (own || given) ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
   const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? "The task closes when you tap Done." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
-  const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
+  return { ask, now, next, what };
+}
+function cardBrief(t) {
+  const { ask, now, next, what } = briefOf(t);
+  const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
   return `${ask ? `<div class="tbrief lead">${row("ask", "Your part", ask)}</div>` : ""}<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${next ? row("next", "Next", next) : ""}${!ask && t.status !== "done" ? row("none", "Your part", t.status === "hold" ? "Nothing while it's on hold." : "Nothing for now.") : ""}</div>`;
 }
 // Source: where the task came from: the words that started it, the chat it came from, and a link back
@@ -646,6 +651,7 @@ function summary(t) {
 }
 function panel(t) {
   if (!t) return "";
+  if (PHONE.matches) return phonePanel(t);
   const msgs = story(t), edit = canEdit(t);
   const seqS = (S.seq || []).filter(id => task(id)), at = seqS.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seqS.length - 1 - at);
   return `<div class="veil" data-act="close"><div class="stack">${behind > 1 ? `<div class="ghost g2"></div>` : ""}${behind > 0 ? `<div class="ghost g1"></div>` : ""}<section class="panel bare${edit ? "" : " ro"}${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
@@ -745,7 +751,7 @@ function cheer() {
 // ---------- swipe the open task card: left = next, right = previous; on the last (or only) card, either way closes it ----------
 let ps = null;
 document.addEventListener("touchstart", e => {
-  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || e.target.closest("input,textarea,select,.dpick")) { ps = null; return; }
+  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || (PHONE.matches && M.pg) || e.target.closest("input,textarea,select,.dpick")) { ps = null; return; }
   ps = { p, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {

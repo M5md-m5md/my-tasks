@@ -1,0 +1,101 @@
+"use strict";
+// The open task on the phone ("the mix"): the name, your part, and 1 big button. Everything else is 1 tap away.
+// The task decides what shows: an approval shows Approve, a long task shows its steps, a task someone else has shows Remind.
+// Laptops use panel() in app.js. Loaded before app.js; styles are in phone.css.
+const PI = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  chat: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5l1.3-4A7.5 7.5 0 1 1 20 11.5z"/>',
+  more: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>',
+  person: '<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20c.8-3.8 3.6-5.6 7.2-5.6s6.4 1.8 7.2 5.6"/>',
+  back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  go: '<path d="M9.5 6l6 6-6 6"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>' };
+const pi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PI[n]}</svg>`;
+const M = { pg: "", steps: false, status: false, id: null, anim: "" }; // pg: "" (the task), "more" or "chat"
+const mReset = id => Object.assign(M, { pg: "", steps: false, status: false, id });
+const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo="${k}" ${extra}>${inner}</button>`;
+const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
+const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1) ? "tomorrow" : prettyDue(d);
+const mTitle = (t, edit) => `<textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task" ${edit ? "" : "readonly"}>${esc(t.title)}</textarea>`;
+const mWaiting = t => t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? "Sent. Claude answers within the hour." : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : "";
+const canApprove = t => t.status === "check" && canEdit(t) && (!t.owner || isGiven(t));
+
+function mMain(t, edit) {
+  const b = (attr, inner, cls = "omain") => `<button class="${cls}" ${attr}>${inner}</button>`;
+  if (!edit) return "";
+  if (t.status === "done") return b('data-status="todo"', "Done. Tap to reopen", "omain soft");
+  if (t.status === "hold") return b(`data-reopen="${t.id}"`, "Reopen");
+  if (canApprove(t)) return `<div class="oyes">${b('data-status="done"', pi("check") + "Approve")}${mBtn("change", "Ask for a change", "osec")}</div>`;
+  if (t.owner === NOBODY) return b(`data-tm="take" data-id="${t.id}"`, "Take it");
+  if (isGiven(t) && t.owner !== "Claude") return t.waiting ? mBtn("chat", "Waiting for Claude", "omain soft") : b(`data-nudge="${t.id}"`, `${pi("bell")}Remind ${esc(t.owner)}`);
+  if (t.owner === "Claude") return mBtn("change", pi("chat") + "Message Claude", "omain");
+  return b('data-status="done"', pi("check") + "Mark done");
+}
+// The newest message, right under your part, so feedback is never missed
+function mLast(t) {
+  if (t.waiting) return mBtn("chat", `<span>${pi("chat")}</span><b>Waiting for Claude's answer</b>${pi("go")}`, "olast");
+  const m = (t.msgs || []).slice(-1)[0]; if (!m || m.from !== "Claude") return "";
+  const line = String(m.text).split("\n").map(x => x.replace(/https?:\/\/\S+/g, "").trim()).find(x => x && !/^links?:?$/i.test(x)) || "Claude sent a link";
+  return mBtn("chat", `<span>${pi("chat")}</span><b>${esc(line)}</b>${pi("go")}`, "olast");
+}
+function mTask(t, edit) {
+  const b = briefOf(t), late = t.due && t.due < addDays(0) && isOpen(t), st = t.steps || [], wait = blocker(t);
+  const part = b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : t.owner && t.owner !== NOBODY ? `With ${t.owner}` : "Where it is", b.now];
+  const open = st.length && isOpen(t) && !canApprove(t), day = mDay(t.due);
+  return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${mClose()}</div>
+    <div class="pleft obody">${mTitle(t, edit)}
+      <div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
+      ${wait && t.status !== "done" ? `<button class="olast" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}><span>${pi("clock")}</span><b>Waits for “${esc(wait.title)}”</b>${edit ? pi("go") : ""}</button>` : ""}
+      ${mLast(t)}
+      ${st.length ? open ? "" : mBtn("steps", `Steps<b>${st.filter(s => s.done).length} of ${st.length}</b>${pi("go")}`, "oline" + (M.steps ? " open" : ""), `aria-expanded="${M.steps}"`) : ""}
+      ${st.length && (open || M.steps) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
+      ${edit ? "" : `<p class="whose">Only ${esc(ownerOf(t))} can change this task.</p>`}</div>
+    <div class="ofoot">${mMain(t, edit)}
+      <div class="o4b ${edit ? "" : "two"}">${edit ? `<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button>` : ""}${mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
+}
+const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
+function mMore(t, edit) {
+  const off = edit ? "" : "disabled", go = edit ? pi("go") : "", w = t.after ? task(t.after) : null, b = briefOf(t);
+  const row = (label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${off}><span>${label}</span><b>${val}</b>${go}</button>`;
+  const text = [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1]);
+  return `${mHead("More")}<div class="pleft obody">
+    <div class="ogrp">${row("Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, 'data-mo="status"')}
+      ${row("Due", t.due ? prettyDue(t.due) : "No date", 'data-act="dpick"', t.due && t.due < addDays(0) && isOpen(t) ? "late" : "")}
+      ${row("Who", !t.owner ? "Me" : esc(t.owner), `data-tm="give" data-id="${t.id}"`)}
+      <label class="orow"><span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}>${go}</label>
+      ${row("Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
+      ${row("Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
+      <button class="orow" data-act="star" aria-pressed="${!!t.star}"><span>Top 3</span><b></b><i class="sw ${t.star ? "on" : ""}"></i></button></div>
+    <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
+    <div class="osteps">${stepsBox(t, edit)}</div>
+    <div class="ogrp otext">${text.map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join("")}</div>
+    <div class="ogrp ofold"><button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}${sourceBox(t)}${hist(t)}</div></div>`;
+}
+const mChat = t => `${mHead("Claude")}<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
+  <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
+const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span><i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
+
+function phonePanel(t) {
+  if (!t) return "";
+  if (M.id !== t.id || S.fresh === true) mReset(t.id);
+  const edit = canEdit(t), seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(t.id), behind = at < 0 || M.pg ? 0 : Math.min(2, seq.length - 1 - at);
+  const fresh = S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : "";
+  return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "more" ? mMore(t, edit) : M.pg === "chat" ? mChat(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}</section></div></div>`;
+}
+
+document.addEventListener("click", e => {
+  const pick = e.target.closest(".op .dsheet [data-status]");
+  if (pick) { M.status = false; if (pick.dataset.status === task(S.open).status) render(); } // app.js saves a new status
+  const el = e.target.closest("[data-mo]"); if (!el || swiped || !S.open) return;
+  const k = el.dataset.mo, show = (patch, anim = "") => { Object.assign(M, patch, { anim }); render(); M.anim = ""; };
+  if (k === "shut") { if (e.target === el) show({ status: false }); return; }
+  e.stopImmediatePropagation();
+  if (k === "status") return show({ status: true });
+  if (k === "steps") return show({ steps: !M.steps });
+  if (k === "back") { stopRec(); return show({ pg: "" }, " inl"); }
+  show({ pg: k === "change" ? "chat" : k }, " inr");
+  if (k === "change") $("#draft").focus();
+});

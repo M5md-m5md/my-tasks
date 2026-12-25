@@ -787,6 +787,143 @@ a.sitem{text-decoration:none}
 .task .nudge.reopen{opacity:1}
 @media (max-width:420px){.panel.bare .pdots button{padding-inline:9px}}
 
+/* ---------- the team inside a project, steps, waits for, repeat, change several ---------- */
+.face{flex:none;display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;font-size:14px;font-weight:700;font-style:normal;color:#1B1E21}
+.face.s{width:22px;height:22px;font-size:11.5px}.face.xs{width:18px;height:18px;font-size:10px}
+.face.un{background:transparent;border:1.5px dashed currentColor;color:inherit;opacity:.75}
+.faces{display:flex}.faces .face+.face{margin-inline-start:-3px}
+.lk{width:16px;height:16px}.shareb .pp{display:none;width:20px;height:20px}
+.ring.still{cursor:default;opacity:.7}.ring.still:hover{transform:none}
+.rmark{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+/* on the dark list: solid buttons, dark words */
+.tg{flex:none;height:34px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:650;background:#E9EBED;color:#1B1E21;white-space:nowrap}.tg.take{background:#F2D04B}.tg:active{transform:scale(.95)}
+.sec .face{margin-inline-end:0}
+
+.shareb{display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 9px;border-radius:999px;background:var(--card);border:1px solid var(--gline);font-size:14px;font-weight:600;flex:none}
+.scope{display:grid;grid-template-columns:repeat(3,auto);width:max-content;max-width:100%;gap:3px;padding:4px;border-radius:20px;background:var(--chip);margin:16px 0 10px}
+.scope button{min-height:42px;padding:0 18px;border-radius:16px;font-size:15px;font-weight:600;color:var(--dim)}
+.scope em,.ppl em{font-style:normal;font-weight:500;opacity:.7;margin-inline-start:6px;font-variant-numeric:tabular-nums}
+.scope .on{background:#2A2D31;color:#fff}
+.ppl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ppl button{display:flex;align-items:center;gap:7px;height:38px;padding:0 13px 0 8px;border-radius:999px;border:1px solid light-dark(rgba(20,25,30,.2),rgba(255,255,255,.18));font-size:14px;font-weight:600}.ppl em{margin-inline-start:0}
+.ppl .on{background:var(--gsoft);border-color:transparent;box-shadow:inset 0 0 0 2px light-dark(#1B1E21,#F2D04B)}
+.ptools{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lays{display:flex;border-bottom:1px solid var(--line);gap:18px;margin-inline-end:auto}
+.lays button{height:40px;font-size:15px;font-weight:600;color:var(--dim);border-bottom:2px solid transparent}.lays .on{color:var(--ink);border-color:var(--ink)}
+.gbtn{display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--dim);background:var(--chip)}.gbtn b{font-weight:600;color:var(--ink)}
+.gbtn i{width:7px;height:7px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-inline-start:3px}
+.ptools+.sec{margin-top:14px}
+
+.board{display:grid;grid-template-columns:repeat(5,minmax(176px,1fr));gap:10px;overflow-x:auto;margin-top:16px;align-items:stretch}
+.board section{background:var(--chip);border-radius:22px;padding:12px 8px 40px;display:flex;flex-direction:column;gap:8px;min-height:340px}
+.board h3,.wk h3{margin:0;font-size:15px;font-weight:600}.board h3{padding:0 6px 4px}.board h3 span{color:var(--dim);font-weight:500}
+.over{box-shadow:inset 0 0 0 2px light-dark(#1B1E21,#F2D04B)}
+.mini{display:grid;gap:7px;text-align:start;width:100%;padding:12px 13px;border-radius:16px;background:#2A2D31;color:#F0F1F2;font-size:14px;line-height:1.32}
+.mini[draggable]{cursor:grab}.mini b{font-weight:550;overflow-wrap:anywhere}.mini small{color:#B5BABF;font-size:13px}.mini.drag{opacity:.4}
+.mini span:not(.face){display:flex;align-items:center;gap:8px;font-size:12.5px;color:#B5BABF}.mini em{font-style:normal}.mini i{font-style:normal;margin-inline-start:auto}.mini i.late{color:#F29C8C!important}
+.mini.done b{color:#A3A8AD;font-weight:450}
+.wk{display:grid;gap:6px;overflow-x:auto;margin-top:16px}.wk h3{padding:4px 6px;font-size:14px}
+.wn{display:grid;justify-items:start;align-content:start;gap:5px;padding:10px 4px;font-size:14px}.wn b{font-weight:600}
+.wc{background:var(--chip);border-radius:16px;padding:5px;display:grid;gap:5px;align-content:start;min-height:78px}.wc.full{background:rgba(242,208,75,.5)}
+.wc .mini{padding:9px 10px;border-radius:12px;font-size:13px;gap:3px}.wc .mini span:empty,.wc .mini i:not(.late),.wc .mini small{display:none}
+.wkp{display:grid;gap:8px;margin-top:16px;padding:14px;border-radius:24px;background:var(--card);border:1px solid var(--gline)}
+.wr{display:grid;grid-template-columns:40px repeat(7,minmax(0,1fr));gap:4px;align-items:center;width:100%}.wr small{text-align:center;font-size:13px;color:var(--dim)}
+.wr i{height:40px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:15px;background:var(--chip)}.wr .h1{background:rgba(242,208,75,.4)}.wr .h2{background:#F2D04B;color:#1B1E21}.wr .h3{background:#2A2D31;color:#F2D04B}
+.wk+.dhint,.wkp+.dhint{margin-top:12px;font-size:13.5px;line-height:1.45}
+
+
+.cbx{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid color-mix(in srgb,var(--dim) 80%,transparent);display:inline-grid;place-items:center}.cbx.on{background:#F2D04B;border-color:#F2D04B}.cbx.on::after{content:"";width:9px;height:5px;border:solid #1B1E21;border-width:0 0 2.5px 2.5px;transform:translateY(-1px) rotate(-45deg)}
+.nosel{opacity:.45}
+.selbar{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:24px;display:flex;align-items:center;gap:4px;padding:7px 8px 7px 20px;border-radius:999px;background:#1B1E21;color:#fff;box-shadow:0 14px 40px rgb(0 0 0/.35);white-space:nowrap}
+.selbar b{font-weight:600;font-size:14.5px;margin-inline-end:8px}.selbar button{height:42px;padding:0 14px;border-radius:999px;font-size:14.5px;font-weight:600;color:#F2D04B}.selbar button:disabled{opacity:.4}.selbar .x{color:#fff;font-size:22px;padding:0;width:42px}
+
+.pchip.quiet{color:var(--dim)}.pchip.cwait{max-width:100%}.panel.bare button.pchip.cwait span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.panel.bare button.pchip .face{display:inline-grid;line-height:1;height:18px}
+.ro .ttl,.ro .pchips,.ro .pdots{pointer-events:none}.ro .pdots button:not(.on){display:none}
+.whose{margin:0;font-size:14px;color:var(--dim)}
+.steps2{display:grid}.steps2>small{font-size:12px;color:var(--dim);margin-bottom:4px}
+.stp{display:flex;align-items:center}.stp button:first-child{flex:1;display:flex;align-items:center;gap:11px;min-height:40px;text-align:start;font-size:15px;color:var(--ink);overflow-wrap:anywhere}.stp.on button:first-child{color:var(--dim)}
+.sx{flex:none;width:40px;height:40px;font-size:18px;color:var(--dim)}@media(hover:hover){.sx{opacity:0}.stp:hover .sx,.sx:focus-visible{opacity:1}}
+.steps2 input{width:100%;height:40px;border:0;background:none;outline:none;font-size:15px;padding:0;color:var(--ink)}.steps2 input::placeholder{color:var(--dim)}.steps2 form:focus-within{border-bottom:1px solid var(--line)}
+@media(max-width:899px){.steps2 input{font-size:16px}}
+.tadd.one{grid-template-columns:1fr auto}.tadd.one .btn{grid-column:auto}.sec.whos{display:flex;align-items:center;gap:8px}.fixed{cursor:pointer}
+.shl{display:grid}.shl>button{display:flex;align-items:center;gap:12px;min-height:54px;text-align:start;border-top:1px solid var(--line);color:var(--ink)}.shl>button:first-child{border:0}.shl b{flex:1;font-weight:600}.shl small{color:var(--dim);font-size:13.5px}
+.sw{width:46px;height:28px;border-radius:99px;background:color-mix(in srgb,var(--dim) 45%,transparent);position:relative}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.sw.on{background:light-dark(#1B1E21,#F2D04B)}.sw.on::after{transform:translateX(18px)}
+.pick .pko em{font-weight:500}.pick .pko .face{flex:none;width:30px;height:30px;font-size:13px;margin-inline-end:2px}
+
+.main:has(.board,.wk){max-width:1360px!important}
+.shl .tadd{margin-top:12px}.picklist .otherf{display:flex;gap:8px;margin-top:8px}.otherf .in{flex:1}
+.main:has(~ .selbar),.main:has(.selbar){padding-bottom:140px}
+@media(min-width:900px){.selbar{left:calc(50% + 125px)}}
+@media(max-width:899px){
+  .selbar{bottom:calc(96px + env(safe-area-inset-bottom));padding-inline-start:16px}.selbar button{padding:0 9px}
+  .scope{width:100%}.scope button{padding:0 6px;font-size:14.5px}
+  .shareb>span,.shareb .lk{display:none}.shareb{width:40px;padding:0;justify-content:center}.shareb .pp{display:block!important}.vh:has(.shareb) h2{font-size:27px;overflow-wrap:anywhere}
+  .lays{flex:1 0 auto}.tg{padding:0 11px}
+  .task:has(.tg){flex-wrap:wrap}.task:has(.tg) .rt{width:100%;justify-content:flex-start;padding-inline-start:36px}
+}
+
+@media(max-width:899px){
+/* The open task on the phone. Markup is in phone.js. Loaded only on screens up to 899px wide. */
+.op{--y:#F2D04B;--fill:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.06));--q:light-dark(#5C6267,#A9AFB4)}
+.op .stack{height:100%;padding-bottom:26px}
+.op .opn{height:100%;max-height:none!important;display:flex;flex-direction:column;background:light-dark(#F1F3F4,#25282C)}
+.op .opn.sub{height:calc(100% + 26px)}
+.op button svg{width:21px;height:21px}
+.ohead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 4px 20px;min-height:60px}
+.ohead>b{font-size:17px;font-weight:600;flex:1;text-align:center}
+.ox,.oback{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--chip);color:var(--ink)}
+.sub .ohead{padding-inline-start:12px}
+.oq{min-height:44px;font-size:15px;font-weight:500;color:var(--q)}
+.oq.late,.orow.late b{color:var(--red)}
+.op .obody{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px 20px 20px;gap:16px}
+.op .obody .ttl{font-size:27px;line-height:1.16;font-weight:650;letter-spacing:-.022em;padding:0;border:0;background:none;outline:none;width:100%}
+.op .sub .obody .ttl{font-size:21px;padding-top:6px}
+.oask{border-radius:18px;padding:15px 17px 17px;background:light-dark(#FAE58F,rgba(242,208,75,.17));display:grid;gap:3px}
+.oask small{font-size:13.5px;font-weight:500;color:light-dark(#6B5200,#F2D04B)}
+.oask p{margin:0;font-size:18.5px;line-height:1.34;font-weight:600;letter-spacing:-.01em}
+.oask.none{background:var(--chip)}.oask.none small{color:var(--q)}.oask.none p{font-weight:500}
+.ofoot{flex:none;padding:10px 16px 16px;display:grid;gap:10px}
+.omain{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:56px;border-radius:18px;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);font-size:17px;font-weight:600}
+.omain svg{stroke-width:2.4}
+.omain.soft{background:var(--chip);color:var(--ink)}
+.osec{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:16px;background:var(--chip);font-size:16px;font-weight:500;position:relative}
+.nd{width:8px;height:8px;border-radius:50%;background:var(--y);display:inline-block}
+.sd{display:inline-block;width:10px;height:10px;border-radius:50%;background:light-dark(#8A9197,#A9AFB4);flex:none}.sd.doing{background:#4A7BD0}.sd.check{background:#D9A400}.sd.done{background:#2E9E5B}.sd.hold{background:none;box-shadow:inset 0 0 0 2.5px light-dark(#8A9197,#A9AFB4)}
+.op .pko .sd{width:12px;height:12px}
+.op .dpick{border-radius:inherit}.op .dsheet{padding-bottom:18px}
+/* rows */
+.ogrp{border-radius:18px;background:var(--fill);overflow:hidden}
+.orow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 10px 0 16px;text-align:start;font-size:16px;position:relative}
+.orow+.orow::before{content:"";position:absolute;top:0;inset-inline:16px 0;height:1px;background:var(--line)}
+.orow span{flex:none}.orow b,.orow input{flex:1;font-weight:400;color:var(--q);text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.orow input{border:0;background:none;outline:none;padding:0;font-size:16px}
+.orow .sd{margin-inline-end:8px}.orow>svg{width:16px!important;height:16px!important;color:var(--q);opacity:.6}
+.orow .sw{margin-inline-end:6px}
+.otext{padding:4px 16px}.otext div{padding:11px 0}.otext div+div{border-top:1px solid var(--line)}
+.otext small{font-size:13.5px;color:var(--q)}.otext p{margin:1px 0 0;font-size:16px;line-height:1.4}
+.op .ofold{padding:4px 16px;display:grid}.op .ofold .histbtn{min-height:46px;font-size:16px;color:var(--ink);margin:0;padding:0}.op .ofold .histbtn i{font-size:14px}
+.osteps .steps2{margin:0}.op .steps2 small{font-size:13.5px;color:var(--q)}.op .stp button:first-child{min-height:46px;font-size:16.5px}.op .sx{opacity:.55}.main1 .sx{display:none}
+.op #stepi{min-height:44px;font-size:16px}
+.op .pchat{flex:1;min-height:0;overflow:auto!important;padding:8px 16px 14px}
+.op .composer{flex:none;position:static;background:none!important;padding:8px 12px 14px}
+.op .composer textarea{font-size:16px;background:var(--fill)}
+/* a folded line, such as Steps */
+.oline{display:flex;align-items:center;gap:8px;min-height:48px;font-size:16.5px;width:100%;text-align:start}.oline b{flex:1;text-align:end;font-weight:400;color:var(--q)}.oline svg{width:16px!important;height:16px!important;opacity:.6;transition:transform .2s}.oline.open svg{transform:rotate(90deg)}
+/* newest message, approve buttons, bottom row */
+.olast{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:4px 0 14px;text-align:start;border-bottom:1px solid var(--line);font-size:16px}.olast b{flex:1;font-weight:400;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.olast span{display:grid;color:var(--q)}.olast>svg{width:16px!important;height:16px!important;opacity:.6}
+.oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oyes .osec{min-height:56px;border-radius:18px}
+.o4b{display:grid;grid-template-columns:repeat(4,1fr)}.o4b button{display:grid;justify-items:center;gap:3px;min-height:52px;align-content:center;font-size:13.5px;font-weight:500;color:var(--q);position:relative}.o4b svg{color:var(--ink)}.o4b .nd{position:absolute;top:5px;left:calc(50% + 9px);width:10px;height:10px;background:#D9A400}
+/* motion */
+.inr{animation:inr .22s cubic-bezier(.2,.8,.2,1)}.inl{animation:inl .2s cubic-bezier(.2,.8,.2,1)}
+@keyframes inr{from{transform:translateX(26px);opacity:.4}}@keyframes inl{from{transform:translateX(-18px);opacity:.5}}
+/* messages sit at the top, clear of the X and the buttons */
+body:has(.op) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op) .toast button{pointer-events:auto}
+@media(prefers-reduced-motion:reduce){.op *{animation:none!important}}
+.o4b.two{grid-template-columns:1fr 1fr}.op button:disabled{cursor:default}.op .ro .orow input{pointer-events:none}
+.orow input::-webkit-calendar-picker-indicator{display:none!important}
+
+}
 .pvbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:20;font-size:12px;font-weight:600;padding:4px 12px;border-radius:999px;background:var(--asoft);color:var(--amber);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);pointer-events:none;white-space:nowrap}
 body:has(.veil) .pvbar{display:none}
 .main{padding-top:calc(46px + env(safe-area-inset-top))!important}</style></head><body><div class="pvbar">Preview · sample tasks, changes aren't saved</div><div id="app"></div>
@@ -1573,13 +1710,326 @@ try { const k = "mt"; const s = JSON.parse(localStorage.getItem(k) || "{}"); } c
 })();
 </script>
 <script>"use strict";
+// The team inside each project: filters, groups, board, week, unassigned tasks, sharing, and changing several tasks at once.
+// Also the task extras: steps, "waits for" and repeat. Loaded before app.js and uses its helpers (S, row, api, update…).
+const NOBODY = "Nobody yet"; // owner of a task that has no person
+const PHONE = matchMedia("(max-width:899px)");
+const REPEAT = { "": "Does not repeat", day: "Every day", week: "Every week", month: "Every month" };
+const FACES = ["#9CC4DE", "#E5A48C", "#B5CFA0", "#C9B3E0", "#E8B7C8", "#A9D3CB", "#D9C39A"];
+const faceColor = n => n === "Muhammad" ? "#F2D04B" : { Salem: FACES[0], Abey: FACES[1], Haleema: FACES[2] }[n] || FACES[[...n].reduce((a, c) => a + c.codePointAt(0), 0) % FACES.length];
+const face = (n, c = "") => n === NOBODY ? `<span class="face un ${c}" title="${NOBODY}">?</span>` : `<span class="face ${c}" style="background:${faceColor(n)}" title="${esc(n)}">${esc([...n][0].toUpperCase())}</span>`;
+const PEOPLE = '<svg class="pp" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3 3.2-4.6 6-4.6s5.2 1.6 6 4.6"/><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c1.6.7 2.6 2.1 3 4.2"/></svg>';
+const LOCK = '<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
+
+const ownerOf = t => t.owner || ME_NAME, nameOf = n => n === ME_NAME ? "You" : n, poss = n => n + (n.endsWith("s") ? "'" : "'s");
+const isGiven = t => !!t.owner && t.owner !== NOBODY && (t.giver || "Muhammad") === ME_NAME; // someone else does it, and you gave it: Waiting on others
+const isMade = t => (t.maker || "Muhammad") === ME_NAME;
+const proj = name => S.projects.find(p => p.name === name) || { name, roadmap: [], files: [] };
+const leadOf = name => proj(name).lead || "Muhammad";
+const members = name => [ME_NAME, ...[leadOf(name), ...(proj(name).members || [])].filter(n => n !== ME_NAME)];
+const canEdit = t => !t.owner || t.owner === NOBODY || t.giver === ME_NAME || leadOf(t.project) === ME_NAME;
+// Everyone in the project, plus anyone who has a task there but has not joined yet
+const peopleIn = name => [...new Set([...members(name), ...S.tasks.filter(t => t.project === name && isOpen(t) && t.owner && t.owner !== NOBODY).map(t => t.owner).sort()])];
+const whoLine = t => !t.owner ? "" : t.owner === NOBODY ? "Nobody has this task yet." : isGiven(t) ? `${t.owner} owns this task. You follow up.` : `${t.owner} owns this task.`;
+const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.id - b.id;
+const blocker = t => { const b = t.after ? task(t.after) : null; return b && b.status !== "done" ? b : null; };
+function doneNote(t) {
+  const free = S.tasks.find(x => x.after === t.id && isOpen(x)); if (free) return `Done ✓ “${free.title}” can start now`;
+  const next = t.repeat && S.tasks.filter(x => x.id > t.id && x.repeat && x.title === t.title && x.status === "todo").pop();
+  return next ? `Done ✓ The next one is ${prettyDue(next.due)}` : "";
+}
+
+// ---------- the project page ----------
+const SCOPES = [["mine", "My tasks"], ["all", "Everyone"], ["none", "Unassigned"]];
+const LAYS = [["list", "List"], ["board", "Board"], ["week", "Week"]], GROUPS = [["date", "Date"], ["status", "Status"], ["person", "Person"]];
+const inScope = t => S.scope === "mine" ? !t.owner : S.scope === "none" ? t.owner === NOBODY : !S.person || ownerOf(t) === S.person;
+const layOf = () => S.lay === "board" && PHONE.matches ? "list" : S.lay;
+function projectView(name) {
+  const p = proj(name), ppl = peopleIn(name), joined = members(name), team = ppl.length > 1;
+  const every = S.tasks.filter(t => t.project === name), count = f => every.filter(t => isOpen(t) && f(t)).length;
+  const qs = projQs(name), qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
+  const tabs = qs.length || isShared(name) ? `<div class="dtabs ptabs"><button class="${S.ptab !== "q" ? "on" : ""}" data-ptab="tasks">Tasks <em>${count(() => true) || ""}</em></button><button class="${S.ptab === "q" ? "on" : ""}" data-ptab="q">Questions${qopen ? ` <em>${qopen}</em>` : ""}</button></div>` : "";
+  const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
+  if (tabs && S.ptab === "q") return head(name, "", "projects", false, share) + tabs + questionsView(p, qs);
+  const hd = head(name, "", "projects", true, share) + tabs;
+
+  if (S.person && !ppl.includes(S.person)) S.person = "";
+  const all = every.filter(inScope), open = all.filter(isOpen), done = all.filter(t => t.status === "done").sort(newest), lay = layOf();
+  const gby = GROUPS.find(g => g[0] === S.gby && (g[0] !== "person" || team)) || GROUPS[0];
+  const n = { mine: count(t => !t.owner), all: count(() => true), none: count(t => t.owner === NOBODY) };
+  const scope = `<div class="scope">${SCOPES.map(([k, l]) => `<button class="${S.scope === k ? "on" : ""}" data-tm="scope" data-k="${k}">${l}<em>${n[k]}</em></button>`).join("")}</div>` +
+    (S.scope === "all" && team ? `<div class="ppl">${ppl.map(x => `<button class="${S.person === x ? "on" : ""}" data-tm="person" data-n="${esc(x)}">${face(x, "s")}${x === ME_NAME ? "Me" : esc(x)}<em>${count(t => ownerOf(t) === x)}</em></button>`).join("")}</div>` : "");
+  const tools = `<div class="ptools"><div class="lays">${LAYS.filter(l => l[0] !== "board" || !PHONE.matches).map(([k, l]) => `<button class="${lay === k ? "on" : ""}" data-tm="lay" data-k="${k}">${l}</button>`).join("")}</div>
+    ${lay === "list" ? `<button class="gbtn" data-tm="gby">Group by <b>${gby[1]}</b><i></i></button><button class="gbtn" data-tm="sel">${S.sel ? "Cancel" : "Select"}</button>` : ""}</div>`;
+  const top = roadmap(p) + scope + tools;
+  if (lay === "board") return hd + top + board(all);
+  if (lay === "week") return hd + top + week(open, ppl);
+
+  const o = { noProject: true, face: team && S.scope === "all" && !S.person };
+  const sec = (label, l, x = {}, cls = "") => l.length ? `<div class="sec ${cls}">${label} <span class="n">${l.length}</span></div><div class="list">${l.map(t => row(t, { ...o, ...x })).join("")}</div>` : "";
+  const st = s => open.filter(t => t.status === s).sort(byDue), check = sec("Check", st("check"), {}, "check");
+  const main = gby[0] === "person" ? [...ppl, NOBODY].map(x => sec(`${face(x, "s")}${esc(nameOf(x))}`, open.filter(t => ownerOf(t) === x).sort(byDue), { face: false }, "whos")).join("")
+    : gby[0] === "status" ? check + sec("Doing", st("doing")) + sec("To do", st("todo"))
+    : check + grouped(open.filter(t => t.status !== "check"), o);
+  const empty = S.scope === "none" ? `<div class="empty"><b>Every task has a person</b><span>Tasks with no person show here.</span></div>` : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`;
+  return hd + wide(top + (main || empty) + holdFold(all, o) +
+    (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
+    `<div class="nowide">${filesBlock(p)}</div>`, progressCard(every) + weekCard(open, false) + peopleCard(every.filter(t => isOpen(t) && t.owner !== NOBODY), false) + filesCard(p)) + selBar();
+}
+function mini(t, showFace) {
+  const b = blocker(t), n = (t.steps || []).length, late = isOpen(t) && t.due && t.due < addDays(0);
+  return `<button class="mini ${t.status}" ${canEdit(t) ? `draggable="true" data-drag="${t.id}"` : ""} data-open="${t.id}"><b>${esc(t.title)}</b>${b && isOpen(t) ? `<small>Waits for “${esc(b.title)}”</small>` : ""}<span>${showFace ? face(ownerOf(t), "s") : ""}${n ? `<em>${t.steps.filter(s => s.done).length}/${n}</em>` : ""}${t.repeat ? "<em>↻</em>" : ""}<i class="${late ? "late" : ""}">${t.status === "done" ? "" : dueLabel(t.due)}</i></span></button>`;
+}
+// Board: one column per status; drag a card to change its status
+function board(all) {
+  return `<div class="board">${Object.keys(WORD).filter(s => s !== "hold" && s !== "done").concat("hold", "done").map(s => {
+    const l = all.filter(t => t.status === s).sort(s === "done" ? newest : byDue), shown = s === "done" && !S.showDone ? l.slice(0, 8) : l;
+    return `<section data-drop="status" data-k="${s}"><h3>${WORD[s]} <span>${l.length}</span></h3>${shown.map(t => mini(t, true)).join("")}${s === "done" && l.length > 8 ? `<button class="more" data-act="done">${S.showDone ? "Show less" : `Show all ${l.length}`}</button>` : ""}</section>`; }).join("")}</div>`;
+}
+// Week: who has what on which day. The phone shows only the counts.
+function week(open, ppl) {
+  const days = [...Array(7)].map((_, i) => addDays(i)), who = [...ppl, NOBODY].filter(inWeek);
+  const at = (n, d, i) => open.filter(t => ownerOf(t) === n && t.due && (t.due === d || (!i && t.due < d))).sort(byDue), nodate = open.filter(t => !t.due).length;
+  if (PHONE.matches) return `<div class="wkp"><div class="wr"><span></span>${days.map((d, i) => `<small>${i ? prettyDue(d).slice(0, 2) : "Now"}</small>`).join("")}</div>${who.map(n => `<button class="wr" data-tm="wkone" data-n="${esc(n)}" aria-label="${esc(nameOf(n))}"><span>${face(n)}</span>${days.map((d, i) => { const c = at(n, d, i).length; return `<i class="h${Math.min(3, c)}">${c || ""}</i>`; }).join("")}</button>`).join("")}</div>
+    <p class="dhint">Darker means more tasks that day. Late tasks count under Now. Tap a person to see their list.</p>`;
+  return `<div class="wk" style="grid-template-columns:112px repeat(7,minmax(118px,1fr))"><div></div>${days.map((d, i) => `<h3>${i ? prettyDue(d).split(" ").slice(0, 2).join(" ").replace(",", "") : "Today"}</h3>`).join("")}${who.map(n => `<div class="wn">${face(n)}<b>${esc(nameOf(n))}</b></div>${days.map((d, i) => { const l = at(n, d, i); return `<div class="wc ${l.length > 2 ? "full" : ""}" data-drop="cell" data-n="${esc(n)}" data-d="${d}">${l.map(t => mini(t, false)).join("")}</div>`; }).join("")}`).join("")}</div>
+    <p class="dhint">Late tasks show under Today. Yellow days have 3 tasks or more. Drag a task to another day or person.${nodate ? ` ${nodate} with no date ${nodate > 1 ? "are" : "is"} not shown.` : ""}</p>`;
+}
+const inWeek = n => S.scope === "mine" ? n === ME_NAME : S.scope === "none" ? n === NOBODY : !S.person || n === S.person;
+function selBar() {
+  if (!S.sel) return "";
+  const n = S.sel.length;
+  return `<div class="selbar"><b>${n ? `${n} selected` : "Tap the tasks"}</b>${[["status", "Status"], ["due", "Date"], ["owner", "Person"]].map(([k, l]) => `<button ${n ? "" : "disabled"} data-tm="bulk" data-k="${k}">${l}</button>`).join("")}<button class="x" data-tm="sel" aria-label="Cancel">×</button></div>`;
+}
+
+// ---------- inside a task ----------
+function teamChips(t, edit) {
+  const off = edit ? "" : "disabled", b = t.after ? task(t.after) : null;
+  return (t.owner ? `<button class="pchip" data-tm="give" data-id="${t.id}" ${off}>${face(t.owner, "xs")}<span>${esc(t.owner)}</span></button>` : `<button class="pchip unset" data-tm="give" data-id="${t.id}"><i>+</i><span>Assign</span></button>`) +
+    (t.repeat || edit ? `<button class="pchip ${t.repeat ? "" : "quiet"}" data-tm="rep" data-id="${t.id}" ${off}><i>↻</i><span>${t.repeat ? REPEAT[t.repeat] : "Repeat"}</span></button>` : "") +
+    (b || edit ? `<button class="pchip cwait ${b ? "" : "quiet"}" data-tm="after" data-id="${t.id}" ${off}><i>⧗</i><span>${b ? `${b.status === "done" ? "Was waiting for" : "Waits for"} “${esc(b.title)}”` : "Waits for"}</span></button>` : "");
+}
+function stepsBox(t, edit) {
+  const st = t.steps || []; if (!st.length && !edit) return "";
+  return `<div class="steps2">${st.length ? `<small>Steps, ${st.filter(s => s.done).length} of ${st.length} done</small>` : ""}${st.map((s, i) => `<div class="stp ${s.done ? "on" : ""}"><button ${edit ? `data-tm="step" data-i="${i}"` : "disabled"}><span class="cbx ${s.done ? "on" : ""}"></span>${esc(s.t)}</button>${edit ? `<button class="sx" data-tm="stepx" data-i="${i}" aria-label="Remove this step">×</button>` : ""}</div>`).join("")}${edit ? `<form id="stepf"><input id="stepi" placeholder="+ Add a step" aria-label="Add a step" autocomplete="off" maxlength="200"></form>` : ""}</div>`;
+}
+
+const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</button></div>`;
+// ---------- small sheets: a list to pick from, and who sees a project ----------
+function teamSheets() {
+  const wrap = (title, body) => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div></section></div>`;
+  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.other ? `<form class="otherf" id="otherf"><input class="in" id="othern" placeholder="Someone else" aria-label="Another name" autocomplete="off" maxlength="40"><button class="btn">Give</button></form>` : ""}</div>`);
+  if (!S.share) return "";
+  const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
+  if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it.</p>${OUT}`);
+  if (S.newKey) return wrap(`${esc(S.newKey.name)} is added`, keyBox());
+  const list = mine ? (S.team || []).filter(m => !m.off).map(m => m.name) : joined.filter(n => n !== lead);
+  return wrap(`Who sees ${esc(p)}`, `<div class="shl"><button disabled>${face(lead)}<b>${esc(nameOf(lead))}</b><small>Runs the project</small></button>${list.map(n => `<button ${mine ? "" : "disabled"} data-tm="tog" data-n="${esc(n)}" aria-pressed="${joined.includes(n)}">${face(n)}<b>${esc(nameOf(n))}</b>${mine ? `<span class="sw ${joined.includes(n) ? "on" : ""}"></span>` : ""}</button>`).join("")}
+    ${mine ? `<form class="tadd one" id="tadd" data-share="${esc(p)}"><input class="in" id="tname" name="n" placeholder="Add a person" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Add</button></form>` : ""}</div>
+    <p class="meta">${mine ? `They see the roadmap and every task in ${esc(p)}, and add their own. They change only their tasks, tasks they gave, and unassigned ones. Your Details, Source and chat with Claude stay private to you.` : `Muhammad decides who sees ${esc(p)}.`}</p>${mine ? "" : OUT}`);
+}
+const ask = (title, opts, other) => { S.ask = { title, opts, other }; render(); };
+const peopleOpts = (p, cur, run) => [...peopleIn(p), NOBODY].filter(n => leadOf(p) === "Muhammad" || n === ME_NAME).map(n => {
+  const wk = S.tasks.filter(t => ownerOf(t) === n && isOpen(t) && t.due && t.due <= addDays(6)).length;
+  return { label: n === ME_NAME ? "Me" : n, face: n, on: cur === n, sub: n === NOBODY ? "" : `${wk} this week`, run: () => run(n === ME_NAME ? "" : n) }; });
+const dayOpts = run => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ["No date", ""]].map(([l, d]) => ({ label: l, sub: d ? prettyDue(d) : "", run: () => run(d) }));
+const gaveTo = o => o === NOBODY ? "Moved to Unassigned" : o ? `Given to ${o}` : "It is your task now";
+
+// ---------- team keys ----------
+function teamBlock() {
+  const t = S.team || [], sees = n => S.projects.filter(p => (p.members || []).includes(n)).map(p => p.name).join(", ");
+  return `<div class="tblock"><div class="sec">Your team <span class="n">${t.length || ""}</span></div>
+    <p class="meta">Each person gets 1 private key. It opens their own list and the projects you share with them. It also lets their Claude add tasks and ask you questions.</p>
+    ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}">${face(m.name)}<span><b>${esc(m.name)}</b><small>${m.off ? "Can't sign in" : sees(m.name) ? `Sees ${esc(sees(m.name))}` : "No shared projects yet"}</small></span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
+    ${S.newKey ? keyBox() : `<form class="tadd one" id="tadd"><input class="in" id="tname" name="n" placeholder="Name, e.g. Salem" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Make key</button></form><p class="meta">A new key for the same name replaces the old one.</p>`}</div>`;
+}
+const keyBox = () => `<div class="newkey"><p class="meta"><b>The key for ${esc(S.newKey.name)} is ready.</b> Copy this message and send it to ${esc(S.newKey.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="6" readonly>${esc(setupMessage(S.newKey))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`;
+function setupMessage(m) {
+  return `Hi ${m.name}, here is your access to My Tasks. Keep these links private. They work like a password.
+
+1. Open your board:
+${m.site}
+If the phone app asks for a password, paste the same link there.
+
+2. Connect your Claude (optional):
+In Claude: Settings > Connectors > Add custom connector.
+Name: My Tasks
+URL: ${m.url}
+
+3. Then paste this into a Claude chat:
+"Use the My Tasks connector as my work board. When I mention real work or finish a meeting, add my tasks and keep them current. When I need a decision or a fact only Muhammad can give, first look for an answer with list_questions, then ask it with add_question."`;
+}
+
+// ---------- clicks, drag and keys ----------
+async function changeSelected(patch, msg) {
+  const ids = S.sel.slice(), old = ids.map(id => { const t = task(id); return [id, Object.fromEntries(Object.keys(patch).map(k => [k, t[k] || ""]))]; });
+  S.sel = null; render();
+  const run = l => Promise.all(l.map(([id, p]) => api("tasks/" + id, "PATCH", p).then(() => 1, () => 0))).then(async r => { await load(); return r.filter(Boolean).length; });
+  const n = await run(ids.map(id => [id, patch])); if (!n) return;
+  toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, () => run(old));
+}
+async function setShare(p, n, on) { await api(`projects/${encodeURIComponent(p)}/share`, "POST", { name: n, on }); await load(); }
+document.addEventListener("click", async e => {
+  const el = e.target.closest("[data-tm]"); if (!el || swiped) return;
+  const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
+  if (k === "shut" && e.target !== el) return;
+  e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; return render(); }
+  if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
+  if (k === "person") { S.person = S.person === d.n ? "" : d.n; S.sel = null; return redraw(); }
+  if (k === "wkone") { S.scope = d.n === NOBODY ? "none" : d.n === ME_NAME ? "mine" : "all"; S.person = S.scope === "all" ? d.n : ""; S.lay = "list"; return redraw(); }
+  if (k === "lay") { S.lay = d.k; S.sel = null; return redraw(); }
+  if (k === "gby") return ask("Group by", GROUPS.filter(g => g[0] !== "person" || peopleIn(S.view.slice(2)).length > 1).map(([x, l]) => ({ label: l, on: S.gby === x, run: () => { S.gby = x; redraw(); } })));
+  if (k === "sel") { S.sel = S.sel ? null : []; return render(); }
+  if (k === "pick") { if (!canEdit(t)) return toast(`Only ${t.owner} can change this task.`); S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; return render(); }
+  if (k === "bulk") {
+    if (d.k === "status") return ask("Move to", Object.keys(WORD).map(s => ({ label: WORD[s], run: () => changeSelected({ status: s }, `moved to ${WORD[s]}`) })));
+    if (d.k === "due") return ask("Due date", dayOpts(x => changeSelected({ due: x }, x ? `due ${prettyDue(x)}` : "with no date")));
+    return ask("Give to", peopleOpts(S.view.slice(2), null, n => changeSelected({ owner: n }, n === NOBODY ? "moved to Unassigned" : n ? `given to ${n}` : "given to you")));
+  }
+  if (k === "take") return update(id, { owner: "" }, "It is your task now");
+  if (k === "give") return ask("Who does it?", peopleOpts(t.project, ownerOf(t), n => n === t.owner || update(id, { owner: n }, gaveTo(n))), ME_NAME === "Muhammad" && (n => update(id, { owner: n }, gaveTo(n))));
+  if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
+  if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownerOf(x), on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
+  if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
+  if (k === "step") { const x = task(S.open), s = x.steps.map((y, i) => i === +d.i ? { ...y, done: !y.done } : y); return update(x.id, { steps: s }, s.every(y => y.done) ? "All steps done" : s[+d.i].done ? "Step done" : "Step open again"); }
+  if (k === "stepx") { const x = task(S.open); return update(x.id, { steps: x.steps.filter((y, i) => i !== +d.i) }, "Step removed"); }
+  if (k === "share") { S.share = d.p; return render(); }
+  if (k === "tog") { const p = S.share, n = d.n, was = members(p).includes(n); await setShare(p, n, !was); return toast(was ? `${n} no longer sees ${p}` : `${n} now sees ${p}`, () => setShare(p, n, was)); }
+});
+document.addEventListener("submit", e => {
+  if (e.target.id === "stepf") { const v = $("#stepi").value.trim(), t = task(S.open); if (!v) return; $("#stepi").value = ""; update(t.id, { steps: [...(t.steps || []), { t: v, done: false }] }, "Step added"); const i = $("#stepi"); if (i) i.focus(); }
+  if (e.target.id === "otherf") { const v = $("#othern").value.trim(), run = S.ask.other; if (!v) return; $("#othern").value = ""; S.ask = null; run(v); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape" || !(S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  e.stopImmediatePropagation(); render();
+}, true);
+let dragId = 0;
+const clearOver = () => document.querySelectorAll(".over").forEach(x => x.classList.remove("over"));
+document.addEventListener("dragstart", e => { const m = e.target.closest && e.target.closest("[data-drag]"); if (!m) return; dragId = +m.dataset.drag; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", String(dragId)); m.classList.add("drag"); });
+document.addEventListener("dragend", () => { dragId = 0; clearOver(); document.querySelectorAll(".mini.drag").forEach(x => x.classList.remove("drag")); });
+document.addEventListener("dragover", e => { const z = dragId && e.target.closest("[data-drop]"); if (!z) return; e.preventDefault(); if (!z.classList.contains("over")) { clearOver(); z.classList.add("over"); } });
+document.addEventListener("drop", e => {
+  const z = dragId && e.target.closest("[data-drop]"); if (!z) return;
+  e.preventDefault(); const t = task(dragId), d = z.dataset, patch = {}; dragId = 0; clearOver(); if (!t) return;
+  if (d.drop === "status") { if (t.status !== d.k) update(t.id, { status: d.k }, `Moved to ${WORD[d.k]}`); return; }
+  const n = d.n === ME_NAME ? "" : d.n; if (n !== t.owner) patch.owner = n; if (d.d !== t.due) patch.due = d.d;
+  if (Object.keys(patch).length) update(t.id, patch, `${nameOf(d.n)}, ${prettyDue(d.d)}`);
+});
+PHONE.addEventListener("change", () => { if (S.tasks) render(); });
+</script>
+<script>"use strict";
+// The open task on the phone ("the mix"): the name, your part, and 1 big button. Everything else is 1 tap away.
+// The task decides what shows: an approval shows Approve, a long task shows its steps, a task someone else has shows Remind.
+// Laptops use panel() in app.js. Loaded before app.js; styles are in phone.css.
+const PI = {
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  cal: '<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+  chat: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5l1.3-4A7.5 7.5 0 1 1 20 11.5z"/>',
+  more: '<circle cx="5.5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18.5" cy="12" r="1"/>',
+  person: '<circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 20c.8-3.8 3.6-5.6 7.2-5.6s6.4 1.8 7.2 5.6"/>',
+  back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
+  x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
+  go: '<path d="M9.5 6l6 6-6 6"/>',
+  bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>' };
+const pi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PI[n]}</svg>`;
+const M = { pg: "", steps: false, status: false, id: null, anim: "" }; // pg: "" (the task), "more" or "chat"
+const mReset = id => Object.assign(M, { pg: "", steps: false, status: false, id });
+const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo="${k}" ${extra}>${inner}</button>`;
+const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
+const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1) ? "tomorrow" : prettyDue(d);
+const mTitle = (t, edit) => `<textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task" ${edit ? "" : "readonly"}>${esc(t.title)}</textarea>`;
+const mWaiting = t => t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? "Sent. Claude answers within the hour." : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : "";
+const canApprove = t => t.status === "check" && canEdit(t) && (!t.owner || isGiven(t));
+
+function mMain(t, edit) {
+  const b = (attr, inner, cls = "omain") => `<button class="${cls}" ${attr}>${inner}</button>`;
+  if (!edit) return "";
+  if (t.status === "done") return b('data-status="todo"', "Done. Tap to reopen", "omain soft");
+  if (t.status === "hold") return b(`data-reopen="${t.id}"`, "Reopen");
+  if (canApprove(t)) return `<div class="oyes">${b('data-status="done"', pi("check") + "Approve")}${mBtn("change", "Ask for a change", "osec")}</div>`;
+  if (t.owner === NOBODY) return b(`data-tm="take" data-id="${t.id}"`, "Take it");
+  if (isGiven(t) && t.owner !== "Claude") return t.waiting ? mBtn("chat", "Waiting for Claude", "omain soft") : b(`data-nudge="${t.id}"`, `${pi("bell")}Remind ${esc(t.owner)}`);
+  if (t.owner === "Claude") return mBtn("change", pi("chat") + "Message Claude", "omain");
+  return b('data-status="done"', pi("check") + "Mark done");
+}
+// The newest message, right under your part, so feedback is never missed
+function mLast(t) {
+  if (t.waiting) return mBtn("chat", `<span>${pi("chat")}</span><b>Waiting for Claude's answer</b>${pi("go")}`, "olast");
+  const m = (t.msgs || []).slice(-1)[0]; if (!m || m.from !== "Claude") return "";
+  const line = String(m.text).split("\n").map(x => x.replace(/https?:\/\/\S+/g, "").trim()).find(x => x && !/^links?:?$/i.test(x)) || "Claude sent a link";
+  return mBtn("chat", `<span>${pi("chat")}</span><b>${esc(line)}</b>${pi("go")}`, "olast");
+}
+function mTask(t, edit) {
+  const b = briefOf(t), late = t.due && t.due < addDays(0) && isOpen(t), st = t.steps || [], wait = blocker(t);
+  const part = b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : t.owner && t.owner !== NOBODY ? `With ${t.owner}` : "Where it is", b.now];
+  const open = st.length && isOpen(t) && !canApprove(t), day = mDay(t.due);
+  return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${mClose()}</div>
+    <div class="pleft obody">${mTitle(t, edit)}
+      <div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
+      ${wait && t.status !== "done" ? `<button class="olast" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}><span>${pi("clock")}</span><b>Waits for “${esc(wait.title)}”</b>${edit ? pi("go") : ""}</button>` : ""}
+      ${mLast(t)}
+      ${st.length ? open ? "" : mBtn("steps", `Steps<b>${st.filter(s => s.done).length} of ${st.length}</b>${pi("go")}`, "oline" + (M.steps ? " open" : ""), `aria-expanded="${M.steps}"`) : ""}
+      ${st.length && (open || M.steps) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
+      ${edit ? "" : `<p class="whose">Only ${esc(ownerOf(t))} can change this task.</p>`}</div>
+    <div class="ofoot">${mMain(t, edit)}
+      <div class="o4b ${edit ? "" : "two"}">${edit ? `<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button>` : ""}${mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
+}
+const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
+function mMore(t, edit) {
+  const off = edit ? "" : "disabled", go = edit ? pi("go") : "", w = t.after ? task(t.after) : null, b = briefOf(t);
+  const row = (label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${off}><span>${label}</span><b>${val}</b>${go}</button>`;
+  const text = [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1]);
+  return `${mHead("More")}<div class="pleft obody">
+    <div class="ogrp">${row("Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, 'data-mo="status"')}
+      ${row("Due", t.due ? prettyDue(t.due) : "No date", 'data-act="dpick"', t.due && t.due < addDays(0) && isOpen(t) ? "late" : "")}
+      ${row("Who", !t.owner ? "Me" : esc(t.owner), `data-tm="give" data-id="${t.id}"`)}
+      <label class="orow"><span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}>${go}</label>
+      ${row("Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
+      ${row("Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
+      <button class="orow" data-act="star" aria-pressed="${!!t.star}"><span>Top 3</span><b></b><i class="sw ${t.star ? "on" : ""}"></i></button></div>
+    <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
+    <div class="osteps">${stepsBox(t, edit)}</div>
+    <div class="ogrp otext">${text.map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join("")}</div>
+    <div class="ogrp ofold"><button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}${sourceBox(t)}${hist(t)}</div></div>`;
+}
+const mChat = t => `${mHead("Claude")}<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
+  <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
+const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span><i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
+
+function phonePanel(t) {
+  if (!t) return "";
+  if (M.id !== t.id || S.fresh === true) mReset(t.id);
+  const edit = canEdit(t), seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(t.id), behind = at < 0 || M.pg ? 0 : Math.min(2, seq.length - 1 - at);
+  const fresh = S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : "";
+  return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "more" ? mMore(t, edit) : M.pg === "chat" ? mChat(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}</section></div></div>`;
+}
+
+document.addEventListener("click", e => {
+  const pick = e.target.closest(".op .dsheet [data-status]");
+  if (pick) { M.status = false; if (pick.dataset.status === task(S.open).status) render(); } // app.js saves a new status
+  const el = e.target.closest("[data-mo]"); if (!el || swiped || !S.open) return;
+  const k = el.dataset.mo, show = (patch, anim = "") => { Object.assign(M, patch, { anim }); render(); M.anim = ""; };
+  if (k === "shut") { if (e.target === el) show({ status: false }); return; }
+  e.stopImmediatePropagation();
+  if (k === "status") return show({ status: true });
+  if (k === "steps") return show({ steps: !M.steps });
+  if (k === "back") { stopRec(); return show({ pg: "" }, " inl"); }
+  show({ pg: k === "change" ? "chat" : k }, " inr");
+  if (k === "change") $("#draft").focus();
+});
+</script>
+<script>"use strict";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
-const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day, ptab: S.ptab })); } catch (e) {} };
-const S = { questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, day: S.day, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay })); } catch (e) {} };
+const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, day: mem.day || "today", pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -1590,14 +2040,15 @@ async function api(p, method = "GET", body) {
   return d;
 }
 async function load() {
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.brief = d.brief || null; S.authed = true; render(); } catch (e) {}
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.authed = true; if (d.me) ME_NAME = d.me;
+    if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
 function merge(t) { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = t; else S.tasks.unshift(t); }
 
 // ---------- dates ----------
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const ME_NAME = "Muhammad";
+let ME_NAME = "Muhammad"; // the person signed in; their own tasks have an empty owner
 const addDays = n => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
 function weekEnd() { const d = new Date(); return Math.max((6 - d.getDay() + 7) % 7, 2); } // UAE week ends Saturday
 function bucket(due) {
@@ -1645,18 +2096,18 @@ function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.quer
 
 function render() {
   const app = $("#app");
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
   if (!S.authed) {
-    app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
+    app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
     return;
   }
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
-  const v = S.view, mine = S.tasks.filter(t => !t.owner && isOpen(t)), theirs = S.tasks.filter(t => t.owner && isOpen(t));
+  const v = S.view, mine = S.tasks.filter(t => !t.owner && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
   if (v === "work") main = workView(mine);
@@ -1671,38 +2122,44 @@ function render() {
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
-  </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}`;
+  </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
-  const restore = !S.fresh;
+  const restore = !S.fresh, sent = S.fresh === "msg";
   S.keptOpen = S.open;
   S.anim = false; S.fresh = false;
   const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
   fitPanel();
   if (restore) keepIn.forEach(([c, y]) => { const e = document.querySelector("." + c); if (e) e.scrollTop = y; });
   if ($("#sres")) $("#sres").scrollTop = S.sTop || 0;
-  // A newly opened task shows the latest part of its story first
-  if (!keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
+  // A newly opened task, or one you just wrote on, shows the latest part of its story first
+  if (sent || !keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
 
 }
 
-function head(title, sub, back, plus) {
-  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div><button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
+function head(title, sub, back, plus, extra = "") {
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}<button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && isOpen(t);
   const flag = "";
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
-  const right = [
-    t.status === "hold" && !opts.found ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
+  const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
+  const sub = opts.sub || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : "");
+  const right = picking ? (opts.face ? face(ownerOf(t), "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+    t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
+    n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
+    t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? face(ownerOf(t), "s") : "",
+    t.status === "hold" && !opts.found && edit ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
     !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join("");
-  return `<div class="task ${t.status}" data-open="${t.id}">
-    <button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>
-    <div class="body"><div class="t">${flag}${t.star && t.status !== "done" ? `<span class="star">★</span>` : ""}<span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${opts.sub ? `<div class="fsub">${opts.sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>
+  const ring = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : edit ? `<button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>` : `<span class="ring ${t.status} still"></span>`;
+  return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}"`}>
+    ${ring}
+    <div class="body"><div class="t">${flag}${t.star && t.status !== "done" ? `<span class="star">★</span>` : ""}<span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>
     ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
 }
 const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
@@ -1741,23 +2198,7 @@ function projFilter(list, day) {
     mselBtn("pf", "Project", [["", "All projects", list.filter(open).length], ...names.map(n => [n, n, list.filter(t => t.project === n && open(t)).length])], S.pf, day ? (day === "all" ? "All dates" : (DAYTABS.find(z => z[0] === day) || [])[1]) : "");
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
-function brief(mine) {
-  const h = new Date().getHours(), hi = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
-  if (S.brief && S.brief.text) return `<div class="brief"><span class="bav">✦</span><p><b>${hi}, Muhammad.</b> ${esc(S.brief.text)}</p></div>`;
-  const open = mine.filter(t => t.status !== "done" && t.status !== "check");
-  const today = open.filter(t => bucket(t.due) === "today").length, late = open.filter(t => bucket(t.due) === "late").length;
-  const theirsLate = S.tasks.filter(t => t.owner && isOpen(t) && bucket(t.due) === "late");
-  const check = mine.filter(t => t.status === "check").length;
-  const first = open.find(t => t.star) || open.find(t => bucket(t.due) === "late") || open.find(t => bucket(t.due) === "today");
-  const bits = [];
-  if (today || late) bits.push(`${today ? `${today} due today` : ""}${today && late ? ", " : ""}${late ? `${late} overdue` : ""}.`);
-  if (check) bits.push(`${check} waiting for your check.`);
-  if (theirsLate.length) bits.push(`${esc(theirsLate[0].owner)} is late on “${esc(theirsLate[0].title)}”.`);
-  if (first) bits.push(`Start with <b>${esc(first.title)}</b>.`);
-  if (!bits.length) bits.push("Your day is clear.");
-  return `<div class="brief"><span class="bav">✦</span><p><b>${hi}, Muhammad.</b> ${bits.join(" ")}</p></div>`;
-}
-function doneDays() { return new Set(S.tasks.filter(t => t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
+function doneDays() { return new Set(S.tasks.filter(t => !t.owner && t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
 function streak() {
   const days = doneDays(); let n = 0; const d = new Date();
   if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
@@ -1803,7 +2244,7 @@ function workView(mine) {
   return head("My Work", "", "", true) + wide( `<button class="askbar" data-act="add"><span>Tell me what needs doing…</span><i class="am">${ICON.mic}</i><i class="as">${ICON.send}</i></button>` + progress() + projFilter(mine, S.day) +
     (top.length ? `<div class="sec top">★ Top 3 <span class="n">${top.length}/3</span></div><div class="list toplist">${top.map(t => row(t)).join("")}</div>` : "") + tabs +
     (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t)).join("")}</div>` : "") +
-    (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + holdFold(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf))) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => t.owner && isOpen(t) && (!S.pf || t.project === S.pf))));
+    (shown2.length ? grouped(shown2) : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`) + holdFold(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf))) + doneFold(), weekCard(S.tasks.filter(t => !t.owner && (!S.pf || t.project === S.pf)), true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && (!S.pf || t.project === S.pf))));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
 const wide = (main, side) => `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>`;
@@ -1863,16 +2304,16 @@ function waitingView(theirs) {
   const pool = theirs.filter(t => !S.pf || t.project === S.pf);
   const people = [...new Set(pool.map(t => t.owner))].sort();
   return head("Waiting on others", "", "", true) + wide(projFilter(theirs) +
-    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => t.owner && (!S.pf || t.project === S.pf))), weekCard(pool, false) + peopleCard(pool, true));
+    (people.length ? people.map(p => { const rows = pool.filter(t => t.owner === p); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true })).join("")}</div>`; }).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => isGiven(t) && (!S.pf || t.project === S.pf))), weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
   return head("Projects") + `<div class="pgrid">${S.projects.map(p => {
     const r = p.roadmap || [], ni = r.findIndex(x => x.state === "now"), now = r[ni];
     const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(isOpen), held = ts.filter(t => t.status === "hold").length;
     const qo = projQs(p.name).filter(q => q.status === "open").length;
-    const need = open.filter(t => t.status === "check").length + qo;
+    const need = open.filter(t => t.status === "check" && (!t.owner || isGiven(t))).length + qo;
     const late = open.filter(t => t.due && bucket(t.due) === "late").length;
-    const wait = open.filter(t => t.owner).length;
+    const wait = open.filter(t => t.owner && t.owner !== NOBODY).length;
     const doneN = ts.length - open.length - held, live = ts.length - held, pct = live ? Math.round(doneN / live * 100) : 0;
     const bar = r.length ? `<div class="psegs">${r.map(x => `<i class="${x.state}"></i>`).join("")}</div><div class="pstage"><span>${now ? `Stage ${ni + 1} of ${r.length}` : "Roadmap"}</span><b>${now ? esc(now.name) : ""}</b></div>`
       : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${live} done</span><b></b></div>`;
@@ -1898,22 +2339,6 @@ function projectTalk(p) {
     <form class="composer inl" id="psay" data-project="${esc(p.name)}"><textarea id="pdraft" rows="1" placeholder="What happened in ${esc(p.name)}?">${esc(S.pdraft)}</textarea>
       <button type="button" class="mic ${S.rec && S.recFor === "pdraft" ? "rec" : ""}" data-act="pmic" aria-label="Voice">${ICON.mic}</button>
       <button class="sendb" aria-label="Send">${ICON.send}</button></form></section>`;
-}
-function projectView(name) {
-  const p = S.projects.find(x => x.name === name) || { name, roadmap: [], files: [] };
-  const all = S.tasks.filter(t => t.project === name);
-  const open = all.filter(isOpen), done = all.filter(t => t.status === "done");
-  const check = open.filter(t => t.status === "check");
-  const qs = projQs(name), shared = isShared(name);
-  const qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
-  const tabs = qs.length || shared ? `<div class="dtabs ptabs"><button class="${S.ptab !== "q" ? "on" : ""}" data-ptab="tasks">Tasks <em>${open.length || ""}</em></button><button class="${S.ptab === "q" ? "on" : ""}" data-ptab="q">Questions${qopen ? ` <em>${qopen}</em>` : ""}</button></div>` : "";
-  if (tabs && S.ptab === "q") return head(name, "", "projects", false) + tabs + questionsView(p, qs);
-  return head(name, "", "projects", true) + tabs + wide(roadmap(p) +
-    (check.length ? `<div class="sec check">Needs your check <span class="n">${check.length}</span></div><div class="list">${check.map(t => row(t, { noProject: true })).join("")}</div>` : "") +
-    grouped(open.filter(t => t.status !== "check"), { noProject: true }) +
-    holdFold(all, { noProject: true }) +
-    (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, { noProject: true })).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
-    `<div class="nowide">${filesBlock(p)}</div>`, progressCard(all) + weekCard(open, false) + peopleCard(open, false) + filesCard(p));
 }
 // ---------- shared questions ----------
 const QWORD = { open: "Open", discussing: "Discussing", answered: "Answered", saved: "Saved in master" };
@@ -1969,25 +2394,6 @@ async function qUpdate(id, patch, msg) {
   const q = await api(`questions/${id}`, "PATCH", patch);
   const i = S.questions.findIndex(x => x.id === q.id); if (i >= 0) S.questions[i] = q; else S.questions.push(q);
   render(); if (msg) toast(msg, async () => { const r = await api(`questions/${id}`, "PATCH", undo); const j = S.questions.findIndex(x => x.id === r.id); S.questions[j] = r; render(); });
-}
-function teamBlock() {
-  const t = S.team || [];
-  const made = S.newKey;
-  return `<div class="tblock"><div class="sec">Team keys <span class="n">${t.length || ""}</span></div>
-    <p class="meta">A team key lets Salem or Abey ask you questions from their own Claude. It only opens the Questions tab of shared projects. It never shows your tasks.</p>
-    ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}"><span class="av">${esc(m.name.slice(0, 1).toUpperCase())}</span><span><b>${esc(m.name)}</b><small>${m.off ? "Switched off" : esc(m.projects.join(", "))}</small></span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
-    ${made ? `<div class="newkey"><p class="meta"><b>Key for ${esc(made.name)} is ready.</b> Copy the message and send it to ${esc(made.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="5" readonly>${esc(setupMessage(made))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`
-      : `<form class="tadd" id="tadd"><input class="in" name="n" placeholder="Name, e.g. Salem" autocomplete="off"><input class="in" name="p" value="Majlis" aria-label="Shared projects"><button class="btn">Make key</button></form>`}</div>`;
-}
-function setupMessage(m) {
-  return `Hi ${m.name}, here is your access to the shared Majlis questions box.
-
-1. In Claude: Settings > Connectors > Add custom connector.
-2. Name: My Tasks questions. URL: ${m.url}
-3. Keep this link private. It works like a key.
-
-Then paste this into a Claude chat:
-"Use the My Tasks questions connector as my line to Muhammad for ${m.projects.join(", ")}. When I need a decision or a fact only Muhammad can give, first search list_questions and the master plan for an answer. If there is none, ask it with add_question: one clear question per call, with context (what I'm building, what the answer unblocks, the options I see). When I say "any new answers?", call list_questions with status answered,saved and show me what changed since I last checked. Answered questions are final. The master plan stays the single source of truth."`;
 }
 function addSheet() {
   const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? "Added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
@@ -2108,9 +2514,9 @@ function md(day, mon) {
   return iso(new Date(y, mon, day));
 }
 function parsePrompt(text) {
-  const known = [...new Set(S.tasks.map(t => t.owner).filter(Boolean))];
+  const known = [...new Set([...S.tasks.map(t => t.owner), ...S.projects.flatMap(p => p.members || [])].filter(n => n && n !== NOBODY))];
   const projects = S.projects.map(p => p.name);
-  const defProj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (projects[0] || "General");
+  const defProj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (ME_NAME !== "Muhammad" ? "" : projects[0] || "General");
   const notName = new Set([...WD, ...MON, "i", "we", "me", "my", "the", "also", "then", "please", "call", "send", "email", "review", "check", "finish", "book", "ask"]);
   const parts = text.split(/\n+|;|\.\s+|,\s*(?:and\s+)?(?:also\s+)?(?=[A-Z])|\s+and also\s+|\s+and then\s+|,?\s+and\s+(?=[A-Z][a-z]+\s+(?:owes|will|to|needs|should|has|must|is)\b)/).map(s => s.trim()).filter(s => s.replace(/[^a-z]/gi, "").length > 2);
   return parts.map(part => {
@@ -2143,14 +2549,19 @@ function details(t) {
   return lines.join("");
 }
 // The task card answers 3 questions first: where it is, what Muhammad must do, what's next (Majlis voice)
-function cardBrief(t) {
+// What the card says: your part, where it is, what comes next, and what it is
+function briefOf(t) {
   const lastAi = [...(t.msgs || [])].reverse().find(m => m.from === "Claude"), due = t.due ? prettyDue(t.due) : "", lateD = t.due && t.due < addDays(0);
-  const own = !t.owner, written = !!(t.now && t.now.trim());
-  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own ? "Not started yet." : `With ${t.owner}. Not started yet.`;
-  const ask = written ? (t.ask || "") : t.status === "hold" ? "" : t.status === "check" ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
-  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? "The task closes when you tap Done." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}. You follow up.` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
-  const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
+  const own = !t.owner, free = t.owner === NOBODY, given = isGiven(t), written = !!(t.now && t.now.trim());
+  const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${t.owner} is working on it.`) : own || free ? "Not started yet." : `With ${t.owner}. Not started yet.`;
+  const ask = written ? (t.ask || (own && t.giver && t.giver !== ME_NAME && isOpen(t) && due ? `Finish it by ${due}.` : "")) : t.status === "hold" ? "" : t.status === "check" && (own || given) ? "Check the work. Tap Done if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
+  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? "The task closes when you tap Done." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${t.owner} delivers${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
+  return { ask, now, next, what };
+}
+function cardBrief(t) {
+  const { ask, now, next, what } = briefOf(t);
+  const row = (cls, label, text) => `<div class="bk ${cls}"><small>${label}</small><p>${linkify(esc(text))}</p></div>`;
   return `${ask ? `<div class="tbrief lead">${row("ask", "Your part", ask)}</div>` : ""}<div class="tbrief">${what ? row("what", "What it is", what) : ""}${row("now", "Where it is", now)}${next ? row("next", "Next", next) : ""}${!ask && t.status !== "done" ? row("none", "Your part", t.status === "hold" ? "Nothing while it's on hold." : "Nothing for now.") : ""}</div>`;
 }
 // Source: where the task came from: the words that started it, the chat it came from, and a link back
@@ -2173,13 +2584,13 @@ function srcInfo(t) {
   return { words, chat, first, has: !!(words || chat) };
 }
 function sourceBox(t) {
-  const s = srcInfo(t);
-  const by = s.first.by === "Start" ? "Added at the start" : `Added by ${s.first.by === "Muhammad" ? "you" : s.first.by || "Claude"}`;
+  const s = srcInfo(t); if (!isMade(t) && !s.has) return "";
+  const by = s.first.by === "Start" ? "Added at the start" : `Added by ${s.first.by === ME_NAME ? "you" : s.first.by || "Claude"}`;
   const when = s.first.at ? ` · ${prettyDue(String(s.first.at).slice(0, 10))}` : "";
   return `<button class="histbtn" data-act="src">Source<i>${S.showSrc ? "Hide" : "Show"}</i></button>
     ${S.showSrc ? `<div class="srcbox">
       <div class="sr"><small>Came from</small><p>${s.chat ? esc(s.chat) : `<span class="snone">Not saved for this task.</span>`}</p></div>
-      <div class="sr"><small>Your prompt</small>${s.words ? `<blockquote class="sq">${esc(s.words).replace(/\n/g, "<br>")}</blockquote>` : `<p><span class="snone">Not saved for this task.</span></p>`}</div>
+      <div class="sr"><small>${isMade(t) ? "Your prompt" : `${esc(poss(t.maker))} words`}</small>${s.words ? `<blockquote class="sq">${esc(s.words).replace(/\n/g, "<br>")}</blockquote>` : `<p><span class="snone">Not saved for this task.</span></p>`}</div>
       <small class="sby">${esc(by)}${when}</small></div>` : ""}`;
 }
 // The chat side tells the task's story like a real chat: what started it, what changed, every update, and the real messages
@@ -2200,21 +2611,23 @@ function eventLine(h) {
     if ((m = x.match(/^moved to (.+)$/))) return `moved it to ${m[1]}`;
     if ((m = x.match(/^due (\d{4}-\d{2}-\d{2})$/))) return `set the due date to ${prettyDue(m[1])}`;
     if (x === "no due date") return "removed the due date";
-    if (x === "assigned to you") return "gave it back to you";
-    if ((m = x.match(/^assigned to (.+)$/))) return `gave it to ${m[1]}`;
+    if (x === "assigned to you") return ME_NAME === "Muhammad" ? "gave it back to you" : "gave it to Muhammad";
+    if ((m = x.match(/^assigned to (.+)$/))) return m[1] === h.by ? "took the task" : `gave it to ${m[1] === ME_NAME ? "you" : m[1]}`;
+    if (x === "left it unassigned") return "left it with no person";
     if ((m = x.match(/^project → (.+)$/))) return `moved it to the ${m[1]} project`;
     if (/^title → /.test(x)) return "renamed it";
     if (/Top 3$/.test(x)) return x;
     if (x === "removed") return "removed the task"; if (x === "restored") return "brought the task back";
+    if (x === "changed the repeat") return "changed how often it repeats"; if (x === "changed what it waits for") return x;
     return ""; }).filter(Boolean);
   return parts.length ? `${who} ${parts.join(", ")}.` : "";
 }
 function story(t) {
   const items = [], tm = at => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   const s = srcInfo(t), hs = t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }], start = hs[0].at || t.created;
-  if (s.words) items.push({ at: start, html: `<div class="msg me story"><div class="bub">${linkify(esc(s.words)).replace(/\n/g, "<br>")}</div><small>You${s.chat && !/^You typed/.test(s.chat) ? ` · ${esc(s.chat.replace(/\.$/, ""))}` : ""}</small></div>` });
-  const first = [`New task: ${t.title}.`, t.about && t.about !== t.title ? (/[.!?]$/.test(t.about) ? t.about : t.about + ".") : "", t.owner ? `${t.owner} owns this task. You follow up.` : ""].filter(Boolean);
-  items.push({ at: start, html: `<div class="msg ai story"><div class="bub">${first.map(esc).join("<br>")}</div><small>${hs[0].by === "Start" ? "Added at the start" : hs[0].by === ME_NAME || hs[0].by === "You" ? "You added it" : `${esc(hs[0].by || "Claude")} added it`} · ${tm(start)}</small></div>` });
+  if (s.words) items.push({ at: start, html: `<div class="msg ${isMade(t) ? "me" : "ai"} story"><div class="bub">${linkify(esc(s.words)).replace(/\n/g, "<br>")}</div><small>${isMade(t) ? "You" : esc(t.maker)}${s.chat && !/^You typed/.test(s.chat) ? ` · ${esc(s.chat.replace(/\.$/, ""))}` : ""}</small></div>` });
+  const first = [`New task: ${t.title}.`, t.about && t.about !== t.title ? (/[.!?]$/.test(t.about) ? t.about : t.about + ".") : "", whoLine(t)].filter(Boolean);
+  items.push({ at: start, html: `<div class="msg ai story"><div class="bub">${first.map(esc).join("<br>")}</div><small>${hs[0].by === "Start" ? "Added at the start" : hs[0].by === ME_NAME ? "You added it" : `${esc(hs[0].by || "Claude")} added it`} · ${tm(start)}</small></div>` });
   let lastEv = null;
   hs.slice(1).forEach(h => { const l = eventLine(h); if (!l) return;
     const ev = { at: h.at, by: h.by, move: /^\w+ moved it to \w[\w ]*\.$/.test(l), html: `<div class="evt">${esc(l)} <small>${tm(h.at)}</small></div>` };
@@ -2255,34 +2668,37 @@ function summary(t) {
   const about = t.about && !/[.!?]$/.test(t.about) ? t.about + "." : t.about;
   const b = t.due ? bucket(t.due) : "", day = t.due ? prettyDue(t.due) : "";
   const due = !t.due ? "" : !isOpen(t) ? "" : b === "late" ? `Late. It was due ${day}.` : b === "today" ? `Due today, ${day}.` : b === "tomorrow" ? `Due tomorrow, ${day}.` : `Due ${day}.`;
-  const who = t.owner ? `${t.owner} owns this task. You follow up.` : "";
+  const who = whoLine(t);
   const next = t.status === "check" ? "Ready for your check." : "";
   const lines = [about, who, due, next].filter(Boolean);
   return lines.map(esc).join("<br>") || "Claude adds a summary here as the task moves.";
 }
 function panel(t) {
   if (!t) return "";
-  const msgs = story(t);
+  if (PHONE.matches) return phonePanel(t);
+  const msgs = story(t), edit = canEdit(t);
   const seqS = (S.seq || []).filter(id => task(id)), at = seqS.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seqS.length - 1 - at);
-  return `<div class="veil" data-act="close"><div class="stack">${behind > 1 ? `<div class="ghost g2"></div>` : ""}${behind > 0 ? `<div class="ghost g1"></div>` : ""}<section class="panel bare${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
+  return `<div class="veil" data-act="close"><div class="stack">${behind > 1 ? `<div class="ghost g2"></div>` : ""}${behind > 0 ? `<div class="ghost g1"></div>` : ""}<section class="panel bare${edit ? "" : " ro"}${S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : ""}" role="dialog"><div class="psplit">
     <div class="pleft">
       <div class="ptop"><span class="pcrumb"></span>${(() => { const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(t.id); return seq.length > 1 && i >= 0 ? `<span class="pnav"><button data-act="prev" aria-label="Previous task" ${i ? "" : "disabled"}>‹</button><button data-act="next" aria-label="Next task" ${i < seq.length - 1 ? "" : "disabled"}>›</button></span>` : ""; })()}<button class="starbtn ${t.star ? "on" : ""}" data-act="star" aria-label="Top 3">${t.star ? "★" : "☆"} Top 3</button><button class="x" data-act="x" aria-label="Close">×</button></div>
-      <textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task">${esc(t.title)}</textarea>
+      <textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task" ${edit ? "" : "readonly"}>${esc(t.title)}</textarea>
       <div class="pchips">
-        <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project"></label>
-        <button class="pchip" data-act="dpick" aria-label="Change due date"><i>◷</i><span>${prettyDue(t.due)}</span></button>
-        <label class="pchip ${t.owner ? "" : "unset"}"><i>${t.owner ? "◉" : "+"}</i><input id="f-owner" data-f="owner" value="${esc(t.owner)}" placeholder="Assign" aria-label="Assign to someone else"></label>
+        <label class="pchip"><i>▦</i><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}></label>
+        <button class="pchip" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}><i>◷</i><span>${prettyDue(t.due)}</span></button>
+        ${teamChips(t, edit)}
       </div>
       <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>
-      <div class="pdots">${Object.keys(WORD).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" data-status="${s}">${WORD[s]}</button>`).join("")}</div>
+      ${edit ? "" : `<p class="whose">Only ${esc(ownerOf(t))} can change this task.</p>`}
+      <div class="pdots">${Object.keys(WORD).filter(s => edit || t.status === s).map(s => `<button class="${s} ${t.status === s ? "on" : ""}" ${edit ? "" : "disabled"} data-status="${s}">${WORD[s]}</button>`).join("")}</div>
       ${cardBrief(t)}
+      ${stepsBox(t, edit)}
       <button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>
       ${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}
       ${sourceBox(t)}
       ${hist(t)}
     </div>
     <div class="pright"><div class="pchat"><div class="thread">${msgs}
-      ${t.waiting ? `<div class="pending"><span></span>Sent. Claude answers within the hour.<button class="cancel" data-act="unsend">Cancel</button></div>` : ""}</div></div>
+      ${t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? "Sent. Claude answers within the hour." : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : ""}</div></div>
       <form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea>
         <button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button>
         <button class="sendb" aria-label="Send">${ICON.send}</button></form></div>
@@ -2297,6 +2713,9 @@ function datePick(t) {
     ${t.due ? `<button class="pko" data-due=""><span>No date</span><em></em><i></i></button>` : ""}</div></div>`;
 }
 function menu() {
+  if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>Signed in as ${esc(ME_NAME)}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
+    <p class="meta">To connect your Claude, use the address in the message Muhammad sent you. In Claude: Settings → Connectors → Add custom connector.</p>
+    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
   return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
     <p class="meta">In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p>
     <div class="in mono" id="curl">${esc(S.curl || "…")}</div>
@@ -2356,7 +2775,7 @@ function cheer() {
 // ---------- swipe the open task card: left = next, right = previous; on the last (or only) card, either way closes it ----------
 let ps = null;
 document.addEventListener("touchstart", e => {
-  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || e.target.closest("input,textarea,select,.dpick")) { ps = null; return; }
+  const p = e.target.closest(".panel.bare"); if (!p || e.touches.length > 1 || (PHONE.matches && M.pg) || e.target.closest("input,textarea,select,.dpick")) { ps = null; return; }
   ps = { p, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
@@ -2377,7 +2796,7 @@ document.addEventListener("touchend", () => {
 // ---------- swipe (phone): right = done, left = tomorrow ----------
 let sw = null, swiped = false; const swUndo = new Map(); // task id -> due before a swipe to tomorrow
 document.addEventListener("touchstart", e => {
-  const r = e.target.closest(".task"); if (!r || r.classList.contains("qrow") || r.closest(".donelist") || e.touches.length > 1) return;
+  const r = e.target.closest(".task"); if (!r || r.classList.contains("qrow") || r.classList.contains("fixed") || e.target.closest("[data-tm]") || r.closest(".donelist") || e.touches.length > 1) return;
   sw = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
@@ -2441,6 +2860,8 @@ async function update(id, patch, msg) {
   const t = task(id), old = { ...t };
   Object.assign(t, patch); render();
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
+  if (patch.status && t.repeat) await load(); // the next copy of a repeating task comes or goes
+  if (patch.status === "done" && msg) msg = doneNote(t) || msg;
   if (msg) toast(msg, () => update(id, Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]))));
 }
 const reopen = id => update(id, { status: "todo" }, "Back on your list ↩");
@@ -2458,7 +2879,7 @@ async function openTask(id) {
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render();
+  S.ask = null; S.share = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -2499,7 +2920,7 @@ document.addEventListener("click", async e => {
   if (el.dataset.day) { if (S.day === el.dataset.day) return; S.day = el.dataset.day; remember(); S.anim = "list"; return render(); }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
   if (el.dataset.view) {
-    S.search = false; S.view = el.dataset.view; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
+    S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;
@@ -2542,16 +2963,16 @@ document.addEventListener("click", async e => {
   if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "search") return openSearch();
   if (a === "add") { S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
-  if (a === "menu") { S.oq = null; S.menu = true; S.fresh = true; render(); const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
+  if (a === "menu") { S.oq = null; S.menu = true; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "saved") { S.showSaved = !S.showSaved; render(); }
   if (a === "qsave") { const v = S.qdraft; S.qdraft = null; return qUpdate(S.oq, { answer: v }, v ? "Answer saved" : "Answer cleared"); }
   if (a === "qcancel") { S.qdraft = null; render(); }
   if (a === "qremove") { const id = S.oq; S.oq = null; S.qdraft = null; return qUpdate(id, { archived: true }, `Q${id} removed`); }
-  if (a === "toff") { const m = await api(`team/${encodeURIComponent(el.dataset.name)}`, "PATCH", { off: !(S.team.find(x => x.name === el.dataset.name) || {}).off }); S.team = S.team.map(x => x.name === m.name ? m : x); render(); toast(m.off ? `${m.name}'s key is off` : `${m.name}'s key is on`, async () => { const r = await api(`team/${encodeURIComponent(m.name)}`, "PATCH", { off: !m.off }); S.team = S.team.map(x => x.name === r.name ? r : x); render(); }); }
+  if (a === "toff") { const m = await api(`team/${encodeURIComponent(el.dataset.name)}`, "PATCH", { off: !(S.team.find(x => x.name === el.dataset.name) || {}).off }); S.team = S.team.map(x => x.name === m.name ? m : x); render(); toast(m.off ? `${m.name} can't sign in now` : `${m.name} can sign in again`, async () => { const r = await api(`team/${encodeURIComponent(m.name)}`, "PATCH", { off: !m.off }); S.team = S.team.map(x => x.name === r.name ? r : x); render(); }); }
   if (a === "copysetup") navigator.clipboard.writeText($("#setupmsg").value).then(() => toast("Copied. Send it privately."));
   if (a === "keydone") { S.newKey = null; render(); }
-  if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; render(); }
+  if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; S.share = null; S.lastSig = null; render(); }
 });
 document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
@@ -2563,7 +2984,7 @@ document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.t
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
@@ -2584,10 +3005,10 @@ document.addEventListener("submit", async e => {
     S.authed = true; load();
   }
   if (f.id === "tadd") {
-    const name = f.n.value.trim(); if (!name) return f.n.focus();
-    const r = await api("team", "POST", { name, projects: f.p.value });
+    const name = f.n.value.trim(), share = f.dataset.share || ""; if (!name) return f.n.focus();
+    const r = await api("team", "POST", { name, ...(share ? { projects: [share], share, isNew: true } : {}) });
     S.team = [...S.team.filter(x => x.name.toLowerCase() !== r.name.toLowerCase()), { name: r.name, projects: r.projects, created: r.created, off: false }];
-    S.newKey = r; render(); return;
+    S.newKey = r; if (share) await load(); render(); return;
   }
   if (f.id === "add") {
     stopRec();
@@ -2612,7 +3033,12 @@ document.addEventListener("submit", async e => {
   }
 });
 
-load();
+// A colleague's private link signs them in: /#key=…
+(async () => {
+  const k = location.hash.match(/^#key=(\w+)$/);
+  if (k) { history.replaceState(null, "", "/"); await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: k[1] }) }).catch(() => {}); }
+  load();
+})();
 setInterval(() => { if (document.hidden || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
 </script></body></html>
