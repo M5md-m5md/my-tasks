@@ -2601,6 +2601,7 @@ document.addEventListener("click", e => {
 // The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
 // One element is kept and put back after every render, so rings and ink go on when the page is drawn again. Loaded before app.js; styles are in phone.css.
 // dotField is the play itself. It makes the dots here and the circle of finished tasks (empty.js). Each one says where its dots sit (layout) and how they look (look). Without ink, moving at once pushes the dots too.
+// A dot may carry its own spring (k, drag), a place to lean to (ox, oy) and a size (s); step changes them before each frame and says how hard the fingers push. over draws on top of the dots.
 const dotField = o => {
   const FINE = 22 / 3, PEN = 9, STAY = 3, HOLD = .35, STILL = matchMedia("(prefers-reduced-motion: reduce)");
   const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
@@ -2673,16 +2674,17 @@ const dotField = o => {
     for (const d of grid) {
       const c = col[d.col || "dot"]; let r = o.look(d, now, STILL.matches), hot = clamp(Math.hypot(d.dx, d.dy) / 18, 0, 1); r += hot * 2.2;
       for (const q of rings) { const w = Math.hypot(d.x - q.x, d.y - q.y) - (now - q.t) * 260, k = Math.exp(-w * w / 900) * Math.max(0, 1 - (now - q.t) / 2); r += k * 5; hot = Math.max(hot, k); }
-      const on = d.at == null ? 0 : clamp((lit - d.at) * 14, 0, 1), glow = Math.max(on, hot > .08 ? hot * 1.6 : 0); r = Math.max(o.least, r + on * 1.2);
+      const on = d.at == null ? 0 : clamp((lit - d.at) * 14, 0, 1), glow = Math.max(on, hot > .08 ? hot * 1.6 : 0); r = Math.max(o.least, r + on * 1.2) * (d.s == null ? 1 : d.s); if (r < .05) continue;
       if (glow < 1) dot(d.x + d.dx, d.y + d.dy, r, c); if (glow > 0) dot(d.x + d.dx, d.y + d.dy, r, col.ring, glow);
     }
+    if (o.over) o.over(g, col, now);
     for (const q of ink.values()) { const a = shown(q); if (a > .01) dot(q.x, q.y, q.v * 3.5 * (.5 + a * .5), col.ink, a); }
   }
   function push(dt) {
-    const on = [...fingers.values()].filter(pushing); for (const f of on) f.grip = mix(f.grip, 1, Math.min(1, dt * 8)); let moving = on.length > 0;
+    const hard = o.step ? o.step({ grid, fingers: [...fingers.values()], ring: (x, y) => rings.push({ x, y, t: now }), dt, W, H }) : 1, on = hard > 0 ? [...fingers.values()].filter(pushing) : []; for (const f of on) f.grip = mix(f.grip, 1, Math.min(1, dt * 8)); let moving = on.length > 0;
     for (const d of grid) {
-      for (const f of on) { const x = d.x + d.dx - f.x, y = d.y + d.dy - f.y, l = Math.hypot(x, y) || 1, k = Math.exp(-l * l / 3400) * f.grip; d.dx += f.dx * k * .8; d.dy += f.dy * k * .8; d.vx += x / l * k * 420 * dt; d.vy += y / l * k * 420 * dt; }
-      d.vx += (-d.dx * 16 - d.vx * 4.6) * dt; d.vy += (-d.dy * 16 - d.vy * 4.6) * dt; d.dx += d.vx * dt; d.dy += d.vy * dt;
+      for (const f of on) { const x = d.x + d.dx - f.x, y = d.y + d.dy - f.y, l = Math.hypot(x, y) || 1, k = Math.exp(-l * l / 3400) * f.grip * hard; d.dx += f.dx * k * .8; d.dy += f.dy * k * .8; d.vx += x / l * k * 420 * dt; d.vy += y / l * k * 420 * dt; }
+      const k = d.k || 16, drag = d.drag || 4.6; d.vx += (((d.ox || 0) - d.dx) * k - d.vx * drag) * dt; d.vy += (((d.oy || 0) - d.dy) * k - d.vy * drag) * dt; d.dx += d.vx * dt; d.dy += d.vy * dt;
       if (Math.abs(d.dx) + Math.abs(d.dy) > .3) moving = true;
     }
     for (const f of on) f.dx = f.dy = 0;
@@ -2728,30 +2730,115 @@ const dots = dotField({
 });
 </script>
 <script>"use strict";
+// The big play on the circle of finished tasks (empty.js):
+// - 2 or more fingers that close squeeze the dots together, until they are 1 big dot. It stays when you let go, and opens by itself after a while.
+// - Pull the big dot with 1 finger, or pull it apart with 2: it stretches and bursts. Keep squeezing it and it bursts too. Pulling the circle itself far apart also bursts it.
+// - Each burst adds small dots that fill the space from the bottom up, never more than LIMIT. They leave when nobody touches them.
+// Loaded before empty.js. dotField (dots.js) calls step before each frame and over after the dots are drawn.
+const squeeze = () => {
+  const LIMIT = 220, ADD = 110, STAY = 6, OPEN = 8, TIGHT = .9; // STAY, OPEN: quiet seconds before the small dots leave and the big dot opens. TIGHT: seconds of squeezing the big dot before it bursts
+  const clamp = v => Math.max(0, Math.min(1, v)), mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
+  let ball = null, spots = [], size = 5, roof = 5, touch = { n: 0 }, quiet = 0, loose = 0; // touch = how the fingers stood when the last one came or went; loose = 1 right after a burst, then back to 0
+
+  // Places for the small dots: all over the space around the circle, the lowest first
+  function fresh(W, H, circle) {
+    ball = null; loose = 0; size = circle.size; roof = circle.top; spots = []; const gap = 21;
+    for (let y = H - 10; y > circle.top; y -= gap) for (let x = 12; x < W - 6; x += gap) { const s = { x: x + rnd(-9, 9), y: y + rnd(-11, 5) }; if (Math.hypot(s.x - circle.x, s.y - circle.y) > circle.r) spots.push({ ...s, at: H - s.y + rnd(0, 90) }); }
+    spots.sort((a, b) => a.at - b.at); spots.length = Math.min(LIMIT, spots.length);
+  }
+  const stop = () => { ball = null; loose = 0; quiet = STAY; };
+
+  function burst(F, all, x, y, R) {
+    const have = all.filter(d => d.bit).length, reach = Math.hypot(F.W, F.H), from = ball ? ball.r * .6 : 0;
+    const fly = d => { const px = d.x + d.dx - x, py = d.y + d.dy - y, a = ball || Math.hypot(px, py) < 4 ? rnd(0, 6.283) : Math.atan2(py, px) + rnd(-.3, .3), v = reach * rnd(.7, 2.6); if (ball) { const r = rnd(0, from); d.dx = x + Math.cos(a) * r - d.x; d.dy = y + Math.sin(a) * r - d.y; } d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v; d.s = 1; };
+    all.forEach(fly);
+    for (const s of spots.slice(have, have + ADD)) { const d = { x: s.x, y: s.y, bit: true, size: rnd(1.9, 4.2), col: ["ring", "ring", "new", "old"][Math.floor(Math.random() * 4)], dx: x - s.x, dy: y - s.y, vx: 0, vy: 0 }; fly(d); F.grid.push(d); }
+    ball = null; loose = 1; Object.assign(touch, { R0: R, least: R, grab: null }); F.ring(x, y); if (navigator.vibrate) navigator.vibrate(18);
+  }
+
+  // Returns how hard the fingers push the dots away: 1 = as always, 0 = not at all
+  function step(F) {
+    const { grid, fingers, dt, W, H } = F, n = fingers.length, tasks = grid.some(d => d.task), all = grid.filter(d => d.bit || !tasks || d.task);
+    const x = n ? fingers.reduce((s, f) => s + f.x, 0) / n : 0, y = n ? fingers.reduce((s, f) => s + f.y, 0) / n : 0, R = n ? fingers.reduce((s, f) => s + Math.hypot(f.x - x, f.y - y), 0) / n : 0, shut = 34 + Math.max(0, n - 2) * 5; // R = how far apart the fingers are, shut = as close as they get
+    if (n !== touch.n) touch = { n, R0: R, least: R, grab: n === 1 && ball && Math.hypot(x - ball.x, y - ball.y) < ball.r + 34 ? { x, y } : null };
+    quiet = n ? 0 : quiet + dt; loose = Math.max(0, loose - dt / 1.3);
+
+    // the small dots leave one by one, or stay when you touch again
+    if (quiet > STAY && !ball) for (let i = grid.length - 1; i >= 0; i--) { const d = grid[i]; if (!d.bit) continue; if (d.wait == null) d.wait = rnd(0, 1.6); if ((d.wait -= dt) < 0 && (d.s = (d.s == null ? 1 : d.s) - dt * 2) <= 0) grid.splice(i, 1); }
+    else if (n) for (const d of all) if (d.bit && d.wait != null) { d.wait = null; d.s = 1; }
+
+    // after a burst the dots bounce off the edges
+    if (loose) for (const d of all) { const px = d.x + d.dx, py = d.y + d.dy; if (px < 5) { d.dx = 5 - d.x; d.vx = Math.abs(d.vx) * .6; } if (px > W - 5) { d.dx = W - 5 - d.x; d.vx = -Math.abs(d.vx) * .6; } if (py < roof) { d.dy = roof - d.y; d.vy = Math.abs(d.vy) * .6; } if (py > H - 5) { d.dy = H - 5 - d.y; d.vy = -Math.abs(d.vy) * .6; } }
+
+    if (!ball) {
+      const close = n > 1 ? clamp((touch.R0 - R) / Math.max(45, touch.R0 - shut)) : 0, apart = n > 1 ? clamp((R - touch.R0) / 105) : 0;
+      if (apart >= 1) { burst(F, all, x, y, R); return 1; }
+      const lean = close || -apart * .5;
+      for (const d of all) { d.ox = lean ? (x - d.x) * lean : 0; d.oy = lean ? (y - d.y) * lean : 0; d.k = mix(16 + 90 * close + 30 * apart, 2.2, loose); d.drag = mix(4.6 + 9 * close, 1.7, loose); if (!d.wait && d.s < 1) d.s = Math.min(1, d.s + dt * 5); }
+      if (close > .9) ball = { x, y, r: Math.max(26, Math.min(64, Math.sqrt(all.reduce((s, d) => s + (d.bit ? d.size : size) ** 2, 0)))), s: .35, v: 0, e: 0, ux: 1, uy: 0, tight: 0, one: false };
+      return 1 - close;
+    }
+
+    // ---- the big dot ----
+    let e = 0; const b = ball; b.age = (b.age || 0) + dt;
+    if (n > 1) {
+      touch.least = Math.min(touch.least, R); e = clamp((R - touch.least) / 90); b.one = false; b.x = mix(b.x, x, Math.min(1, dt * 14)); b.y = mix(b.y, y, Math.min(1, dt * 14));
+      const far = fingers.reduce((a, f) => Math.hypot(f.x - x, f.y - y) > Math.hypot(a.x - x, a.y - y) ? f : a), l = Math.hypot(far.x - x, far.y - y) || 1; b.ux = (far.x - x) / l; b.uy = (far.y - y) / l;
+      b.tight = R < shut + 14 ? b.tight + dt : Math.max(0, b.tight - dt * 2);
+    } else {
+      b.tight = Math.max(0, b.tight - dt * 2);
+      if (n && touch.grab) { const px = x - touch.grab.x, py = y - touch.grab.y, l = Math.hypot(px, py); e = clamp(l / 120); if (l > 4) { b.ux = px / l; b.uy = py / l; b.one = true; } if (!touch.felt) { touch.felt = true; b.v -= 4; } }
+    }
+    b.e = mix(b.e, e, Math.min(1, dt * 20)); b.v += ((1 - b.s) * 170 - b.v * 9) * dt; b.s += b.v * dt; b.shake = Math.max(b.tight / TIGHT, (b.e - .45) * 1.6, 0);
+    for (const d of all) { d.ox = b.x - d.x; d.oy = b.y - d.y; d.k = 150; d.drag = 19; d.s = clamp((Math.hypot(d.dx - d.ox, d.dy - d.oy) - b.r * .5) / 26); }
+    if (e >= 1 || b.tight > TIGHT) { const at = b.one ? b.r * 1.1 : 0; burst(F, all, b.x + b.ux * at, b.y + b.uy * at, R); return 0; }
+    if (quiet > OPEN) { ball = null; for (const d of all) d.s = .2; } // it opens softly, back to the circle
+    return 0;
+  }
+
+  // The big dot. When it stretches it becomes 2 round ends with a neck that gets thinner
+  function over(g, col, now) {
+    const b = ball; if (!b) return; const e = b.e, r = b.r * Math.max(.1, b.s) * (1 + Math.sin(now * 2.2) * .025 + b.tight * .12), j = b.shake * 3.2, sx = Math.sin(now * 71) * j, sy = Math.cos(now * 83) * j;
+    const L = b.r * 1.45 * e, back = b.one ? L * .25 : L, front = b.one ? L * 1.75 : L, ra = r * (1 - .22 * e), rb = r * (1 - (b.one ? .42 : .22) * e), ax = b.x - b.ux * back + sx, ay = b.y - b.uy * back + sy, bx = b.x + b.ux * front + sx, by = b.y + b.uy * front + sy, nx = -b.uy, ny = b.ux;
+    g.globalAlpha = 1; g.fillStyle = col.ring; for (const [x, y, q] of [[ax, ay, ra], [bx, by, rb]]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); }
+    if (e < .02) return;
+    // The neck leaves each round end along its edge, so there is no corner. t = where it starts: at the side when they are close, near the front when they are far
+    const D = back + front, t = mix(1.571, .7, clamp(D / (b.r * 2.9))), c = Math.cos(t), q = Math.sin(t), h = D * .23;
+    const at = (x, y, r, dir, side, out) => [x + b.ux * dir * (r * c + out * q) + nx * side * (r * q - out * c), y + b.uy * dir * (r * c + out * q) + ny * side * (r * q - out * c)];
+    const A = (side, out) => at(ax, ay, ra, 1, side, out), B = (side, out) => at(bx, by, rb, -1, side, out);
+    g.beginPath(); g.moveTo(...A(1, 0)); g.bezierCurveTo(...A(1, h), ...B(1, h), ...B(1, 0)); g.lineTo(...B(-1, 0)); g.bezierCurveTo(...B(-1, h), ...A(-1, h), ...A(-1, 0)); g.fill();
+  }
+  return { fresh, stop, step, over };
+};
+</script>
+<script>"use strict";
 // My Work on a phone when nothing is due today: every task you finished is a dot, the oldest in the middle and the newest on the outside.
 // The last 7 days stand out (yellow in dark, black in light) and are counted above the circle.
 // You can play with it like the dots in the open task: tap = ring, move = grab and push, with as many fingers as you like, but no writing here (dotField in dots.js). It always springs back.
-// It hides when less than 220 px is free. Loaded after dots.js and before app.js; styles are in phone.css.
+// Squeeze the dots together and they become 1 big dot (squeeze.js): pull it, or keep squeezing, and it bursts into more dots.
+// It hides when less than 220 px is free. Loaded after dots.js and squeeze.js, before app.js; styles are in phone.css.
 const winDots = (() => {
   const TURN = 2.39996, HEAD = 62, clamp = v => Math.max(0, Math.min(1, v)), ease = k => 1 - (1 - clamp(k)) ** 3; // TURN: the angle that packs dots like a sunflower
   let days = [], cx = 0, cy = 0, c = 0, born = 0; // days = the day each task was finished, oldest first; c = the space for 1 dot
-  const recent = d => d >= addDays(-6);
+  const recent = d => d >= addDays(-6), play = squeeze();
   const field = dotField({
     name: "wdots", box: ".wslot", room: 220, least: 0, fingers: 10, colours: ["old", "new"], rest: () => !!S.open, key: () => days.join() + addDays(0),
     // From the top of the slot to the tabs
     size(el) { const tabs = document.querySelector(".tabs"); el.style.height = Math.max(0, Math.floor(tabs.getBoundingClientRect().top - el.parentNode.getBoundingClientRect().top - scrollY - 14)) + "px"; },
     layout(W, H) {
       const all = Math.max(130, Math.ceil(days.length * 1.25)); cx = W / 2; cy = HEAD + (H - HEAD - 4) / 2; c = Math.min(W / 2 - 10, (H - HEAD - 4) / 2 - 8) / Math.sqrt(all);
-      return Array.from({ length: all }, (_, i) => { const r = c * Math.sqrt(i + .5), a = i * TURN; return { r, a, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, x0: 0, task: i < days.length, col: i >= days.length ? "dot" : recent(days[i]) ? "new" : "old" }; });
+      const grid = Array.from({ length: all }, (_, i) => { const r = c * Math.sqrt(i + .5), a = i * TURN; return { r, a, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, x0: 0, task: i < days.length, col: i >= days.length ? "dot" : recent(days[i]) ? "new" : "old" }; });
+      play.fresh(W, H, { x: cx, y: cy, r: c * Math.sqrt(days.length) + 14, top: HEAD, size: c * .4 }); return grid;
     },
-    move(grid, now, still) { if (!born) born = now; if (!still) for (const d of grid) { const a = d.a + (now - born) * .02; d.x = cx + Math.cos(a) * d.r; d.y = cy + Math.sin(a) * d.r; } },
-    look(d, now, still) { const b = still ? 0 : Math.sin((now - born) * 1.2 - d.r / 26) * .5; return (d.task ? c * .4 + b * .6 : 1.7 + b * .4) * (still ? 1 : ease((now - born - .1 - d.r / 260) / .4)); }
+    move(grid, now, still) { if (!born) born = now; if (!still) for (const d of grid) if (!d.bit) { const a = d.a + (now - born) * .02; d.x = cx + Math.cos(a) * d.r; d.y = cy + Math.sin(a) * d.r; } },
+    step: F => matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : play.step(F), over: play.over,
+    look(d, now, still) { if (d.bit) return d.size + Math.sin(now * 1.6 + d.x) * .4; const b = still ? 0 : Math.sin((now - born) * 1.2 - d.r / 26) * .5; return (d.task ? c * .4 + b * .6 : 1.7 + b * .4) * (still ? 1 : ease((now - born - .1 - d.r / 260) / .4)); }
   });
   const top = field.el.appendChild(document.createElement("div"));
 
   return {
     mount() {
-      if (!document.querySelector(".wslot")) born = 0;
+      if (!document.querySelector(".wslot")) { born = 0; play.stop(); }
       else {
         days = S.tasks.filter(t => isMine(t) && t.status === "done" && inPf(t)).map(t => iso(new Date(doneAt(t)))).sort(); const n = days.filter(recent).length;
         const say = n ? `<b>${manyTasks(n)} finished</b><small><i></i>Last 7 days</small>` : days.length ? `<b>${manyTasks(days.length)} finished</b><small>So far</small>` : `<b>No finished tasks yet</b><small>Your first one lands in the middle.</small>`;
