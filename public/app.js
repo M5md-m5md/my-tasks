@@ -135,7 +135,7 @@ function row(t, opts = {}) {
   const work = (opts.work || (chk && !PHONE.matches)) && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
   const label = chk || (opts.card === "work" && noDay(t)) ? `<span class="chk">Check</span>` : "";
   const flag = isOpen(t) && t.priority === "high" ? `<span class="fl high">High</span>` : isOpen(t) && t.priority === "low" ? `<span class="fl low">Low</span>` : ""; // medium is normal, so it has no label
-  const right = flag + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + flag + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
@@ -144,12 +144,11 @@ function row(t, opts = {}) {
     !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join(""));
-  // The circle only shows the status. A tap opens the task, so nothing is marked done by mistake.
-  const ring = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : `<button class="ring ${t.status}" data-open="${t.id}" aria-label="${WORD[t.status]}. Open “${esc(t.title)}”"></button>`;
-  return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.no ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}"`}>
-    ${opts.no ? `<span class="no">${opts.no}</span>` : ""}${ring}
+  const box = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : "";
+  return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.no ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}" tabindex="0"`}>
+    ${opts.no ? `<span class="no">${opts.no}</span>` : ""}${box}
     <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>
-    ${right ? `<div class="rt">${right}</div>` : ""}${opts.no ? `<button class="grip" aria-label="Move “${esc(t.title)}”. Drag it, or press the up and down keys."><i></i><i></i><i></i></button>` : ""}</div>`;
+    ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
 }
 const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 function bucketLabel(b) {
@@ -382,7 +381,7 @@ function addSheet() {
   if (S.added) {
     const list = S.added.map(task).filter(Boolean);
     return head + `<div class="pb newf">${sameBox()}${!list.length ? "" : `<p class="addok">✓ Added ${list.length} task${list.length > 1 ? "s" : ""}. Tap one to change it.</p>
-      <div class="list">${list.map(t => `<div class="task" data-open="${t.id}"><span class="ring"></span><div class="body"><div class="t"><span class="tt">${esc(t.title)}</span></div>
+      <div class="list">${list.map(t => `<div class="task" data-open="${t.id}"><div class="body"><div class="t"><span class="tt">${esc(t.title)}</span></div>
         <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", isMine(t) ? "" : t.owner === NOBODY ? NOBODY : "Waiting on " + whoText(t), t.priority === "high" ? "High" : t.priority === "low" ? "Low" : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>`}
       <div class="row2">${list.length ? `<button class="link" data-act="undoadd">Undo</button>` : "<span></span>"}<button class="btn" data-act="x">Done</button></div></div></section></div>`;
   }
@@ -704,12 +703,10 @@ function ding() {
     });
   } catch (e) {}
 }
-const CHECK = '<svg class="ck" viewBox="0 0 24 24"><path d="M6.5 12.5l3.6 3.6 7.4-8.2"/></svg>';
 function satisfy(btn, rowEl) {
   ding();
   if (navigator.vibrate) navigator.vibrate([10, 30, 16]);
   if (calm) return;
-  if (btn.classList.contains("ring")) btn.innerHTML = CHECK;
   btn.classList.add("popdone");
   celebrate(btn);
   if (rowEl) {
@@ -747,14 +744,14 @@ document.addEventListener("touchend", () => {
   if (Math.abs(dx) > 70) { if (navigator.vibrate) navigator.vibrate(8); stepTask(dx < 0 ? 1 : -1); }
 });
 
-// ---------- swipe (phone): right = done, left = tomorrow ----------
+// ---------- swipe (phone): right = done, left = tomorrow; on a done task: right = back to its place, left = back for tomorrow ----------
 let sw = null, swiped = false; const swUndo = new Map(); // task id -> due before a swipe to tomorrow
 document.addEventListener("touchstart", e => {
-  const r = e.target.closest(".task"); if (!r || r.classList.contains("qrow") || r.classList.contains("fixed") || e.target.closest("[data-tm],.grip") || r.closest(".donelist") || e.touches.length > 1) return;
+  const r = e.target.closest(".task"); if (!r || r.classList.contains("qrow") || r.classList.contains("fixed") || e.target.closest("[data-tm]") || e.touches.length > 1) return;
   sw = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
-  if (!sw) return;
+  if (!sw || held) return;
   const dx = e.touches[0].clientX - sw.x, dy = e.touches[0].clientY - sw.y;
   if (!sw.go) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { sw = null; return; } if (Math.abs(dx) < 12) return; sw.go = true; }
   sw.dx = dx;
@@ -765,7 +762,7 @@ document.addEventListener("touchmove", e => {
     r.style.background = col; r.classList.add("swiping");
   }
   const kind = dx > 0 ? "done" : "tmr";
-  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = kind === "done" ? "✓ Done" : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : swUndo.has(+sw.r.dataset.open) ? "↩ Undo" : "Tomorrow →";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? "✓ Done" : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : swUndo.has(+sw.r.dataset.open) ? "↩ Undo" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
 }, { passive: true });
 document.addEventListener("touchend", () => {
@@ -774,7 +771,12 @@ document.addEventListener("touchend", () => {
   swiped = true; setTimeout(() => { swiped = false; }, 350);
   r.style.setProperty("--sx", "0px"); setTimeout(() => { r.classList.remove("swiping"); r.style.background = ""; if (bg) bg.remove(); }, 260);
   const t = task(r.dataset.open); if (!t) return;
-  if (dx > 80) { S.sure = t.id; setTimeout(render, calm ? 0 : 260); } // asks first; Yes marks it done (sureYes)
+  if (Math.abs(dx) > 80 && t.status === "done") {
+    if (navigator.vibrate) navigator.vibrate(12);
+    const who = isMine(t) ? "" : ` with ${whoText(t)}`;
+    setTimeout(() => update(t.id, dx > 0 ? { status: wasStatus(t), doneAt: "" } : { status: "todo", due: addDays(1), doneAt: "" }, dx > 0 ? `Back in its place${who}, ${t.due ? `due ${prettyDue(t.due)}` : "no date"}` : `Back${who} for tomorrow`), calm ? 0 : 200);
+  }
+  else if (dx > 80) { satisfy(r, r); setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950); }
   else if (dx < -80) {
     if (navigator.vibrate) navigator.vibrate(12);
     if (t.status === "hold") reopen(t.id);
@@ -782,12 +784,6 @@ document.addEventListener("touchend", () => {
     else { swUndo.set(t.id, t.due || ""); update(t.id, { due: addDays(1) }, "Moved to tomorrow →"); }
   }
 });
-
-function sureYes() {
-  const id = S.sure; S.sure = null; render();
-  const r = document.querySelector(`.main .task[data-open="${id}"]`); if (r) satisfy(r.querySelector(".ring"), r);
-  setTimeout(() => update(id, { status: "done" }, cheer()), calm || !r ? 0 : 950);
-}
 
 // Scrolling the search results hides the phone keyboard
 document.addEventListener("touchmove", e => { const q = $("#sq"); if (q && e.target.closest("#sres") && document.activeElement === q) q.blur(); if (e.target.closest("#dres") && document.activeElement.id === "dq") document.activeElement.blur(); }, { passive: true });
@@ -940,12 +936,13 @@ document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.t
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.sure || S.back;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.back;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
     if (e.key === "Enter") { e.preventDefault(); const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
   }
+  if (e.key === "Enter" && e.target.classList && e.target.classList.contains("task") && e.target.dataset.open) { e.preventDefault(); return e.target.click(); }
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "draft") { e.preventDefault(); $("#say").requestSubmit(); }
   if (e.key === "Enter" && !e.shiftKey && e.target.id === "nt") { e.preventDefault(); $("#add").requestSubmit(); }
@@ -1008,5 +1005,5 @@ document.addEventListener("submit", async e => {
   if (k) { history.replaceState(null, "", "/"); await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: k[1] }) }).catch(() => {}); }
   load();
 })();
-setInterval(() => { if (document.hidden || held || S.sure || S.back || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
+setInterval(() => { if (document.hidden || held || S.back || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });

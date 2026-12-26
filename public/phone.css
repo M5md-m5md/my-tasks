@@ -60,18 +60,15 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 /* a row: the full title first, then project, date and the rest on a line below */
 .main .task{flex-wrap:wrap;row-gap:3px}
 .main .task .body{min-width:0}
-.main .task .rt{flex:0 0 100%;padding-inline-start:41px;gap:4px 8px;flex-wrap:wrap}
+.main .task .rt{flex:0 0 100%;gap:4px 8px;flex-wrap:wrap}
 .main .list .task .pill{display:block;order:-2;max-width:60%;padding:0;background:none;font-size:14px;font-weight:450}
 .main .list .task .by{order:-3;font-size:14px;color:var(--dim)}
 .main .list .task .due{order:-1;font-size:14px}
 .main .task .by+*,.main .task .pill+.due{margin:0}
 .main .task .nudge{margin-inline-start:auto;min-height:36px;padding:0 15px;font-size:14px}
 .main .task .tg{margin:4px 0 2px}
-.main .task:has(.tg) .rt{padding-inline-start:41px}
 /* easier to read on the dark list */
 [data-theme=d] .list{--red:#FF9C8A;--blue:#7FB2F0;--amber:#F2B84B}
-/* the circle takes taps just around it too */
-.main .task .ring{position:relative;width:28px;height:28px}.main .task button.ring::before{content:"";position:absolute;inset:-13px -11px -13px -13px}
 /* one quiet line on top: what is done, and the project filter */
 .pwtop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:-6px 4px 8px}
 .pwtop.end{justify-content:flex-start}
@@ -95,9 +92,9 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .oproj{margin:0 0 -11px;font-size:14px;font-weight:600;color:var(--q);overflow-wrap:anywhere}
 .main .list .task .chk{order:-4;font-size:13px}
 
-/* today in your own order: number, circle, words, 3 lines */
-.main .task.ord{display:grid;grid-template-columns:20px 28px 1fr 44px;column-gap:11px;row-gap:3px;padding-inline-start:12px}
-.ord .no,.ord .ring,.ord .grip{grid-row:1/3;align-self:center}.ord .grip{grid-column:4;align-self:stretch}.ord .body,.main .task.ord .rt{grid-column:3;padding:0}.ord .body:last-of-type:not(:has(+.rt)){grid-row:1/3}
+/* today in your own order: number, words */
+.main .task.ord{display:grid;grid-template-columns:20px 1fr;column-gap:11px;row-gap:3px;padding-inline-start:12px}
+.ord .no{grid-row:1/3;align-self:center}.ord .body,.main .task.ord .rt{grid-column:2;padding:0}.ord .body:last-of-type:not(:has(+.rt)){grid-row:1/3}
 .main .list .task .fl{order:-5}
 /* the roadmap on 1 line */
 .roadl{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin-bottom:12px;padding:0 18px;border-radius:999px;background:var(--card);border:1px solid var(--gline);font-size:14px;text-align:start}

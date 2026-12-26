@@ -62,6 +62,8 @@ function doneLine() {
 }
 // To do or Done: one tap swaps the whole page
 const workSeg = (filter = "") => `<div class="pwtop"><div class="wseg" role="group" aria-label="Show">${[["", "To do"], ["1", "Done"]].map(([k, l]) => `<button data-pw="seedone" data-k="${k}" aria-pressed="${!!S.seeDone === !!k}">${l}</button>`).join("")}</div>${filter}</div>`;
+// Where a finished task was before. Older ones don't have it saved, so their history tells
+const wasStatus = t => t.wasStatus || (((t.history || []).map(h => (String(h.text).match(/moved to (To do|Doing|On hold|Check)/) || [])[1]).filter(Boolean).pop() || "To do").replace("To do", "todo").replace("On hold", "hold").toLowerCase());
 const doneAt = t => t.doneAt || t.updated;
 const allDone = () => S.tasks.filter(t => t.status === "done");
 function doneView() {
@@ -78,8 +80,8 @@ function doneResults() {
     const d = new Date(doneAt(t)), k = isToday(d) ? "Today" : d.toDateString() === yes.toDateString() ? "Yesterday" : d >= mon ? "Earlier this week" : d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
     groups.set(k, [...(groups.get(k) || []), t]);
   }
-  const line = (t, k) => [isMine(t) ? "" : esc(whoText(t)), /day$/.test(k) ? "" : new Date(doneAt(t)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "")].filter(Boolean).join(" · ");
-  return [...groups].map(([k, l]) => `<div class="sec">${k} <span class="n">${l.length}</span></div><div class="list donelist">${l.map(t => row(t, { showDue: false, sub: line(t, k), ...(words.length ? { found: words } : {}) })).join("")}</div>`).join("");
+  const line = (t, k) => [isMine(t) ? "" : esc(whoText(t)), /day$/.test(k) ? dayTime(doneAt(t)).split(", ")[1] : dayTime(doneAt(t))].filter(Boolean).join(" · ");
+  return [...groups].map(([k, l]) => `<div class="sec">${k} <span class="n">${l.length}</span></div><div class="list donelist">${l.map(t => row(t, { showDue: false, [PHONE.matches ? "at" : "sub"]: line(t, k), ...(words.length ? { found: words } : {}) })).join("")}</div>`).join("");
 }
 function workParts() {
   const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueToday(open);
@@ -173,40 +175,54 @@ function runCount(t) {
   const at = S.run.indexOf(t.id);
   return `<span class="orun">${at + 1} of ${S.run.length}${at < S.run.length - 1 ? `<button data-act="next">Skip</button>` : ""}</span>`;
 }
-// ---------- your order for today: drag a task by the 3 lines ----------
+// ---------- your order for today: hold a task, then drag it (with a mouse, just drag it) ----------
 let held = null; // the task in your hand
+let press = null; // a finger or the mouse is down on one of today's tasks, not moving it yet
+const HOLD = 380; // ms: shorter than this is a tap, a swipe or a scroll
+const letGo = () => { if (press) clearTimeout(press.wait); press = null; };
 document.addEventListener("pointerdown", e => {
-  const g = e.target.closest(".grip"); if (!g || e.button || held) return;
-  e.preventDefault(); if (document.activeElement && document.activeElement !== g) document.activeElement.blur();
-  const r = g.closest(".task"), rows = [...r.parentElement.querySelectorAll(":scope>.task")], from = rows.indexOf(r);
-  const D = held = { r, rows, from, to: from, id: e.pointerId, y: e.clientY, at: e.clientY, top0: scrollY, box: rows.map(x => [x.offsetTop, x.offsetHeight]) };
-  try { g.setPointerCapture(e.pointerId); } catch (err) {}
+  if (held) return; letGo();
+  const r = e.target.closest(".main .task.ord"); if (!r || e.button || !e.isPrimary || e.target.closest("button,a")) return;
+  press = { r, id: e.pointerId, x: e.clientX, y: e.clientY, mouse: e.pointerType === "mouse" };
+  if (!press.mouse) press.wait = setTimeout(lift, HOLD);
+});
+function lift() {
+  const P = press; letGo(); if (!P || !P.r.isConnected || (sw && sw.go)) return;
+  sw = null; const r = P.r, rows = [...r.parentElement.querySelectorAll(":scope>.task")], from = rows.indexOf(r);
+  const D = held = { r, rows, from, to: from, id: P.id, y: P.y, at: P.y, top0: scrollY, box: rows.map(x => [x.offsetTop, x.offsetHeight]) };
   r.classList.add("lift"); r.parentElement.classList.add("moving"); if (navigator.vibrate) navigator.vibrate(8);
   // Near the top or bottom edge the page moves along
   const roll = () => { if (held !== D) return; const low = innerHeight - (PHONE.matches ? 130 : 60), dy = D.at < Math.min(90, D.y) ? D.at - 90 : D.at > Math.max(low, D.y) ? D.at - low : 0; if (dy) { scrollBy(0, dy / 8); dragTo(D); } requestAnimationFrame(roll); }; roll();
-});
+}
 function dragTo(D) {
   const [t0, h] = D.box[D.from], last = D.box[D.box.length - 1], dy = Math.max(D.box[0][0] - t0, Math.min(last[0] + last[1] - t0 - h, D.at - D.y + scrollY - D.top0));
   D.to = D.box.filter(([t, x], i) => i !== D.from && (i < D.from ? t + x / 2 < t0 + dy : t + x / 2 < t0 + dy + h)).length;
   D.r.style.transform = `translateY(${dy}px)`;
   D.rows.forEach((x, i) => { const go = i === D.from ? 0 : i > D.from && i <= D.to ? -h : i < D.from && i >= D.to ? h : 0; if (i !== D.from) x.style.transform = go ? `translateY(${go}px)` : ""; x.querySelector(".no").textContent = (i === D.from ? D.to : i - (go < 0) + (go > 0)) + 1; });
 }
-document.addEventListener("pointermove", e => { const D = held; if (D && e.pointerId === D.id) { D.at = e.clientY; dragTo(D); } });
+document.addEventListener("pointermove", e => {
+  if (press && e.pointerId === press.id) { const far = Math.hypot(e.clientX - press.x, e.clientY - press.y); if (press.mouse ? far > 5 : far > 9) press.mouse ? lift() : letGo(); }
+  const D = held; if (D && e.pointerId === D.id) { D.at = e.clientY; dragTo(D); }
+});
+// While a task is in your hand the page must not scroll under it
+document.addEventListener("touchmove", e => { if (held && e.cancelable) e.preventDefault(); }, { passive: false });
+document.addEventListener("contextmenu", e => { if (held || press) e.preventDefault(); });
 function dropRow(e, keep) {
-  const D = held; if (!D || e.pointerId !== D.id) return; held = null;
+  letGo(); const D = held; if (!D || e.pointerId !== D.id) return; held = null;
+  swiped = true; setTimeout(() => { swiped = false; }, 350); // letting go does not open the task
   const ids = D.rows.map(x => +x.dataset.open); ids.splice(D.to, 0, ids.splice(D.from, 1)[0]);
   if (keep && D.to !== D.from) saveOrder(ids); else render();
 }
 document.addEventListener("pointerup", e => dropRow(e, true));
 document.addEventListener("pointercancel", e => dropRow(e, false));
+// Keyboard: Alt and an arrow moves the task
 document.addEventListener("keydown", e => {
-  const g = e.target.closest && e.target.closest(".grip"), d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!g || !d) return;
-  e.preventDefault(); const id = +g.closest(".task").dataset.open, ids = [...g.closest(".list").querySelectorAll(":scope>.task")].map(x => +x.dataset.open), i = ids.indexOf(id);
+  const r = e.altKey && e.target.closest && e.target.closest(".main .task.ord"), d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!r || !d) return;
+  e.preventDefault(); const id = +r.dataset.open, ids = [...r.parentElement.querySelectorAll(":scope>.task")].map(x => +x.dataset.open), i = ids.indexOf(id);
   if (i + d < 0 || i + d >= ids.length) return;
-  ids.splice(i + d, 0, ids.splice(i, 1)[0]); saveOrder(ids); const b = document.querySelector(`.ord[data-open="${id}"] .grip`); if (b) b.focus();
+  ids.splice(i + d, 0, ids.splice(i, 1)[0]); saveOrder(ids); const b = document.querySelector(`.ord[data-open="${id}"]`); if (b) b.focus();
 });
 document.addEventListener("click", async e => {
-  if (e.target.closest(".grip")) return e.stopImmediatePropagation(); // letting go of the 3 lines does not open the task
   const el = e.target.closest("[data-pw]"); if (!el || swiped) return;
   e.stopImmediatePropagation();
   const k = el.dataset.pw, v = el.dataset.k;

@@ -29,7 +29,7 @@ function mMain(t, edit) {
   const b = (attr, inner, cls = "omain") => `<button class="${cls}" ${attr}>${inner}</button>`;
   const two = main => `<div class="oyes">${main}${mBtn("change", "Leave an update", "osec")}</div>`; // the 2 things you do with a task
   if (!edit) return "";
-  if (t.status === "done") return b('data-status="todo"', "Done. Tap to reopen", "omain soft");
+  if (t.status === "done") return b(`data-status="${wasStatus(t)}"`, "Done. Tap to bring it back", "omain soft");
   if (t.status === "hold") return b(`data-reopen="${t.id}"`, "Reopen");
   if (canApprove(t)) return `<div class="oyes">${b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Approve")}${mBtn("change", "Ask for a change", "osec")}</div>`;
   if (t.owner === NOBODY) return b(`data-tm="take" data-id="${t.id}"`, "Take it");

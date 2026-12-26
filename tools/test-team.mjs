@@ -167,6 +167,13 @@ await x(me,'projects/Majlis/share','POST',{name:'Salem',on:false}); ok('unshare'
 await x(me,'team/Salem','PATCH',{off:true}); ok('off signs out',(await x(S,'all')).s===401&&(await t(sal.key,'list_tasks')).http===404);
 await x(me,'team/Salem','PATCH',{off:false}); await x(me,'team','POST',{name:'salem'}); ok('new key signs out old',(await x(S,'all')).s===401);
 ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400);
+// bring a finished task back to its place, and undo that
+{ const b=(await x(me,'tasks','POST',{title:'Paint the fence',project:'Majlis',due:'2027-01-05'})).d, P=z=>x(me,`tasks/${b.id}`,'PATCH',z).then(r=>r.d);
+  await P({status:'check'}); const dn=await P({status:'done'}); ok('done remembers its place',dn.wasStatus==='check'&&!!dn.doneAt,dn);
+  const bk=await P({status:dn.wasStatus,doneAt:''}); ok('back in its place',bk.status==='check'&&bk.due==='2027-01-05'&&!bk.doneAt&&!bk.wasStatus,bk);
+  await new Promise(r=>setTimeout(r,5)); const un=await P({status:'done',doneAt:dn.doneAt}); ok('undo keeps the finish time',un.doneAt===dn.doneAt,un);
+  await P({status:'todo'}); const no=await P({status:'done',doneAt:'2020-01-01T00:00:00Z'}); ok('no made-up finish time',no.doneAt>dn.doneAt,no); await P({archived:true});
+}
 // backup: locked, one-time link, restore, undo
 { const {unlock}=await import('../api/_backup.js');
   const pal=(await x(me,'team','POST',{name:'Copy tester'})).d, S=(await x('','login','POST',{password:pal.key})).c;

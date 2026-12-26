@@ -105,7 +105,7 @@ async function seeTask(who, id) {
 const mineOf = (t, who) => who === ME ? t : ((t.per = t.per || {})[who] = t.per[who] || { msgs: [], waiting: false, news: false, ask: "" });
 // One task the way `who` sees it: their own tasks have owner "". Details and Source of tasks Muhammad made stay with him.
 function viewTask(t, who) {
-  const { per, was, rday, nextId, linkBy, tell, star, twin, dupOf, before, notDup, ...x } = t; // star = the old Top 3
+  const { per, was, wasDone, rday, nextId, linkBy, tell, star, twin, dupOf, before, notDup, ...x } = t; // star = the old Top 3
   x.giver = giverName(t); x.maker = makerName(t);
   x.steps = t.steps || []; x.after = t.after || 0; x.repeat = t.repeat || ""; x.link = t.link || ""; x.priority = t.priority || "medium"; // older tasks lack these, and Undo needs a value to go back to
   if (who === ME) return { ...x, ...(tell ? { tell } : {}), ...(twin ? { twin } : {}) };
@@ -381,7 +381,7 @@ async function updateTask(person, id, a, who = person) {
       handOver(t, before, a, person);
     }
   }
-  if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { t.status = s; if (s === "done") t.doneAt = now(); else delete t.doneAt;
+  if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { const from = t.status; t.status = s; if (s === "done") { t.wasStatus = from; t.doneAt = a.doneAt && a.doneAt === t.wasDone ? t.wasDone : now(); delete t.wasDone; } else { if (t.doneAt) t.wasDone = t.doneAt; delete t.doneAt; delete t.wasStatus; } // Undo puts the old finish time back
     // A finished repeating task leaves its next copy behind; taking "done" back removes that copy again
     if (s === "done" && t.repeat) t.nextId = await nextCopy(t, who);
     else if (s !== "done" && t.nextId) { const n = await oneTask(t.nextId).catch(() => null); if (n && !n.archived && n.status === "todo") { n.archived = true; await saveTask(n); } t.nextId = 0; }
