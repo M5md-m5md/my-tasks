@@ -1,10 +1,10 @@
 "use strict";
-// The calm dots in the empty space of the open task, on phone and laptop. They show only when there is room, and hide when the text needs it.
+// The calm dots in the empty space of the open task, on phone and laptop. They show when at least 3 rows fit (ROOM), and hide when the text needs the space.
 // A quick tap makes a ring. Moving at once writes in ink, which stays 3 seconds after the last line and fades. Holding still first, then moving, pushes the dots around.
 // The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
 // One element is kept and put back after every render, so rings and ink go on when the page is drawn again. Loaded before app.js; styles are in phone.css.
 const dots = (() => {
-  const GAP = 22, FINE = GAP / 3, PEN = 9, STAY = 3, HOLD = .35, ROOM = 130, STILL = matchMedia("(prefers-reduced-motion: reduce)");
+  const GAP = 22, FINE = GAP / 3, PEN = 9, STAY = 3, HOLD = .35, ROOM = 71, STILL = matchMedia("(prefers-reduced-motion: reduce)");
   const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
   el.className = "calm"; el.setAttribute("aria-hidden", "true");
   let W = 0, H = 0, x0 = 0, col = {}, grid = [], ink = new Map(), rings = [], f = null, late = false, taskId = null;
@@ -64,6 +64,8 @@ const dots = (() => {
   el.addEventListener("pointermove", e => { if (!f || e.pointerId !== f.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of all.length ? all : [e]) move(...spot(p)); });
   for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(k, e => { if (f && e.pointerId === f.id) end(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) end(); });
+  // Writing can slip onto the buttons just under the dots: a press there within half a second of the last line does nothing
+  document.addEventListener("click", e => { if (e.isTrusted && el.isConnected && now - lastInk < .5 && e.target.closest(".ofoot,.lfoot")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   // Finishing or approving a task sends a ring from the button
   document.addEventListener("click", e => {
     const b = e.target.closest('.op .ofoot [data-status="done"],.op .ofoot [data-pw="ok"]'); if (!b || !el.isConnected) return;
