@@ -34,7 +34,7 @@
 .lproj{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--q);display:flex;align-items:center;gap:10px;min-height:32px}.lproj>span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lp .panel.bare .ttl{flex:none;font-size:25px;line-height:1.18;font-weight:650;letter-spacing:-.022em;padding:0;border:0;background:none;outline:none;width:100%}
 /* status, due date and person: 3 equal buttons, each opens its own list */
-.lfacts{flex:none;position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:16px 0 0}
+.lfacts{flex:none;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 0}
 .lf3{display:grid;gap:1px;padding:9px 12px 10px;border-radius:14px;text-align:start;background:var(--fill);box-shadow:inset 0 0 0 1px light-dark(rgba(27,30,33,.13),rgba(255,255,255,.12))}
 .lf3 small{font-size:12.5px;color:var(--q)}
 .lf3 span{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:600}.lf3 b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -86,3 +86,5 @@ body:has(.lp) .toast{bottom:14px}
 .owork.none{border:0;padding:0 2px;min-height:32px;font-weight:400;color:var(--dim)}.owork.none:hover{background:none}.owork.none b{font-weight:600;color:var(--ink);text-decoration:underline}
 .orun{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
 .orun button{min-height:32px;padding:0 10px;font-size:14px;font-weight:600;color:var(--ink);border-radius:10px}.orun button:hover{background:var(--chip)}
+
+.pr-high{color:var(--red)}.pfold:hover{background:var(--chip)}

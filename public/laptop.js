@@ -1,5 +1,5 @@
 "use strict";
-// The open task on a laptop, on the same idea as the phone: the name, 3 facts (status, due, who), your part and 1 big button.
+// The open task on a laptop, on the same idea as the phone: the name, 4 facts (status, due, who, priority), your part and 1 big button.
 // Everything else is under "More about this task". The chat with Claude stays on the right.
 // Shares its parts with phone.js. Loaded before app.js; styles are in laptop.css.
 const L = { id: null, more: false, status: false };
@@ -20,6 +20,7 @@ function laptopPanel(t) {
       <div class="lfacts">${lFact("Status", `<i class="sd ${t.status}"></i><b>${WORD[t.status]}</b>`, 'data-lp="status" aria-haspopup="menu"', L.status, edit)}
         ${lFact("Due", `<b>${prettyDue(t.due)}</b>`, 'data-act="dpick"', !!S.dpick, edit, late ? "late" : "")}
         ${lFact("Who", `<b>${!t.owner ? "Me" : esc(t.owner)}</b>`, `data-tm="give" data-id="${t.id}"`, null, edit)}
+        ${lFact("Priority", `<b class="pr-${t.priority || "medium"}">${prioWord(t, "Medium")}</b>`, `data-tm="prio" data-id="${t.id}"`, null, edit)}
         ${L.status ? lMenu(t) : ""}${S.dpick ? datePick(t) : ""}</div>
       <div class="pleft"><div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
         ${next && isOpen(t) ? `<p class="lnext"><small>Next</small>${linkify(esc(next))}</p>` : ""}

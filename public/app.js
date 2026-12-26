@@ -5,18 +5,24 @@ const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", d
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { day: "", ids: [] }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
-  const r = await fetch("/x/" + p, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+  let r;
+  try { r = await fetch("/x/" + p, { method, headers: { "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined }); }
+  catch (e) { if (method !== "GET" && !p.endsWith("/seen")) toast("No internet. Nothing was saved."); throw Object.assign(new Error("offline"), { offline: true }); }
   if (r.status === 401 && p !== "login") { S.authed = false; render(); throw new Error("signed out"); }
   const d = await r.json().catch(() => ({}));
   if (!r.ok) { toast(d.error || "Something went wrong"); throw new Error(d.error); }
   return d;
 }
+// Words you typed but did not send yet, kept on this device until they are sent: by task number, or "nt" for the add sheet
+let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || "{}"); } catch (e) {}
+function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.authed = true; if (d.me) ME_NAME = d.me;
+  if (S.tasks && S.day !== addDays(0)) render(); // a new day started while the page was open
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; if (!S.ordering) S.order = d.order || S.order; S.authed = true; if (d.me) ME_NAME = d.me;
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -71,7 +77,8 @@ function fitDraft(e) { e.style.height = "auto"; e.style.height = Math.min(e.scro
 function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll("#draft,#pdraft").forEach(fitDraft); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
 
 function render() {
-  const app = $("#app");
+  if (held) return; // a task is in your hand; the page is drawn again when you let go
+  const app = $("#app"); S.day = addDays(0);
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
@@ -119,7 +126,6 @@ function head(title, sub, back, plus, extra = "") {
 }
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && isOpen(t);
-  const flag = "";
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
   const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
@@ -127,7 +133,8 @@ function row(t, opts = {}) {
   const by = opts.by || (from && PHONE.matches) ? `<span class="by">From ${esc(opts.by || from)}</span>` : "";
   const work = (opts.work || (chk && !PHONE.matches)) && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
   const label = chk || (opts.card === "work" && noDay(t)) ? `<span class="chk">Check</span>` : "";
-  const right = label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const flag = isOpen(t) && t.priority === "high" ? `<span class="fl high">High</span>` : isOpen(t) && t.priority === "low" ? `<span class="fl low">Low</span>` : ""; // medium is normal, so it has no label
+  const right = flag + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
@@ -137,10 +144,10 @@ function row(t, opts = {}) {
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join(""));
   const ring = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : edit ? `<button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>` : `<span class="ring ${t.status} still"></span>`;
-  return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}"`}>
-    ${ring}
-    <div class="body"><div class="t">${flag}${t.star && t.status !== "done" ? `<span class="star">★</span>` : ""}<span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>
-    ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
+  return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.no ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}"`}>
+    ${opts.no ? `<span class="no">${opts.no}</span>` : ""}${ring}
+    <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>
+    ${right ? `<div class="rt">${right}</div>` : ""}${opts.no ? `<button class="grip" aria-label="Move “${esc(t.title)}”. Drag it, or press the up and down keys."><i></i><i></i><i></i></button>` : ""}</div>`;
 }
 const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 function bucketLabel(b) {
@@ -210,7 +217,7 @@ function progress() {
 function workView() {
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
-  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(askCards() + projFilter(todo) + okCard(ok, "work") + todayList(today, rest, ok) + restFolds(rest) +
+  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(askCards() + projFilter(todo) + okCard(okFor("late"), "late") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold(), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
@@ -234,7 +241,7 @@ function waitCard(theirs) {
 function peopleCard(list, jump) {
   const ppl = [...new Set(list.flatMap(others))].map(o => { const r = list.filter(t => hasOwner(t, o)); return [o, r.length, r.filter(t => t.due && t.due < addDays(0)).length]; }).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
   if (!ppl.length) return "";
-  return `<section class="scard"><div class="sh">People</div><div class="slist">${ppl.map(([o, n, l]) => `<${jump ? `button data-act="jump" data-to="who-${esc(o)}"` : "div"} class="sperson"><span class="av">${esc(o.slice(0, 1).toUpperCase())}</span><b>${esc(o)}</b><small>${n} open${l ? ` · <span class="late">${l} late</span>` : ""}</small></${jump ? "button" : "div"}>`).join("")}</div></section>`;
+  return `<section class="scard"><div class="sh">People</div><div class="slist">${ppl.map(([o, n, l]) => `<${jump ? `button data-pw="jump" data-k="${esc(o)}"` : "div"} class="sperson"><span class="av">${esc(o.slice(0, 1).toUpperCase())}</span><b>${esc(o)}</b><small>${n} open${l ? ` · <span class="late">${l} late</span>` : ""}</small></${jump ? "button" : "div"}>`).join("")}</div></section>`;
 }
 function progressCard(all) {
   const done = all.filter(t => t.status === "done").length, check = all.filter(t => t.status === "check").length, open = all.filter(isOpen).length, held = all.length - done - open;
@@ -260,14 +267,13 @@ function holdFold(list, opts = {}) {
     ${S.showHold ? `<div class="list">${held.map(t => row(t, { showDue: false, ...opts, sub: esc(t.owner) })).join("")}</div>` : ""}`;
 }
 function waitingView(theirs) {
-  if (PHONE.matches) return phoneWaiting(theirs);
-  const { pool, ok } = waitParts(theirs), isLate = t => t.due && t.due < addDays(0);
-  const people = [...new Set(pool.flatMap(ownersOf))].map(n => { const l = pool.filter(t => hasOwner(t, n)).sort(byDue); return [n, l, l.filter(isLate).length]; }).sort((a, b) => b[2] - a[2] || b[1].length - a[1].length);
-  return head("Waiting on others", "", "", true) + wide(projFilter(theirs) + okCard(ok, "waiting") +
-    (people.length ? people.map(([n, l, late]) => `<div class="sec" id="who-${esc(n)}">${esc(n)} <span class="n">${l.length}</span>${late ? `<span class="nl">${late} late</span>` : ""}</div><div class="list">${l.map(t => row(t, { nudge: true, sub: withLine(t, n) })).join("")}</div>`).join("") : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), weekCard(pool, false) + peopleCard(pool, true));
+  const pool = theirs.filter(t => !canApprove(t) && inPf(t)); // what they finished waits for your OK in the card on top
+  const main = okCard(okFor("waiting"), "waiting") + okCard(okFor("nodate"), "nodate") + waitList(pool) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), top = head("Waiting on others", "", "", true);
+  return PHONE.matches ? top + `<div class="pwtop end">${projFilter(theirs)}</div>` + main : top + wide(projFilter(theirs) + main, weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
-  return head("Projects") + (ME_NAME === "Muhammad" ? `<button class="notesb" data-tm="notes">Who reads your notes${(n => n ? ` <em>${n} waiting for you</em>` : "")(locks().filter(l => l.state === "asked").length)}</button>` : "") + `<div class="pgrid">${S.projects.map(p => {
+  const asked = locks().filter(l => l.state === "asked").length, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-tm="notes">Who reads your notes${asked ? ` <em>${asked} waiting for you</em>` : ""}</button>` : "";
+  const card = p => {
     const r = p.roadmap || [], ni = r.findIndex(x => x.state === "now"), now = r[ni];
     const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(isOpen), held = ts.filter(t => t.status === "hold").length;
     const qo = projQs(p.name).filter(q => q.status === "open").length;
@@ -279,12 +285,20 @@ function projectsView() {
       : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${live} done</span><b></b></div>`;
     const tags = [need ? `<em class="need">${need} need${need > 1 ? "" : "s"} you</em>` : "", late ? `<em class="late">${late} late</em>` : "", wait ? `<em>${wait} with others</em>` : "", held ? `<em>${held} on hold</em>` : ""].join("");
     return `<button class="pcard${need ? " hot" : ""}" data-view="p:${esc(p.name)}"><div class="ptop"><b>${esc(p.name)}</b><span class="pcount"><strong>${open.length}</strong>open</span></div>${bar}${tags ? `<div class="ptags">${tags}</div>` : ""}</button>`;
-  }).join("")}</div>`;
+  };
+  // Projects with nothing open are folded at the end. A question from a chat that waits for you stays on top.
+  const busy = p => p.news || S.tasks.some(t => t.project === p.name && isOpen(t)) || projQs(p.name).some(q => q.status === "open");
+  const live = S.projects.filter(busy), idle = S.projects.filter(p => !busy(p)), open = (S.folds || []).includes("idle") || !live.length;
+  return head("Projects") + (asked ? notes : "") + `<div class="pgrid">${live.map(card).join("")}</div>` +
+    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="pgrid idle">${idle.map(card).join("")}</div>` : "") : "") + (asked ? "" : notes);
 }
 function roadmap(p) {
   const r = p.roadmap || [];
   if (!r.length) return "";
-  return `<section class="road"><div class="rl">Roadmap</div><div class="steps" style="grid-template-columns:repeat(${r.length},minmax(108px,1fr))">${r.map((s, i) => `<div class="st ${s.state}${r[i + 1] && r[i + 1].state !== "next" ? " lit" : ""}"><i></i><b>${esc(s.name)}</b><small>${esc(s.note)}</small></div>`).join("")}</div></section>`;
+  const ni = r.findIndex(s => s.state === "now"), open = S.road === p.name;
+  const line = PHONE.matches ? `<button class="roadl" data-pw="road" data-k="${esc(p.name)}" aria-expanded="${open}"><b>${ni >= 0 ? esc(r[ni].name) : "Roadmap"}</b><span>${ni >= 0 ? `Stage ${ni + 1} of ${r.length}` : `${r.length} stages`}</span><i>${open ? "Hide" : "Show"}</i></button>` : "";
+  if (line && !open) return line;
+  return line + `<section class="road"><div class="rl">Roadmap</div><div class="steps" style="grid-template-columns:repeat(${r.length},minmax(108px,1fr))">${r.map((s, i) => `<div class="st ${s.state}${r[i + 1] && r[i + 1].state !== "next" ? " lit" : ""}"><i></i><b>${esc(s.name)}</b><small>${esc(s.note)}</small></div>`).join("")}</div></section>`;
 }
 function filesBlock(p, titled = true) {
   const f = p.files || [];
@@ -355,20 +369,29 @@ async function qUpdate(id, patch, msg) {
   const i = S.questions.findIndex(x => x.id === q.id); if (i >= 0) S.questions[i] = q; else S.questions.push(q);
   render(); if (msg) toast(msg, async () => { const r = await api(`questions/${id}`, "PATCH", undo); const j = S.questions.findIndex(x => x.id === r.id); S.questions[j] = r; render(); });
 }
+const quickDays = () => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["Next week", nextDow(1, 1)]];
+// When and how important, tapped before you save
+function addOpts() {
+  const days = quickDays(), own = S.addDue && !days.some(d => d[1] === S.addDue), pr = S.addPrio || "medium";
+  return `<div class="addo" id="addo"><small>When</small><div class="addw">${days.map(([l, d]) => `<button type="button" class="${S.addDue === d ? "on" : ""}" aria-pressed="${S.addDue === d}" data-pw="addday" data-k="${d}">${l}</button>`).join("")}<label class="${own ? "on" : ""}">${own ? prettyDue(S.addDue) : "Date"}<input type="date" id="adddate" value="${esc(S.addDue)}" aria-label="Pick a date"></label></div>
+    <small>Priority</small><div class="addp">${PRIOS.map(([k, l]) => `<button type="button" class="${pr === k ? "on" : ""}" aria-pressed="${pr === k}" data-pw="addprio" data-k="${k}">${l}</button>`).join("")}</div></div>`;
+}
+const drawAddOpts = () => { const o = $("#addo"); if (o) o.outerHTML = addOpts(); };
 function addSheet() {
   const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? "Added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
   if (S.added) {
     const list = S.added.map(task).filter(Boolean);
     return head + `<div class="pb newf"><p class="addok">✓ Added ${list.length} task${list.length > 1 ? "s" : ""}. Tap one to change it.</p>
       <div class="list">${list.map(t => `<div class="task" data-open="${t.id}"><span class="ring"></span><div class="body"><div class="t"><span class="tt">${esc(t.title)}</span></div>
-        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", isMine(t) ? "" : t.owner === NOBODY ? NOBODY : "Waiting on " + whoText(t)].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>
+        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", isMine(t) ? "" : t.owner === NOBODY ? NOBODY : "Waiting on " + whoText(t), t.priority === "high" ? "High" : t.priority === "low" ? "Low" : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>
       <div class="row2"><button class="link" data-act="undoadd">Undo</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
   }
   return head + `<form class="pb newf" id="add">
       <div class="promptbox"><textarea id="nt" rows="3" placeholder="Type or say what needs doing…" enterkeyhint="send">${esc(S.nt || "")}</textarea>
       <button type="button" class="mic ${S.rec && S.recFor === "nt" ? "rec" : ""}" data-act="ntmic" aria-label="Speak">${ICON.mic}</button></div>
-      <p class="hint2">e.g. “Call Salem about the timeline tomorrow, and Abey owes the direction by Sunday.” Each line or sentence becomes a task. Dates, people and the project are picked up for you.</p>
-      <button class="btn">Add tasks</button>
+      <p class="hint2">Each line becomes a task. Dates, people and projects in your words are picked up for you.</p>
+      ${addOpts()}
+      <button class="btn">Add</button>
     </form></section></div>`;
 }
 
@@ -484,6 +507,7 @@ function parsePrompt(text) {
     const tag = s.match(/#([\w-]+)/); if (tag) { project = projects.find(p => p.toLowerCase().replace(/\s+/g, "-") === tag[1].toLowerCase()) || tag[1].replace(/-/g, " "); s = s.replace(tag[0], " "); }
     else { const hit = projects.find(p => new RegExp(`\\b(for|in|on)?\\s*${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(s)); if (hit) project = hit; }
     const d = pickDate(s); s = d.rest;
+    const pr = s.match(/,?\s*\b(?:(high|low)[- ]priority|priority:? (high|low))\b/i), priority = pr ? (pr[1] || pr[2]).toLowerCase() : ""; if (pr) s = s.replace(pr[0], " ");
     let m;
     if ((m = s.match(/^\s*(?:ask|remind|tell|get)\s+([A-Z][a-z]+)\s+to\s+(.*)$/i)) && !notName.has(m[1].toLowerCase())) { owner = m[1]; s = m[2]; }
     else if ((m = s.match(/^\s*(?:waiting (?:on|for))\s+([A-Z][a-z]+)\s*(?:to|for)?\s*(.*)$/i))) { owner = m[1]; s = m[2] ? `${m[2]} from ${m[1]}` : s; }
@@ -492,7 +516,7 @@ function parsePrompt(text) {
     s = s.replace(/\s{2,}/g, " ").replace(/^[\s,.-]+|[\s,.-]+$/g, "").replace(/^(i need to|i have to|need to|i must|remember to|todo:?|to)\s+/i, "");
     if (!s) s = part;
     const day = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-    return { title: s.charAt(0).toUpperCase() + s.slice(1), project, due: d.due, owner, source: "From your prompt: " + text.slice(0, 400), notes: `${day}: added from what you said: “${part.trim()}”.${owner ? ` ${owner} owes this; you're following up.` : ""}` };
+    return { words: part, title: s.charAt(0).toUpperCase() + s.slice(1), project, due: d.due, owner, priority, source: "From your prompt: " + text.slice(0, 400), notes: `${day}: added from what you said: “${part.trim()}”.${owner ? ` ${owner} owes this; you're following up.` : ""}` };
   });
 }
 
@@ -726,7 +750,7 @@ document.addEventListener("touchend", () => {
 // ---------- swipe (phone): right = done, left = tomorrow ----------
 let sw = null, swiped = false; const swUndo = new Map(); // task id -> due before a swipe to tomorrow
 document.addEventListener("touchstart", e => {
-  const r = e.target.closest(".task"); if (!r || r.classList.contains("qrow") || r.classList.contains("fixed") || e.target.closest("[data-tm]") || r.closest(".donelist") || e.touches.length > 1) return;
+  const r = e.target.closest(".task"); if (!r || r.classList.contains("qrow") || r.classList.contains("fixed") || e.target.closest("[data-tm],.grip") || r.closest(".donelist") || e.touches.length > 1) return;
   sw = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
 }, { passive: true });
 document.addEventListener("touchmove", e => {
@@ -764,11 +788,20 @@ document.addEventListener("touchmove", e => { const q = $("#sq"); if (q && e.tar
 
 // ---------- actions ----------
 let toastTimer;
-function toast(text, undo) {
-  document.querySelectorAll(".toast").forEach(t => t.remove());
+const clearToast = () => document.querySelectorAll(".toast").forEach(t => t.remove());
+// fn is what the button does: Undo, or another word such as Try again
+function toast(text, fn, word = "Undo", ms = fn ? 7000 : 4000) {
+  clearToast();
   const el = document.createElement("div"); el.className = "toast"; el.textContent = text;
-  if (undo) { const b = document.createElement("button"); b.textContent = "Undo"; b.onclick = () => { el.remove(); undo(); }; el.append(b); }
-  document.body.append(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), undo ? 7000 : 4000);
+  if (fn) { const b = document.createElement("button"); b.textContent = word; b.onclick = () => { el.remove(); fn(); }; el.append(b); }
+  document.body.append(el); clearTimeout(toastTimer); toastTimer = setTimeout(() => el.remove(), ms);
+}
+// Sends the kept words again, whether or not the task is still open
+async function resend(id) {
+  const text = unsent[id]; if (!text || !task(id)) return;
+  if (S.open === id && $("#say")) return $("#say").requestSubmit();
+  try { merge(await api(`tasks/${id}/msg`, "POST", { text })); } catch (e) { if (S.authed) toast("Still not sent. Your words are saved on the task.", () => resend(id), "Send again", 12000); return; }
+  S.notSent = 0; keepWords(id, ""); render(); toast("Sent to Claude", () => unsendTask(id, true));
 }
 async function unsendTask(id, quiet) {
   try { const t = await api(`tasks/${id}/unsend`, "POST"); const text = t.unsent; delete t.unsent; merge(t); render(); if (!quiet) toast("Message cancelled", async () => { merge(await api(`tasks/${id}/msg`, "POST", { text })); render(); }); } catch (e) {}
@@ -789,7 +822,8 @@ function removeTasks(ids) {
 async function update(id, patch, msg) {
   const t = task(id), old = { ...t }; if (patch.owner != null) S.tell = null;
   Object.assign(t, patch); render();
-  try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); return; }
+  try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); if (e.offline) toast("No internet. This was not saved.", () => update(id, patch, msg), "Try again", 12000); return; }
+  if (patch.priority) S.order = { ...S.order, ids: S.order.ids.filter(x => x !== t.id) }; // a new priority finds its new place in today's order
   if (patch.status && t.repeat) await load(); // the next copy of a repeating task comes or goes
   if (patch.status === "done" && msg) msg = doneNote(t) || msg;
   const back = Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]));
@@ -799,13 +833,13 @@ const reopen = id => update(id, { status: "todo" }, "Back on your list ↩");
 function stepTask(d) {
   const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(S.open);
   if (i < 0 || !seq[i + d]) { const p = $(".panel"); if (p) p.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-d * 14}px)` }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); return; }
-  stopRec(); S.dpick = false; S.open = seq[i + d]; S.draft = ""; S.showHist = false; S.fresh = d > 0 ? "next" : "prev"; render();
+  stopRec(); S.dpick = false; S.open = seq[i + d]; S.draft = unsent[S.open] || ""; S.showHist = false; S.fresh = d > 0 ? "next" : "prev"; render();
   const t = task(S.open); if (t.news) api(`tasks/${t.id}/seen`, "POST").then(x => { merge(x); }).catch(() => {});
 }
 async function openTask(id) {
   const t = task(id); if (!t) return;
-  S.open = t.id; S.draft = ""; S.voice = false; S.fresh = true; render();
-  if (t.news) { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); }
+  S.open = t.id; S.draft = unsent[t.id] || ""; S.voice = false; S.fresh = true; render();
+  if (t.news) { try { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); } catch (e) {} }
 }
 function closeTask() {
   // A task opened from search closes back to the results
@@ -820,7 +854,7 @@ function startRec(target = "draft") {
   if (!SR) { toast("Voice works in Safari and Chrome. On iPhone you can also tap the mic on your keyboard."); return; }
   const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = navigator.language || "en-US";
   const box = $("#" + target), base = (box.value ? box.value + " " : "");
-  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; const b = $("#" + target); if (b) { b.value = base + s; S[target] = b.value; } };
+  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; const b = $("#" + target); if (b) { b.value = base + s; S[target] = b.value; if (target !== "pdraft") keepWords(target === "nt" ? "nt" : S.open, b.value); } };
   r.onend = () => { S.rec = null; document.querySelectorAll(".mic").forEach(m => m.classList.remove("rec")); };
   r.onerror = e => { if (e.error !== "aborted" && e.error !== "no-speech") toast("Couldn't use the mic. Check the browser's mic permission."); };
   r.start(); S.rec = r; S.voice = true; const m = $(target === "pdraft" ? "[data-act=pmic]" : "[data-act=mic]"); if (m) m.classList.add("rec");
@@ -865,7 +899,7 @@ document.addEventListener("click", async e => {
   if (el.dataset.status) {
     if (el.dataset.status === "done" && task(S.open).status !== "done") { satisfy(el); setTimeout(() => update(S.open, { status: "done" }, cheer()), calm ? 0 : 420); return; }
     if (el.dataset.status === task(S.open).status) return;
-    if (el.dataset.status === "hold") return update(S.open, { status: "hold", ...(task(S.open).star ? { star: false } : {}) }, "On hold. It's off your open list.");
+    if (el.dataset.status === "hold") return update(S.open, { status: "hold" }, "On hold. It's off your open list.");
     return update(S.open, { status: el.dataset.status }, `Moved to ${WORD[el.dataset.status]}`);
   }
   const a = el.dataset.act;
@@ -877,13 +911,6 @@ document.addEventListener("click", async e => {
   if (a === "pmic") S.rec ? stopRec() : startRec("pdraft");
   if (a === "ntmic") S.rec ? stopRec() : startRec("nt");
   if (a === "undoadd") { const ids = S.added || []; S.added = null; S.adding = false; removeTasks(ids); }
-  if (a === "star") {
-    const t = task(S.open);
-    if (!t.star && S.tasks.filter(x => x.star && isOpen(x) && x.id !== t.id).length >= 3) { toast("Top 3 is full. Unstar one first."); return; }
-    if (!t.star) { ding(); }
-    return update(t.id, { star: !t.star }, t.star ? "Removed from Top 3" : "★ Added to Top 3");
-  }
-  if (a === "jump") { const to = document.getElementById(el.dataset.to); if (to) to.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
   if (a === "wins") { S.showWins = !S.showWins; return render(); }
   if (a === "det") { S.showDet = !S.showDet; return render(); }
   if (a === "src") { S.showSrc = !S.showSrc; return render(); }
@@ -892,7 +919,7 @@ document.addEventListener("click", async e => {
   if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "search") return openSearch();
-  if (a === "add") { S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
+  if (a === "add") { S.nt = unsent.nt || ""; S.addDue = S.addPrio = ""; S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
   if (a === "menu") { S.oq = null; S.menu = true; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "saved") { S.showSaved = !S.showSaved; render(); }
@@ -902,14 +929,15 @@ document.addEventListener("click", async e => {
   if (a === "toff") { const m = await api(`team/${encodeURIComponent(el.dataset.name)}`, "PATCH", { off: !(S.team.find(x => x.name === el.dataset.name) || {}).off }); S.team = S.team.map(x => x.name === m.name ? m : x); render(); toast(m.off ? `${m.name} can't sign in now` : `${m.name} can sign in again`, async () => { const r = await api(`team/${encodeURIComponent(m.name)}`, "PATCH", { off: !m.off }); S.team = S.team.map(x => x.name === r.name ? r : x); render(); }); }
   if (a === "copysetup") navigator.clipboard.writeText($("#setupmsg").value).then(() => toast("Copied. Send it privately."));
   if (a === "keydone") { S.newKey = null; render(); }
-  if (a === "logout") { await fetch("/x/logout"); S.authed = false; S.menu = false; S.share = null; S.lastSig = null; render(); }
+  if (a === "logout") { await fetch("/x/logout"); S.authed = false; unsent = {}; keepWords("nt", ""); S.menu = false; S.share = null; S.lastSig = null; render(); }
 });
 document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
+  if (e.target.id === "adddate") { S.addDue = e.target.value; return drawAddOpts(); }
   if (e.target.id === "f-due") { S.dpick = false; if (e.target.value) { mem.lastDay = e.target.value; remember(); } } const f = e.target.dataset.f; if (f === "due" && S.open && e.target.value) setDay(S.open, e.target.value, "Due date changed"); else if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
-  if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
+  if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
@@ -943,10 +971,18 @@ document.addEventListener("submit", async e => {
     stopRec();
     const v = $("#nt").value.trim(); if (!v) return $("#nt").focus();
     const items = parsePrompt(v); if (!items.length) return toast("I couldn't find a task in that. Try a short sentence.");
-    const btn = f.querySelector(".btn"); btn.disabled = true; btn.textContent = "Adding…";
+    // What you tapped fills the tasks whose words say nothing about it. With 1 task, your tap always wins.
+    const one = items.length === 1; for (const it of items) { if (S.addDue && (one || !it.due)) it.due = S.addDue; if (S.addPrio && (one || !it.priority)) it.priority = S.addPrio; }
+    const btn = f.querySelector(".btn"); btn.disabled = true; btn.textContent = "Adding…"; clearToast();
     const ids = [];
-    try { for (const it of items) { const t = await api("tasks", "POST", it); merge(t); ids.push(t.id); } } catch (err) {}
-    S.nt = ""; S.added = ids; S.fresh = "msg"; ding(); render();
+    try { for (const { words, ...it } of items) { const t = await api("tasks", "POST", it); merge(t); ids.push(t.id); } }
+    catch (err) {
+      if (!S.authed) return;
+      const left = items.slice(ids.length).map(x => x.words).join("\n"); S.nt = left; keepWords("nt", left);
+      if (!ids.length) { btn.disabled = false; btn.textContent = "Add"; return toast(err.offline ? "No internet. Your words are still here." : `${err.message || "Not added"}. Your words are still here.`, () => { const x = $("#add"); if (x) x.requestSubmit(); else { const b = $(".addbtn"); if (b) b.click(); } }, "Try again", 12000); }
+      S.added = ids; S.fresh = "msg"; render(); return toast(`${items.length - ids.length} not added. Tap + to find the words again.`, null, "", 12000);
+    }
+    S.nt = S.addDue = S.addPrio = ""; keepWords("nt", ""); S.added = ids; S.fresh = "msg"; ding(); render();
   }
   if (f.id === "psay") {
     stopRec();
@@ -956,9 +992,14 @@ document.addEventListener("submit", async e => {
   }
   if (f.id === "say") {
     stopRec();
-    const text = $("#draft").value.trim(); if (!text) return;
-    const voice = S.voice; S.draft = ""; S.voice = false; $("#draft").value = ""; $("#draft").blur();
-    const id = S.open; merge(await api(`tasks/${id}/msg`, "POST", { text, voice })); S.fresh = "msg"; render(); toast("Sent to Claude", () => unsendTask(id, true));
+    const id = S.open, text = $("#draft").value.trim(); if (!text || S.sending) return;
+    // The words stay in the box, and on this device, until the site has them
+    S.sending = id; S.notSent = 0; S.draft = text; keepWords(id, text); $("#draft").blur(); f.classList.add("sending");
+    let sent = false, err; try { merge(await api(`tasks/${id}/msg`, "POST", { text, voice: S.voice })); sent = true; } catch (e) { err = e; }
+    S.sending = 0; if (!S.authed) return;
+    if (!sent) { S.notSent = id; render(); return toast(err.offline ? "No internet. Your words are saved here." : `${err.message || "Not sent"}. Your words are saved here.`, () => resend(id), "Send again", 12000); }
+    S.voice = false; keepWords(id, ""); if (S.open === id) { S.draft = ""; if ($("#draft")) $("#draft").value = ""; S.fresh = "msg"; }
+    render(); toast("Sent to Claude", () => unsendTask(id, true));
   }
 });
 
@@ -968,5 +1009,5 @@ document.addEventListener("submit", async e => {
   if (k) { history.replaceState(null, "", "/"); await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: k[1] }) }).catch(() => {}); }
   load();
 })();
-setInterval(() => { if (document.hidden || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
+setInterval(() => { if (document.hidden || held || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });

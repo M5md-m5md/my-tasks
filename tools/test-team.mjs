@@ -28,13 +28,21 @@ a=(await x(S,'all')).d; let v=a.tasks.find(z=>z.id===m2.id);
 ok('salem sees Majlis',!!v&&v.owner===''&&v.giver==='Muhammad',v); ok('private parts hidden',!v.notes&&!v.source_text&&!v.msgs.length&&!v.ask&&!v.waiting&&!JSON.stringify(a).match(/secret|private details|my words|Chase|Management/i),v);
 ok('his tasks shown with name',a.tasks.some(z=>z.owner==='Muhammad'));
 const his=a.tasks.find(z=>z.owner==='Muhammad'); ok('salem cannot edit his',(await x(S,`tasks/${his.id}`,'PATCH',{title:'hack'})).s===400);
-ok('salem star ok',(await x(S,`tasks/${his.id}`,'PATCH',{star:true})).d.star===true&&!(await x(me,'all')).d.tasks.find(z=>z.id===his.id).star);
+ok('salem cannot set his priority',(await x(S,`tasks/${his.id}`,'PATCH',{priority:'high'})).s===400);
 ok('salem cannot archive given',(await x(S,`tasks/${m2.id}`,'PATCH',{archived:true})).s===400);
 ok('salem cannot move given',(await x(S,`tasks/${m2.id}`,'PATCH',{project:"Salem's own list"})).s===400);
 ok('salem edit status',(await x(S,`tasks/${m2.id}`,'PATCH',{status:'doing'})).d.status==='doing');
 for(const [p,b] of [['projects/NEP/share',{name:'Salem',on:true}],['team',{name:'Eve'}],['projects/Majlis/msg',{text:'x'}],['questions',{question:'x'}]]) ok('403 '+p,(await x(S,p,'POST',b)).s===403);
 ok('403 connector',(await x(S,'connector')).s===403);
 ok('no new projects',(await x(S,'tasks','POST',{title:'z',project:'Management'})).s===400);
+// priority, and today's own order
+const pr=(await x(me,'tasks','POST',{title:'Prio',project:'Priority test',due:new Date(Date.now()+4*36e5).toISOString().slice(0,10)})).d; ok('priority starts medium',pr.priority==='medium'&&!('star' in pr),pr);
+ok('priority high, low, back',(await x(me,`tasks/${pr.id}`,'PATCH',{priority:'High'})).d.priority==='high'&&(await t('masterkey','update_task',{id:pr.id,priority:'low'})).priority==='low'&&(await x(me,`tasks/${pr.id}`,'PATCH',{priority:'medium'})).d.priority==='medium');
+ok('wrong priority refused',(await x(me,`tasks/${pr.id}`,'PATCH',{priority:'asap'})).s===400); ok('old Top 3 = high',(await t('masterkey','update_task',{id:pr.id,star:true})).priority==='high');
+ok('no change shows no private parts',!('notes' in (await x(S,`tasks/${m2.id}`,'PATCH',{status:'doing'})).d)||!(await x(S,`tasks/${m2.id}`,'PATCH',{status:'doing'})).d.notes);
+const oo={day:pr.due,ids:[his.id,pr.id,pr.id]}; ok('order saved once each',JSON.stringify((await x(me,'order','POST',oo)).d.ids)===JSON.stringify([his.id,pr.id])&&(await x(me,'all')).d.order.ids.length===2);
+ok('order is personal',!(await x(S,'all')).d.order.ids.length&&(await x('','order','POST',oo)).s===401); ok('his claude sees the place',(await t('masterkey','list_tasks',{search:'Prio'})).tasks.find(z=>z.id===pr.id).place_today===2);
+await x(me,'order','POST',{day:'2020-01-01',ids:[pr.id]}); ok('yesterday order does not count',!('place_today' in (await t('masterkey','list_tasks',{search:'Prio'})).tasks.find(z=>z.id===pr.id))); await x(me,`tasks/${pr.id}`,'PATCH',{archived:true});
 // chat separate
 await x(S,`tasks/${m2.id}/msg`,'POST',{text:'salem note'});
 ok('salem chat private',!JSON.stringify((await x(me,'all')).d).includes('salem note')&&!JSON.stringify(await t('masterkey','inbox',{project:'Majlis'})).includes('salem note'));

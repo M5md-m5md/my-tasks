@@ -47,12 +47,12 @@
 /* newest message, approve buttons, bottom row */
 .olast{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:4px 0 14px;text-align:start;border-bottom:1px solid var(--line);font-size:16px}.olast b{flex:1;font-weight:400;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.olast span{display:grid;color:var(--q)}.olast>svg{width:16px!important;height:16px!important;opacity:.6}
 .oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oyes .osec{min-height:56px;border-radius:18px}
-.o4b{display:grid;grid-template-columns:repeat(4,1fr)}.o4b button{display:grid;justify-items:center;gap:3px;min-height:52px;align-content:center;font-size:13.5px;font-weight:500;color:var(--q);position:relative}.o4b svg{color:var(--ink)}.o4b .nd{position:absolute;top:5px;left:calc(50% + 9px);width:10px;height:10px;background:#D9A400}
+.o4b{display:grid;grid-template-columns:repeat(5,1fr)}.o4b .high,.o4b .high svg{color:var(--red)}.o4b button{display:grid;justify-items:center;gap:3px;min-height:52px;align-content:center;font-size:13.5px;font-weight:500;color:var(--q);position:relative}.o4b svg{color:var(--ink)}.o4b .nd{position:absolute;top:5px;left:calc(50% + 9px);width:10px;height:10px;background:#D9A400}
 /* motion */
 .inr{animation:inr .22s cubic-bezier(.2,.8,.2,1)}.inl{animation:inl .2s cubic-bezier(.2,.8,.2,1)}
 @keyframes inr{from{transform:translateX(26px);opacity:.4}}@keyframes inl{from{transform:translateX(-18px);opacity:.5}}
 /* messages sit at the top, clear of the X and the buttons */
-body:has(.op,#tellt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op,#tellt) .toast button{pointer-events:auto}
+body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op,#tellt,#nt) .toast button{pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.op *{animation:none!important}}
 .o4b.two{grid-template-columns:1fr 1fr}.op button:disabled{cursor:default}.op .ro .orow input{pointer-events:none}
 .orow input::-webkit-calendar-picker-indicator{display:none!important}
@@ -60,18 +60,18 @@ body:has(.op,#tellt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top)
 /* a row: the full title first, then project, date and the rest on a line below */
 .main .task{flex-wrap:wrap;row-gap:3px}
 .main .task .body{min-width:0}
-.main .task .rt{flex:0 0 100%;padding-inline-start:37px;gap:4px 8px;flex-wrap:wrap}
+.main .task .rt{flex:0 0 100%;padding-inline-start:41px;gap:4px 8px;flex-wrap:wrap}
 .main .list .task .pill{display:block;order:-2;max-width:60%;padding:0;background:none;font-size:14px;font-weight:450}
 .main .list .task .by{order:-3;font-size:14px;color:var(--dim)}
 .main .list .task .due{order:-1;font-size:14px}
 .main .task .by+*,.main .task .pill+.due{margin:0}
 .main .task .nudge{margin-inline-start:auto;min-height:36px;padding:0 15px;font-size:14px}
 .main .task .tg{margin:4px 0 2px}
-.main .task:has(.tg) .rt{padding-inline-start:37px}
+.main .task:has(.tg) .rt{padding-inline-start:41px}
 /* easier to read on the dark list */
 [data-theme=d] .list{--red:#FF9C8A;--blue:#7FB2F0;--amber:#F2B84B}
 /* the circle takes taps just around it too */
-.main .task .ring{position:relative}.main .task button.ring::before{content:"";position:absolute;inset:-12px -8px -12px -12px}
+.main .task .ring{position:relative;width:28px;height:28px}.main .task button.ring::before{content:"";position:absolute;inset:-13px -11px -13px -13px}
 /* one quiet line on top: what is done, and the project filter */
 .pwtop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:-6px 4px 8px}
 .pwtop.end{justify-content:flex-start}
@@ -94,3 +94,12 @@ body:has(.op,#tellt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top)
 /* Which project this task belongs to, right above its name */
 .oproj{margin:0 0 -11px;font-size:14px;font-weight:600;color:var(--q);overflow-wrap:anywhere}
 .main .list .task .chk{order:-4;font-size:13px}
+
+/* today in your own order: number, circle, words, 3 lines */
+.main .task.ord{display:grid;grid-template-columns:20px 28px 1fr 44px;column-gap:11px;row-gap:3px;padding-inline-start:12px}
+.ord .no,.ord .ring,.ord .grip{grid-row:1/3;align-self:center}.ord .grip{grid-column:4;align-self:stretch}.ord .body,.main .task.ord .rt{grid-column:3;padding:0}.ord .body:last-of-type:not(:has(+.rt)){grid-row:1/3}
+.main .list .task .fl{order:-5}
+/* the roadmap on 1 line */
+.roadl{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin-bottom:12px;padding:0 18px;border-radius:999px;background:var(--card);border:1px solid var(--gline);font-size:14px;text-align:start}
+.roadl b{font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.roadl span{flex:none;color:var(--dim)}.roadl i{flex:none;margin-inline-start:auto;font-style:normal;font-weight:600}
+@media(max-width:350px){.addw>*{font-size:14px;padding:0 5px}}

@@ -310,7 +310,6 @@ html{background:var(--bg)}
 .bav{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;background:linear-gradient(135deg,#2FA864,#1F6B40);box-shadow:0 3px 10px rgba(31,107,64,.3)}
 .sec.top{color:var(--amber)}
 .toplist{border-color:light-dark(rgba(196,127,0,.25),rgba(242,192,110,.25))}
-.star{color:#E0A100;margin-inline-end:6px}
 .starbtn{font-size:12.5px;font-weight:650;padding:5px 10px;border-radius:999px;background:var(--chip);color:var(--dim);flex:none;transition:transform .15s}
 .starbtn.on{background:var(--asoft);color:var(--amber)}
 .starbtn:active{transform:scale(.92)}
@@ -882,6 +881,31 @@ button,.task,.sitem,.pill,a.owork,a.rowork{-webkit-user-select:none;user-select:
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   input,textarea,.bub,.oask p,.otext p,.psum p,.srcbox,.qtext,.qctx{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 }
-.dfold.late{color:var(--red)}
 /* finished work under its day */
 .chk{flex:none;font-size:12.5px;font-weight:650;line-height:1.5;padding:2px 10px;border-radius:999px;background:#F2D04B;color:#1D2023}
+
+/* priority: only High and Low have a label */
+.fl{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:650;line-height:1.5}.fl::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor}
+.fl.high{color:var(--red)}.fl.low{color:var(--dim)}[data-theme=d] .list .fl.high{color:#FF9C8A}[data-theme=d] .list .fl.low{color:rgba(255,255,255,.6)}
+/* today in your own order: a number, and 3 lines to drag it by */
+.no{flex:none;min-width:22px;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:light-dark(#7A5C00,#F2D04B)}[data-theme=d] .list .no{color:#F2D04B}
+.grip{flex:none;width:44px;min-height:44px;margin-inline-end:-10px;display:grid;gap:4px;align-content:center;justify-content:center;touch-action:none;cursor:grab;-webkit-tap-highlight-color:transparent}
+.grip i{width:22px;height:2px;border-radius:2px;background:currentColor;opacity:.45}.grip:hover i{opacity:.8}
+.moving{user-select:none;-webkit-user-select:none}.moving .task{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.moving .lift{position:relative;z-index:3;transition:none;cursor:grabbing;border-radius:18px;border-color:transparent;background:light-dark(#fff,#3A3F45);box-shadow:0 12px 30px rgb(0 0 0/.38)}[data-theme=d] .list.moving .lift{background:#3A3F45}
+.lift .grip{cursor:grabbing}
+/* late tasks: the card on top */
+.okc.latec{background:light-dark(#F4C9C0,#55302A)}.okc.latec .okt small{color:light-dark(#7C2A1C,#FFB4A6)}.sec.late{color:light-dark(#A3301D,#FF9C8A)}
+/* Waiting: one line per person */
+.pfold{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:0 16px;font-size:16px;text-align:start}.pfold~.pfold{border-top:1px solid var(--line)}
+.pfold b{font-weight:600}.pfold em{font-style:normal;color:var(--dim)}.pfold i{margin-inline-start:auto;font-style:normal;font-size:14px;font-weight:600;color:var(--dim)}
+.pfold .nd{width:8px;height:8px;border-radius:50%;background:#F2D04B}
+/* the add sheet: when, and how important */
+.addo{display:grid;gap:7px}.addo small{font-size:13.5px;color:var(--dim)}.addo .addp{margin-bottom:2px}
+.addw{display:flex;gap:6px;margin-bottom:7px}.addp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.addw>*,.addp>*{position:relative;flex:1 1 auto;display:grid;place-items:center;min-height:46px;padding:0 8px;border-radius:14px;background:var(--chip);font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer}
+.addo .on{background:#F2D04B;color:#1D2023}.addw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.addw :has(input:focus-visible),.addw input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+/* a message that did not leave yet */
+.nosend{margin:0;padding:6px 18px 0;font-size:14px;font-weight:600;color:var(--red)}.composer.sending{opacity:.55;pointer-events:none}
+.pgrid.idle{margin-top:10px}.pgrid~.notesb{margin-top:18px}

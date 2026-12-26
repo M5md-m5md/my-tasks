@@ -25,7 +25,9 @@ const canEdit = t => isMine(t) || t.owner === NOBODY || t.giver === ME_NAME || l
 // Everyone in the project, plus anyone who has a task there but has not joined yet
 const peopleIn = name => [...new Set([...members(name), ...S.tasks.filter(t => t.project === name && isOpen(t) && t.owner !== NOBODY).flatMap(others).sort()])];
 const whoLine = t => !t.owner ? "" : t.owner === NOBODY ? "Nobody has this task yet." : isGiven(t) ? `${whoText(t)} ${does(t, "owns", "share")} this task. You follow up.` : `${whoText(t)} ${does(t, "owns", "share")} this task.`;
-const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || a.id - b.id;
+const PRIOS = [["high", "High"], ["medium", "Medium"], ["low", "Low"]];
+const prioN = t => t.priority === "high" ? 0 : t.priority === "low" ? 2 : 1;
+const byDue = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || prioN(a) - prioN(b) || a.id - b.id; // on the same day, high first
 const blocker = t => { const b = t.after ? task(t.after) : null; return b && b.status !== "done" ? b : null; };
 function doneNote(t) {
   const free = S.tasks.find(x => x.after === t.id && isOpen(x)); if (free) return `Done ✓ “${free.title}” can start now`;
@@ -282,6 +284,7 @@ document.addEventListener("click", async e => {
   if (k === "tellstop") return stopTell(id);
   if (k === "who") { tickWho(d.n); return drawWho(); }
   if (k === "whogo") { const a = S.ask, o = ownerFor(a.sel); S.ask = null; render(); return a.cur.length && o === ownerFor(a.cur) ? undefined : a.run(o); }
+  if (k === "prio") return ask("Priority", PRIOS.map(([p, l]) => ({ label: l, sub: p === "medium" ? "The normal one, no label" : "", on: (t.priority || "medium") === p, run: () => (t.priority || "medium") !== p && update(id, { priority: p }, `Priority: ${l}`) })));
   if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
   if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownersOf(x)[0], on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
   if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }

@@ -1,6 +1,6 @@
 "use strict";
-// The lists: My Work in 3 parts (what needs your OK, what is due today, the rest folded), and Waiting.
-// The phone pages are here; laptops lay out the same parts in workView() and waitingView() in app.js.
+// The lists: My Work (cards on top for what is late or has no date, then today in your order, the rest folded) and Waiting (late first, then people).
+// The phone page of My Work is here; workView() in app.js lays out the same parts on a laptop, and waitingView() does both sizes.
 // Loaded before app.js; styles are in phone.css and laptop.css.
 const inPf = t => !S.pf || t.project === S.pf;
 // Finished work that waits for your OK sits under its day, like any other task. With no day, it goes in the yellow card on top, with every other task of yours that has no date.
@@ -14,25 +14,40 @@ const noDay = t => canApprove(t) && !placed(t);
 const onList = t => placed(t) || (isMine(t) && isOpen(t) && t.status !== "check"); // what My Work shows by day
 const needsDay = t => noDay(t) || (onList(t) && !t.due); // on hold is left out: it has no date on purpose
 const undated = () => S.tasks.filter(t => needsDay(t) && inPf(t)).sort((a, b) => noDay(b) - noDay(a) || todayRank(a) - todayRank(b) || a.id - b.id);
-// Only what is due today: starred first, then started. A task that waits for another one goes last.
-const todayRank = t => blocker(t) ? 3 : t.star ? 0 : t.status === "doing" ? 1 : 2;
-const dueToday = open => open.filter(t => bucket(t.due) === "today").sort((a, b) => todayRank(a) - todayRank(b) || a.id - b.id);
+// Only what is due today. A day starts with High on top, then started work; a task that waits for another one goes last.
+// Once you drag a task, your order wins until the day ends. A task that comes later takes its place after the last one that matters as much.
+const level = t => blocker(t) ? 3 : prioN(t), todayRank = t => level(t) * 2 + (t.status === "doing" ? 0 : 1);
+function dueToday(open) {
+  const list = open.filter(t => bucket(t.due) === "today").sort((a, b) => todayRank(a) - todayRank(b) || a.id - b.id), mine = S.order.day === addDays(0) ? S.order.ids : [];
+  const out = mine.map(id => list.find(t => t.id === id)).filter(Boolean);
+  for (const t of list) if (!out.includes(t)) out.splice(out.map(x => level(x) <= level(t)).lastIndexOf(true) + 1, 0, t);
+  return out;
+}
+// ids = the tasks you see, in their new order. With a project filter on, the hidden ones keep their places.
+async function saveOrder(ids) {
+  const old = S.order, all = dueToday(S.tasks.filter(t => (onList(t) || noDay(t)) && !needsDay(t))).map(t => t.id), next = [...ids];
+  S.order = { day: addDays(0), ids: all.map(id => ids.includes(id) ? next.shift() : id) }; S.ordering = (S.ordering || 0) + 1; render();
+  try { await api("order", "POST", S.order); } catch (e) { S.order = old; render(); if (e.offline) toast("No internet. Your order was not saved.", () => saveOrder(ids), "Try again", 12000); }
+  S.ordering--;
+}
 
-// What the yellow card holds: "work" = everything of yours with no date, "waiting" = other people's work, "p:Name" = one project
-const okFor = where => where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
-const okRow = (t, where) => row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
+// What a card on top holds: "late" and "work" (no date) are yours, "waiting" (finished) and "nodate" are other people's, "p:Name" = what one project has for your OK
+const isLate = t => !!t.due && t.due < addDays(0);
+const theirNoDate = t => isGiven(t) && isOpen(t) && !canApprove(t) && !t.due;
+const okFor = where => where === "late" ? workParts().open.filter(isLate).sort(byDue) : where === "nodate" ? S.tasks.filter(t => theirNoDate(t) && inPf(t)).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
+const CARD = { late: ["is late", "are late"], work: ["needs a date", "need a date"], nodate: ["needs a date", "need a date"] };
+const okRow = (t, where) => where === "late" ? row(t) : where === "nodate" ? row(t, { sub: esc(whoText(t)), showDue: false }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
 function okCard(list, where) {
   if (!list.length) return "";
-  const open = S.okList === where, n = list.length, s = n > 1 ? "" : "s", work = where === "work";
-  return `<div class="okc"><button class="okt" data-pw="oklist" data-k="${where}" aria-expanded="${open}"><b>${n} need${s} ${work ? "a date" : "your OK"}</b><small>${work ? "" : "No day picked. "}${open ? "Hide the list" : "See the list"}</small></button><button class="okgo" data-pw="start" data-k="${where}">${n > 1 ? "Start" : "Open"}</button></div>
+  const open = S.okList === where, n = list.length, say = CARD[where] || ["needs your OK", "need your OK"];
+  return `<div class="okc ${where === "late" ? "latec" : ""}"><button class="okt" data-pw="oklist" data-k="${where}" aria-expanded="${open}"><b>${n} ${say[n > 1 ? 1 : 0]}</b><small>${CARD[where] ? "" : "No day picked. "}${open ? "Hide the list" : "See the list"}</small></button><button class="okgo" data-pw="start" data-k="${where}">${n > 1 ? "Start" : "Open"}</button></div>
     ${open ? `<div class="list">${list.map(t => okRow(t, where)).join("")}</div>` : ""}`;
 }
-const FOLDS = [["late", "Late", t => bucket(t.due) === "late"], ["soon", "Coming up", t => t.due > addDays(0)]];
-function fold2(k, label, list) {
+function soonFold(rest) {
+  const list = rest.filter(t => !isLate(t)), open = (S.folds || []).includes("soon");
   if (!list.length) return "";
-  const open = (S.folds || []).includes(k);
-  return `<button class="dfold lf ${k}" data-pw="fold" data-k="${k}" aria-expanded="${open}">${label} <span class="n">${list.length}</span>${list.some(t => t.news) ? '<u class="nd" title="New reply"></u>' : ""}<i>${open ? "Hide" : "Show"}</i></button>
-    ${open ? k === "soon" ? grouped(list) : `<div class="list">${list.map(t => row(t)).join("")}</div>` : ""}`;
+  return `<button class="dfold lf soon" data-pw="fold" data-k="soon" aria-expanded="${open}">Coming up <span class="n">${list.length}</span>${list.some(t => t.news) ? '<u class="nd" title="New reply"></u>' : ""}<i>${open ? "Hide" : "Show"}</i></button>
+    ${open ? grouped(list) : ""}`;
 }
 function doneCounts() {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
@@ -48,23 +63,22 @@ function workParts() {
   return { todo, open, today, rest: open.filter(t => !today.includes(t)).sort(byDue) };
 }
 const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span></div>` +
-    (today.length ? `<div class="list">${today.map(t => row(t, { showDue: false })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.length ? "Your other tasks are below." : "Pick a day for the tasks above."}</span></div>`)
+    (today.length ? `<div class="list">${today.map((t, i) => row(t, { showDue: false, no: today.length > 1 ? i + 1 : 0 })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.some(t => !isLate(t)) ? "Your other tasks are below." : rest.length ? "Your late tasks are above." : "Pick a day for the tasks above."}</span></div>`)
   : `<div class="empty"><b>All clear</b><span>Tap + to add a task.</span></div>`;
-const restFolds = rest => FOLDS.map(([k, label, f]) => fold2(k, label, rest.filter(f))).join("");
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
-  return head("My Work", "", "", true) + askCards() + doneLine(projFilter(todo)) + okCard(ok, "work") + todayList(today, rest, ok) + restFolds(rest) +
+  return head("My Work", "", "", true) + askCards() + doneLine(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold();
 }
 // A task 2 people share shows under each of them, with the other name on it
 const withLine = (t, n) => { const l = ownersOf(t).filter(x => x !== n); return l.length ? `With ${esc(andList(l))}` : ""; };
-// Waiting: only what others still have to do. What they finished waits for your OK in the card on top.
-const waitParts = theirs => ({ pool: theirs.filter(t => !canApprove(t) && inPf(t)), ok: okFor("waiting") });
-function phoneWaiting(theirs) {
-  const { pool, ok } = waitParts(theirs), people = [...new Set(pool.flatMap(ownersOf))].sort();
-  return head("Waiting on others", "", "", true) + `<div class="pwtop end">${projFilter(theirs)}</div>` + okCard(ok, "waiting") +
-    (people.length ? people.map(p => { const rows = pool.filter(t => hasOwner(t, p)); return `<div class="sec" id="who-${esc(p)}">${esc(p)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { nudge: true, sub: withLine(t, p) })).join("")}</div>`; }).join("")
-      : `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t)));
+// Waiting: the late ones first, whoever has them. The rest is folded by person, the busiest first.
+function waitList(pool) {
+  if (!pool.length) return `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`;
+  const late = pool.filter(isLate).sort(byDue), rest = pool.filter(t => !isLate(t)).sort(byDue), open = S.folds || [];
+  const people = [...new Set(rest.flatMap(ownersOf))].map(p => [p, rest.filter(t => hasOwner(t, p))]).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  return (late.length ? `<div class="sec late" id="wlate">Late <span class="n">${late.length}</span></div><div class="list">${late.map(t => row(t, { nudge: true, sub: esc(whoText(t)) })).join("")}</div>` : "") +
+    (people.length ? `<div class="sec">${late.length ? "Everything else" : "By person"} <span class="n">${rest.length}</span></div><div class="list">${people.map(([p, l]) => { const on = open.includes("w:" + p); return `<button class="pfold" id="who-${esc(p)}" data-pw="fold" data-k="w:${esc(p)}" aria-expanded="${on}">${face(p, "s")}<b>${esc(p)}</b><em>${l.length}</em>${l.some(t => t.news) ? '<u class="nd" title="New reply"></u>' : ""}<i>${on ? "Hide" : "Show"}</i></button>${on ? l.map(t => row(t, { nudge: true, sub: withLine(t, p) })).join("") : ""}`; }).join("")}</div>` : "");
 }
 
 // ---------- the work behind an approval: 1 tap to open it ----------
@@ -92,7 +106,8 @@ function workRow(t, edit) {
 // A picked day brings the next task with no date; after the last one the pop-up closes
 function setDay(id, due, msg) {
   const seq = (S.seq || []).filter(x => task(x)), next = task(seq[seq.indexOf(id) + 1]);
-  if (S.open === id && due && (inRun() || needsDay(task(id)))) { if (next && (inRun() || needsDay(next))) stepTask(1); else closeTask(); }
+  const bare = t => needsDay(t) || theirNoDate(t);
+  if (S.open === id && due && (inRun() || bare(task(id)))) { if (next && (inRun() || bare(next))) stepTask(1); else closeTask(); }
   return update(id, { due }, msg);
 }
 // ---------- going through the card one task at a time ----------
@@ -102,17 +117,58 @@ function runCount(t) {
   const at = S.run.indexOf(t.id);
   return `<span class="orun">${at + 1} of ${S.run.length}${at < S.run.length - 1 ? `<button data-act="next">Skip</button>` : ""}</span>`;
 }
+// ---------- your order for today: drag a task by the 3 lines ----------
+let held = null; // the task in your hand
+document.addEventListener("pointerdown", e => {
+  const g = e.target.closest(".grip"); if (!g || e.button || held) return;
+  e.preventDefault(); if (document.activeElement && document.activeElement !== g) document.activeElement.blur();
+  const r = g.closest(".task"), rows = [...r.parentElement.querySelectorAll(":scope>.task")], from = rows.indexOf(r);
+  const D = held = { r, rows, from, to: from, id: e.pointerId, y: e.clientY, at: e.clientY, top0: scrollY, box: rows.map(x => [x.offsetTop, x.offsetHeight]) };
+  try { g.setPointerCapture(e.pointerId); } catch (err) {}
+  r.classList.add("lift"); r.parentElement.classList.add("moving"); if (navigator.vibrate) navigator.vibrate(8);
+  // Near the top or bottom edge the page moves along
+  const roll = () => { if (held !== D) return; const low = innerHeight - (PHONE.matches ? 130 : 60), dy = D.at < Math.min(90, D.y) ? D.at - 90 : D.at > Math.max(low, D.y) ? D.at - low : 0; if (dy) { scrollBy(0, dy / 8); dragTo(D); } requestAnimationFrame(roll); }; roll();
+});
+function dragTo(D) {
+  const [t0, h] = D.box[D.from], last = D.box[D.box.length - 1], dy = Math.max(D.box[0][0] - t0, Math.min(last[0] + last[1] - t0 - h, D.at - D.y + scrollY - D.top0));
+  D.to = D.box.filter(([t, x], i) => i !== D.from && (i < D.from ? t + x / 2 < t0 + dy : t + x / 2 < t0 + dy + h)).length;
+  D.r.style.transform = `translateY(${dy}px)`;
+  D.rows.forEach((x, i) => { const go = i === D.from ? 0 : i > D.from && i <= D.to ? -h : i < D.from && i >= D.to ? h : 0; if (i !== D.from) x.style.transform = go ? `translateY(${go}px)` : ""; x.querySelector(".no").textContent = (i === D.from ? D.to : i - (go < 0) + (go > 0)) + 1; });
+}
+document.addEventListener("pointermove", e => { const D = held; if (D && e.pointerId === D.id) { D.at = e.clientY; dragTo(D); } });
+function dropRow(e, keep) {
+  const D = held; if (!D || e.pointerId !== D.id) return; held = null;
+  const ids = D.rows.map(x => +x.dataset.open); ids.splice(D.to, 0, ids.splice(D.from, 1)[0]);
+  if (keep && D.to !== D.from) saveOrder(ids); else render();
+}
+document.addEventListener("pointerup", e => dropRow(e, true));
+document.addEventListener("pointercancel", e => dropRow(e, false));
+document.addEventListener("keydown", e => {
+  const g = e.target.closest && e.target.closest(".grip"), d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0; if (!g || !d) return;
+  e.preventDefault(); const id = +g.closest(".task").dataset.open, ids = [...g.closest(".list").querySelectorAll(":scope>.task")].map(x => +x.dataset.open), i = ids.indexOf(id);
+  if (i + d < 0 || i + d >= ids.length) return;
+  ids.splice(i + d, 0, ids.splice(i, 1)[0]); saveOrder(ids); const b = document.querySelector(`.ord[data-open="${id}"] .grip`); if (b) b.focus();
+});
 document.addEventListener("click", async e => {
+  if (e.target.closest(".grip")) return e.stopImmediatePropagation(); // letting go of the 3 lines does not open the task
   const el = e.target.closest("[data-pw]"); if (!el || swiped) return;
   e.stopImmediatePropagation();
   const k = el.dataset.pw, v = el.dataset.k;
   if (k === "link") return; // the browser opens it; the row stays closed
   if (k === "change") { const d = $("#draft"); d.placeholder = "What should change?"; return d.focus(); }
   if (k === "goto") {
-    if (v !== "today" && !(S.folds || []).includes(v)) { S.folds = [...(S.folds || []), v]; render(); }
-    const to = v === "today" ? $("#today") : document.querySelector(`.lf[data-k="${v}"]`);
+    if (v === "late") { S.okList = "late"; render(); }
+    else if (v !== "today" && !(S.folds || []).includes(v)) { S.folds = [...(S.folds || []), v]; render(); }
+    const to = v === "today" ? $("#today") : v === "late" ? $(".latec") : document.querySelector(`.lf[data-k="${v}"]`);
     return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }
+  if (k === "jump") { // a person in the side column: open their part, or go to the late list if that is all they have
+    if (!(S.folds || []).includes("w:" + v)) { S.folds = [...(S.folds || []), "w:" + v]; render(); }
+    const to = document.getElementById("who-" + v) || $("#wlate"); return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  }
+  if (k === "road") { S.road = S.road === v ? "" : v; return render(); }
+  if (k === "addday") { S.addDue = S.addDue === v ? "" : v; return drawAddOpts(); }
+  if (k === "addprio") { S.addPrio = v === "medium" ? "" : v; return drawAddOpts(); }
   if (k === "oklist") { S.okList = S.okList === v ? "" : v; return render(); }
   if (k === "sum") { S.showSum = !S.showSum; return render(); }
   if (k === "fold") { const f = S.folds || []; S.folds = f.includes(v) ? f.filter(x => x !== v) : [...f, v]; return render(); }

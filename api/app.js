@@ -97,16 +97,16 @@ async function seeTask(who, id) {
   if (!canSeeTask(who, t, await projectMap())) throw new UserError(`No task with id ${id}.`);
   return t;
 }
-// Muhammad's chat with Claude, his star and "your part" (ask) live on the task itself; a colleague's live in t.per[name], so each person's stay private.
-const mineOf = (t, who) => who === ME ? t : ((t.per = t.per || {})[who] = t.per[who] || { msgs: [], waiting: false, news: false, star: false, ask: "" });
+// Muhammad's chat with Claude and "your part" (ask) live on the task itself; a colleague's live in t.per[name], so each person's stay private.
+const mineOf = (t, who) => who === ME ? t : ((t.per = t.per || {})[who] = t.per[who] || { msgs: [], waiting: false, news: false, ask: "" });
 // One task the way `who` sees it: their own tasks have owner "". Details and Source of tasks Muhammad made stay with him.
 function viewTask(t, who) {
-  const { per, was, rday, nextId, linkBy, tell, ...x } = t;
+  const { per, was, rday, nextId, linkBy, tell, star, ...x } = t; // star = the old Top 3
   x.giver = giverName(t); x.maker = makerName(t);
-  x.steps = t.steps || []; x.after = t.after || 0; x.repeat = t.repeat || ""; x.link = t.link || ""; x.star = !!t.star; // older tasks lack these, and Undo needs a value to go back to
+  x.steps = t.steps || []; x.after = t.after || 0; x.repeat = t.repeat || ""; x.link = t.link || ""; x.priority = t.priority || "medium"; // older tasks lack these, and Undo needs a value to go back to
   if (who === ME) return tell ? { ...x, tell } : x;
   const own = (per || {})[who] || {};
-  Object.assign(x, { owner: same(ownerName(t), who) ? "" : ownerName(t), msgs: own.msgs || [], waiting: !!own.waiting, news: !!own.news, star: !!own.star, ask: own.ask || "" });
+  Object.assign(x, { owner: same(ownerName(t), who) ? "" : ownerName(t), msgs: own.msgs || [], waiting: !!own.waiting, news: !!own.news, ask: own.ask || "" });
   if (!same(linkBy || ME, who)) x.link = ""; // a link Muhammad's side added stays with him
   if (same(x.maker, who)) return x;
   x.source = x.source_chat = x.source_text = "";
@@ -156,7 +156,20 @@ function normOwner(s) {
 }
 const normLink = s => { const v = clean(s, 500); if (v && !/^https:\/\/[^\s"<>]+$/.test(v)) throw new UserError("The link must start with https://"); return v; };
 function blankTask(a) {
-  return { id: a.id, title: clean(a.title), about: clean(a.about), project: clean(a.project, 60) || "General", status: a.status ? normStatus(a.status) : "todo", due: normDue(a.due), owner: normOwner(a.owner), link: normLink(a.link), linkBy: a.maker || ME, source: clean(a.source, 500), source_chat: clean(a.source_chat, 160), source_text: clean(a.source_text, 2000), notes: clean(a.notes, 6000), now: clean(a.now, 300), ask: clean(a.ask, 300), next: clean(a.next, 300), created: now(), updated: now(), by: a.by, msgs: [], waiting: false, news: false, history: [{ at: now(), by: a.by, text: "Created" }], giver: a.giver || ME, maker: a.maker || ME, steps: normSteps(a.steps), after: 0, repeat: normRepeat(a.repeat) };
+  return { id: a.id, title: clean(a.title), about: clean(a.about), project: clean(a.project, 60) || "General", status: a.status ? normStatus(a.status) : "todo", due: normDue(a.due), owner: normOwner(a.owner), link: normLink(a.link), linkBy: a.maker || ME, source: clean(a.source, 500), source_chat: clean(a.source_chat, 160), source_text: clean(a.source_text, 2000), notes: clean(a.notes, 6000), now: clean(a.now, 300), ask: clean(a.ask, 300), next: clean(a.next, 300), created: now(), updated: now(), by: a.by, msgs: [], waiting: false, news: false, history: [{ at: now(), by: a.by, text: "Created" }], giver: a.giver || ME, maker: a.maker || ME, steps: normSteps(a.steps), after: 0, repeat: normRepeat(a.repeat), priority: normPriority(a.priority ?? (a.star ? "high" : "")) };
+}
+// High, medium or low. Medium is the normal one, so it is stored as "" and the site shows no label for it.
+function normPriority(v) {
+  const s = clean(v, 20).toLowerCase(), map = { "": "", medium: "", normal: "", high: "high", urgent: "high", low: "low" };
+  if (!(s in map)) throw new UserError(`Priority must be high, medium or low, got "${v}".`);
+  return map[s];
+}
+// The order a person dragged their tasks into. It counts for that day only; the next day starts in priority order again.
+async function dayOrder(who) { try { return JSON.parse(await redis("HGET", "mt:order", who) || "null") || { day: "", ids: [] }; } catch (e) { return { day: "", ids: [] }; } }
+async function setOrder(who, a) {
+  const day = normDue(a.day), ids = [...new Set((Array.isArray(a.ids) ? a.ids : []).map(Number).filter(n => n > 0))].slice(0, 200);
+  if (!day) throw new UserError("Say which day this order is for.");
+  await redis("HSET", "mt:order", who, JSON.stringify({ day, ids })); return { day, ids };
 }
 const REPEATS = ["", "day", "week", "month"];
 function normRepeat(v) {
@@ -249,10 +262,9 @@ function handOver(t, before, a, person) {
 async function updateTask(person, id, a, who = person) {
   const t = await seeTask(person, id), said = [], map = await projectMap();
   if (person !== ME) {
-    const own = mineOf(t, person), { star, ask, ...rest } = a; a = rest; // these two are personal, so they need no right to change the task
-    if (star != null) own.star = !!star;
+    const own = mineOf(t, person), { ask, ...rest } = a; a = rest; // this one is personal, so it needs no right to change the task
     if (ask != null) own.ask = clean(ask);
-    if (star != null || ask != null) await saveTask(t);
+    if (ask != null) await saveTask(t);
     if (!Object.keys(a).length) return viewTask(t, person);
     if (!canEditTask(person, t, map)) throw new UserError(`Only ${ownerName(t)} can change this task.`);
     if (a.archived != null && !same(giverName(t), person)) throw new UserError(`Only ${giverName(t)} can remove this task.`);
@@ -286,18 +298,19 @@ async function updateTask(person, id, a, who = person) {
       handOver(t, before, a, person);
     }
   }
-  if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { t.status = s; if (s === "done") t.doneAt = now(); else delete t.doneAt; if (s === "hold") t.star = false;
+  if (a.status != null) { const s = normStatus(a.status); if (s !== t.status) { t.status = s; if (s === "done") t.doneAt = now(); else delete t.doneAt;
     // A finished repeating task leaves its next copy behind; taking "done" back removes that copy again
     if (s === "done" && t.repeat) t.nextId = await nextCopy(t, who);
     else if (s !== "done" && t.nextId) { const n = await oneTask(t.nextId).catch(() => null); if (n && !n.archived && n.status === "todo") { n.archived = true; await saveTask(n); } t.nextId = 0; }
     said.push(`moved to ${WORD[s]}`); } }
   if (a.notes != null) { const v = clean(a.notes, 6000); if (v !== (t.notes || "")) { t.notes = v; said.push("updated the details"); } }
   if (a.add_note != null && clean(a.add_note)) { const d = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); t.notes = clean(`${t.notes ? t.notes + "\n" : ""}${d}: ${clean(a.add_note, 1500)}`, 6000); said.push("added to the details"); }
-  if (a.star != null && !!a.star !== !!t.star) { t.star = !!a.star; said.push(t.star ? "added to Top 3" : "removed from Top 3"); }
+  if (a.priority == null && a.star != null) a = { ...a, priority: a.star ? "high" : "medium" }; // chats that still know the old Top 3
+  if (a.priority != null) { const v = normPriority(a.priority); if (v !== (t.priority || "")) { t.priority = v; said.push(`priority → ${v || "medium"}`); } }
   if (a.archived != null && !!a.archived !== !!t.archived) { t.archived = !!a.archived; said.push(t.archived ? "removed" : "restored"); }
   // An approved message that is still waiting is dropped when the task leaves that person, is done or is removed
   if (t.tell && t.tell.state !== "sent" && (t.archived || t.status === "done" || !t.tell.to.every(n => owns(t, n)))) delete t.tell;
-  if (!said.length) return t;
+  if (!said.length) return viewTask(t, person);
   t.updated = now(); t.by = who;
   if (said.length) addHistory(t, who, said.join(", "));
   await saveTask(t); await logTask(who, `${said.join(", ")} · “${t.title}”`, t);
@@ -339,7 +352,7 @@ async function tellResult(id, a, who) {
   t.updated = now(); t.by = who; await saveTask(t); await log(who, `${problem ? "could not tell" : "told"} ${t.tell.to.join(", ")} on Slack · “${t.title}”`); return viewTask(t, ME);
 }
 async function nextCopy(t, who) {
-  const n = blankTask({ title: t.title, about: t.about, project: t.project, owner: t.owner, giver: giverName(t), maker: makerName(t), source: t.source, source_chat: t.source_chat, source_text: t.source_text, repeat: t.repeat, steps: (t.steps || []).map(x => ({ t: x.t, done: false })), due: nextDue(t.due, t.repeat, t.rday), id: await redis("INCR", "mt:seq"), by: who });
+  const n = blankTask({ title: t.title, about: t.about, project: t.project, owner: t.owner, giver: giverName(t), maker: makerName(t), source: t.source, source_chat: t.source_chat, source_text: t.source_text, repeat: t.repeat, priority: t.priority, steps: (t.steps || []).map(x => ({ t: x.t, done: false })), due: nextDue(t.due, t.repeat, t.rday), id: await redis("INCR", "mt:seq"), by: who });
   if (t.rday) n.rday = t.rday;
   await saveTask(n); return n.id;
 }
@@ -601,7 +614,7 @@ const F = {
   steps: { type: "array", description: "Small steps inside the task, in order. Replaces the whole list, so send every step. The card shows how many are done, like 2/5.", items: { type: "object", properties: { t: { type: "string" }, done: { type: "boolean" } }, required: ["t"] } },
   after: { type: "number", description: "WAITS FOR: id of the task in the same project that must be done first. 0 = waits for nothing." },
   repeat: { type: "string", enum: ["", "day", "week", "month"], description: "Repeats every day, week or month. When it is done, the site adds the next one by itself. Empty = does not repeat." },
-  star: { type: "boolean", description: "Top 3: Muhammad's most important tasks, pinned on top of My Work. Max 3 open starred tasks." },
+  priority: { type: "string", enum: ["high", "medium", "low"], description: "PRIORITY: how important it is. Medium is the normal one; leave it out unless he says, or the deadline and what it blocks clearly show, that it is high or low. Keep high rare, so it stands out. His day starts with the high ones on top." },
   add_note: { type: "string", description: "Append one line to the task's details; the site adds the date, so don't start with one (e.g. 'Salem confirmed the 8 Jan date')." },
 };
 const Q_COMMON = [
@@ -609,7 +622,7 @@ const Q_COMMON = [
   { name: "list_questions", description: "Questions and their answers. Filter by project, status (open, discussing, answered, saved; comma-separated for several), asked_by, search words, or since (ISO time: changed since then). Answered and Saved in master ones carry the final answer.", inputSchema: { type: "object", properties: { project: { type: "string" }, status: { type: "string" }, asked_by: { type: "string" }, search: { type: "string" }, since: { type: "string" } } }, annotations: { title: "List questions", readOnlyHint: true } },
   { name: "get_question", description: "One question in full: context, answer, notes, where it is saved in the master, history, and any similar question or master text found when it was asked.", inputSchema: { type: "object", properties: { number: { type: "number" } }, required: ["number"] }, annotations: { title: "Get question", readOnlyHint: true } },
 ];
-const TF = (({ star, ...x }) => ({ ...x,
+const TF = (x => ({ ...x,
   project: { type: "string", description: "A project shared with you, spelled as in list_projects. Empty = your own private list." },
   owner: { type: "string", description: "Who does it. Empty = you. A name = someone in that project; several names with commas = they share it. 'nobody' = unassigned." },
   ask: { type: "string", description: "YOUR PART: the exact thing you must do next, one short line with a deadline if any. Only you see it. Empty when nothing is needed." },
@@ -653,11 +666,11 @@ const TOOLS = [
   { name: "mark_saved", description: "After an answered question is written into the master plan: mark it Saved in master, with the master section (e.g. 'Overview · Open questions') and a link. The team then sees where it lives.", inputSchema: { type: "object", properties: { number: { type: "number" }, master_section: { type: "string" }, master_link: { type: "string" } }, required: ["number", "master_section"] }, annotations: { title: "Mark saved in master" } },
   { name: "update_question", description: "Fix a question: edit its wording, change status (open, discussing, answered, saved), add a note, or remove it (archived true, e.g. a duplicate). Send only what changes.", inputSchema: { type: "object", properties: { number: { type: "number" }, question: { type: "string" }, status: { type: "string", enum: QSTATUS }, note: { type: "string" }, archived: { type: "boolean" } }, required: ["number"] }, annotations: { title: "Update question", destructiveHint: false } },
 ];
-const INSTRUCTIONS = `Muhammad's work board: every task across all his projects, used by Claude chats in any project as his personal assistant. Muhammad does not type tasks himself: after a meeting or a brainstorm, add the action items with add_tasks (project, about, due date and owner when known). Tasks with an owner other than Muhammad are ones he is following up on: track their due dates and remind him. Statuses: todo, doing, hold (On hold), check (finished, waiting for his OK), done (only after he approves). When work is paused, set status hold, say in now why and until when, clear the old due date, clear ask unless he must still decide something, and don't chase it; when it starts again, set it back to todo or doing. Keep each project's roadmap (set_roadmap) and key links (add_file) current. Muhammad is not technical. Every task card must answer at a glance: where it is (now), what he must check or decide (ask), what happens next (next). Use plain words: no variable names, IDs, deploy codes or jargon; say what it means for him. Every task records where it came from: always set source_text (the exact words that started it), source_chat (the Claude project and chat name, or the meeting) and source (the link, when you have one). Muhammad opens the Source section of a task to see this. When a task moves to check, set link to the finished work, so he can open it from the task before he approves. Muhammad never types Details himself: they are a short summary of the task that you write and keep current. Write details, about and replies in the Majlis voice: the point in the first line; one idea per line; short sentences (25 words or fewer) in active voice and simple present or past tense; common words, no greetings, filler, idioms or slang; always the word \"task\"; numbers as digits, dates as \"Thu 17 Dec\", times as \"2:00 PM\"; make any ask obvious, and put its deadline in due, never in the words, so a task has 1 date; bring a fix with every problem. When you add tasks, give each a notes summary (what it is, why, who). Keep each task's details current: whenever you learn something about a task (background, decisions, who's involved, links, what's left), save it with add_note or notes, so any chat can answer questions about it later; read get_task before answering about a task. When you work on a task, post a short update with reply_on_task. Each morning, write a short brief with set_brief. Muhammad can star up to 3 tasks (Top 3); respect them when suggesting what to do first. When he asks for a nudge on someone else's task, draft a polite follow-up message he can send himself (never send it). Notes are locked per project: read and answer only the notes of the project this chat looks after, with its own code (see inbox). If the site refuses, stop and tell Muhammad; never look for another way in. Check inbox for messages he left on tasks and for whole-project updates (one message covering many tasks: apply them with update_tasks/add_tasks, then reply_on_project with what changed). Colleagues can also add their own tasks in projects he shares: giver says who gave a task. A task whose owner and giver are both a colleague is their own work, so don't chase it unless he asks. Use steps for a task with several parts, after when it can't start before another task is done, and repeat for daily, weekly or monthly work. Dates are Dubai time (UTC+4).`;
+const INSTRUCTIONS = `Muhammad's work board: every task across all his projects, used by Claude chats in any project as his personal assistant. Muhammad does not type tasks himself: after a meeting or a brainstorm, add the action items with add_tasks (project, about, due date and owner when known). Tasks with an owner other than Muhammad are ones he is following up on: track their due dates and remind him. Statuses: todo, doing, hold (On hold), check (finished, waiting for his OK), done (only after he approves). When work is paused, set status hold, say in now why and until when, clear the old due date, clear ask unless he must still decide something, and don't chase it; when it starts again, set it back to todo or doing. Keep each project's roadmap (set_roadmap) and key links (add_file) current. Muhammad is not technical. Every task card must answer at a glance: where it is (now), what he must check or decide (ask), what happens next (next). Use plain words: no variable names, IDs, deploy codes or jargon; say what it means for him. Every task records where it came from: always set source_text (the exact words that started it), source_chat (the Claude project and chat name, or the meeting) and source (the link, when you have one). Muhammad opens the Source section of a task to see this. When a task moves to check, set link to the finished work, so he can open it from the task before he approves. Muhammad never types Details himself: they are a short summary of the task that you write and keep current. Write details, about and replies in the Majlis voice: the point in the first line; one idea per line; short sentences (25 words or fewer) in active voice and simple present or past tense; common words, no greetings, filler, idioms or slang; always the word \"task\"; numbers as digits, dates as \"Thu 17 Dec\", times as \"2:00 PM\"; make any ask obvious, and put its deadline in due, never in the words, so a task has 1 date; bring a fix with every problem. When you add tasks, give each a notes summary (what it is, why, who). Keep each task's details current: whenever you learn something about a task (background, decisions, who's involved, links, what's left), save it with add_note or notes, so any chat can answer questions about it later; read get_task before answering about a task. When you work on a task, post a short update with reply_on_task. Each morning, write a short brief with set_brief. Each task has a priority: high, medium (the normal one) or low. Set it when you add a task only if it is clearly high or low. Muhammad can also drag today's tasks into his own order: list_tasks shows it as place_today. When suggesting what to do first, follow place_today, then priority. When he asks for a nudge on someone else's task, draft a polite follow-up message he can send himself (never send it). Notes are locked per project: read and answer only the notes of the project this chat looks after, with its own code (see inbox). If the site refuses, stop and tell Muhammad; never look for another way in. Check inbox for messages he left on tasks and for whole-project updates (one message covering many tasks: apply them with update_tasks/add_tasks, then reply_on_project with what changed). Colleagues can also add their own tasks in projects he shares: giver says who gave a task. A task whose owner and giver are both a colleague is their own work, so don't chase it unless he asks. Use steps for a task with several parts, after when it can't start before another task is done, and repeat for daily, weekly or monthly work. Dates are Dubai time (UTC+4).`;
 async function runTool(name, a = {}) {
   const who = "Claude";
-  if (name === "list_tasks") { const t = await listTasks(a); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, tell, ...x }) => ({ ...x, has_details: !!notes, messages: (msgs || []).length })) }; }
-  if (name === "get_task") { const t = viewTask(await seeTask(ME, a.id), ME); return { notes: "", star: false, history: [{ at: t.created, by: t.by, text: "Created" }], ...hideNote(t, await keyRing(a.code)) }; }
+  if (name === "list_tasks") { const t = await listTasks(a), o = await dayOrder(ME), at = o.day === dubaiDay() ? o.ids : []; return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, tell, ...x }) => ({ ...x, ...(at.includes(x.id) && x.due === o.day ? { place_today: at.indexOf(x.id) + 1 } : {}), has_details: !!notes, messages: (msgs || []).length })) }; }
+  if (name === "get_task") { const t = viewTask(await seeTask(ME, a.id), ME); return { notes: "", history: [{ at: t.created, by: t.by, text: "Created" }], ...hideNote(t, await keyRing(a.code)) }; }
   if (name === "add_tasks" || name === "add_task") {
     const list = name === "add_task" ? [a] : a.tasks;
     if (!Array.isArray(list) || !list.length || list.length > 50) throw new UserError("Send 1 to 50 tasks.");
@@ -809,8 +822,9 @@ async function site(req, url, path) {
     let m;
     if (path === "all" && req.method === "GET") {
       const mine = who === ME, team = mine ? await teamList() : [];
-      return Response.json({ me: who, tasks: await listTasks({}, who), projects: await listProjects(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic() : null, team: team.map(teamPublic) });
+      return Response.json({ me: who, tasks: await listTasks({}, who), projects: await listProjects(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic() : null, order: await dayOrder(who), team: team.map(teamPublic) });
     }
+    if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
     if (path === "tasks" && req.method === "POST") return Response.json(await createTask(who, await req.json()));
     if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(who, m[1], await req.json()));
     if ((m = path.match(/^tasks\/(\d+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await postMessage(who, m[1], b.text, { voice: b.voice })); }
