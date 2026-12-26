@@ -65,7 +65,7 @@ function mTask(t, edit) {
       ${st.length && (open || M.steps) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
       ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}</div>
     <div class="ofoot">${mMain(t, edit)}
-      <div class="o4b ${edit ? "" : "two"}">${edit ? `<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button><button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}">${pi("flag")}${prioWord(t, "Priority")}</button>` : ""}${mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
+      <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i>${t.status === "todo" ? "Status" : WORD[t.status]}`, "", `aria-label="Status: ${WORD[t.status]}"`)}<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button><button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}">${pi("flag")}${prioWord(t, "Priority")}</button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More" + (edit && t.news ? '<u class="nd"></u>' : ""))}</div></div>`;
 }
 const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
 const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${edit ? "" : "disabled"}><span>${label}</span><b>${val}</b>${edit ? pi("go") : ""}</button>`;
@@ -84,6 +84,7 @@ const mFolds = t => `<div class="ogrp ofold"><button class="histbtn" data-act="d
 function mMore(t, edit) {
   const row = (...x) => mRow(edit, ...x);
   return `${mHead("More")}<div class="pleft obody">
+    ${edit ? mBtn("chat", `<span>${pi("chat")}</span><b>Message Claude</b>${pi("go")}`, "olast") : ""}
     <div class="ogrp">${row("Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, 'data-mo="status"')}
       ${row("Due", t.due ? prettyDue(t.due) : "No date", 'data-act="dpick"', t.due && t.due < addDays(0) && isOpen(t) ? "late" : "")}
       ${row("Who", !t.owner ? "Me" : esc(t.owner), `data-tm="give" data-id="${t.id}"`)}
@@ -96,7 +97,7 @@ function mMore(t, edit) {
 const mTalk = t => `<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
   ${S.notSent === t.id && S.draft ? `<p class="nosend">Not sent yet. Your words are saved here.</p>` : ""}<form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
 const mChat = t => mHead("Claude") + mTalk(t);
-const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span><i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
+const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span>${s === "check" ? "<em>Waiting for your OK</em>" : ""}<i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
 
 function phonePanel(t) {
   if (!t) return "";

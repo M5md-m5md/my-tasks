@@ -906,8 +906,19 @@ button,.task,.sitem,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-sel
 a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}label.btn{cursor:pointer;display:grid;place-items:center}
 .suret{margin:2px 0 6px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.panel:has(.suret) .ph span{font-size:18px;font-weight:650;color:var(--ink)}
 .task[tabindex]:focus-visible{outline:2px solid #F2D04B;outline-offset:-3px;border-radius:18px}
-/* the iPhone blurs what sits just under its clock, so the page starts a little lower there */
-@media (max-width:899px){.main{padding-top:calc(14px + env(safe-area-inset-top)*1.35)}}
+/* On a phone the page is 1 flat colour from the very top, so it meets the strip behind the clock with no edge. A pop-up's shade fades in below it. */
+@media (max-width:899px){
+  :root{--page:light-dark(#D3D7DA,#1D2023)}
+  html,html[data-theme=d] body{background:var(--page)}body::before{display:none}
+  .veil,.veil:has(.panel.small){background:linear-gradient(transparent 12px,light-dark(rgba(25,30,35,.3),rgba(0,0,0,.5)) 130px);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .veil.op{background:var(--page)}
+}
+/* Opened from the Home Screen, iOS blurs the top of the page, unless a solid bar is fixed there: over 10px high, full width, on top of everything.
+   The safe area at the top is 0 in that case, so it can't be used here. */
+@media (display-mode:standalone) and (max-width:899px){
+  body::after{content:"";position:fixed;inset:0 0 auto;z-index:50;height:12px;background-color:var(--page)}
+  .main{padding-top:calc(26px + env(safe-area-inset-top))}
+}
 /* a suggested date: 1 tap on the row, or OK in the open task. And the evening button next to Today */
 .planb{flex:none;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;background:rgba(242,208,75,.18);color:#F2D04B}
 .planb:active,.moveb:active{transform:scale(.96)}
