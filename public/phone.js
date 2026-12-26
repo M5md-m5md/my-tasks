@@ -16,8 +16,8 @@ const PI = {
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>' };
 const prioWord = (t, medium) => t.priority === "high" ? "High" : t.priority === "low" ? "Low" : medium;
 const pi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PI[n]}</svg>`;
-const M = { pg: "", steps: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task), "more" or "chat"; words: a step you typed but did not add yet
-const mReset = id => Object.assign(M, { pg: "", steps: false, status: false, id });
+const M = { pg: "", sheet: "", steps: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task) or "chat"; sheet: "" (closed), "about" or "rest"; words: a step you typed but did not add yet
+const mReset = id => Object.assign(M, { pg: "", sheet: "", steps: false, status: false, id });
 const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo="${k}" ${extra}>${inner}</button>`;
 const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
 const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1) ? "tomorrow" : prettyDue(d);
@@ -82,18 +82,14 @@ function mRest(t, edit) {
 }
 const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1] && !skip.includes(x[1])).map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join(""); };
 const mFolds = t => `<div class="ogrp ofold"><button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}${sourceBox(t)}${hist(t)}</div>`;
-function mMore(t, edit) {
-  const row = (...x) => mRow(edit, ...x);
-  return `${mHead("More")}<div class="pleft obody">
-    ${edit ? mBtn("chat", `<span>${pi("chat")}</span><b>Message Claude</b>${pi("go")}`, "olast") : ""}
-    <div class="ogrp">${row("Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, 'data-mo="status"')}
-      ${row("Due", t.due ? prettyDue(t.due) : "No date", 'data-act="dpick"', t.due && t.due < addDays(0) && isOpen(t) ? "late" : "")}
-      ${row("Who", !t.owner ? "Me" : esc(t.owner), `data-tm="give" data-id="${t.id}"`)}
-      ${row("Priority", prioWord(t, "Medium"), `data-tm="prio" data-id="${t.id}"`)}
-      ${mRest(t, edit)}
-    <div class="osteps">${stepsBox(t, edit)}</div>
-    <div class="ogrp otext">${mText(t)}</div>
-    ${mFolds(t)}</div>`;
+// More: a short sheet over the task. What is already on the task (status, date, who, priority, steps) is not repeated here.
+function mSheet(t, edit) {
+  const rest = M.sheet === "rest", part = (name, body) => body ? `<div class="ogrp otext"><div><small>${name}</small>${body}</div></div>` : "";
+  const head = `<div class="shh${rest ? " inn" : ""}">${rest ? mBtn("about", pi("back"), "oback", 'aria-label="Back"') : ""}<b>${rest ? "Details and history" : "About this task"}</b>${mBtn("shutx", pi("x"), "ox", 'aria-label="Close"')}</div>`;
+  const body = rest ? part("Details", `<div class="psum">${summary(t)}</div>`) + part("Where it came from", srcBody(t)) + part("History", histBody(t))
+    : `<div class="ogrp otext">${mText(t)}${mBtn("rest", `<span>Details and history</span>${pi("go")}`, "abl")}</div>
+      <div class="ogrp">${edit ? "" : mRow(false, "Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, "") + mRow(false, "Priority", prioWord(t, "Medium"), "")}${mRest(t, edit)}`;
+  return `<div class="dpick${M.anim ? "" : " still"}" data-mo="shut"><div class="dsheet abt" role="dialog" aria-label="${rest ? "Details and history" : "About this task"}">${head}<div class="shb">${body}</div>${rest ? "" : `<div class="shf">${mBtn("chat", `${pi("chat")}Message Claude${t.news ? '<u class="nd"></u>' : ""}`, "osec")}</div>`}</div></div>`;
 }
 const mTalk = t => `<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
   ${S.notSent === t.id && S.draft ? `<p class="nosend">Not sent yet. Your words are saved here.</p>` : ""}<form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
@@ -103,16 +99,16 @@ const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div
 // While you type a step on the task, only the list of steps is drawn again. The box stays where it is, so the keyboard never closes by itself.
 const stepBox = () => { const i = document.activeElement; return i && i.id === "stepi" && PHONE.matches && i.closest(".main1") ? i : null; };
 function typingStep() {
-  const i = stepBox(); if (!i || !S.authed || +i.dataset.id !== +S.open || !task(S.open) || M.pg || M.status || S.dpick || S.fresh) return false;
+  const i = stepBox(); if (!i || !S.authed || +i.dataset.id !== +S.open || !task(S.open) || M.pg || M.sheet || M.status || S.dpick || S.fresh) return false;
   const box = i.closest(".steps2"), next = document.createElement("div"); next.innerHTML = stepsBox(task(S.open), true);
   [...box.children].forEach(e => e.id === "stepf" || e.remove()); box.prepend(...[...next.firstChild.children].filter(e => e.id !== "stepf"));
   dots.mount(); seeStep(); return true;
 }
 // Above the keyboard: the card takes the space that is left, and scrolls to the box
 function seeStep() {
-  const i = stepBox(), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
+  const i = stepBox() || document.querySelector(".dsheet #f-project:focus"), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
   if (v) { h.setProperty("--vt", v.offsetTop + "px"); h.setProperty("--vh", v.height + "px"); }
-  const o = i.closest(".obody"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
+  const o = i.closest(".obody,.shb"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
 }
 if (window.visualViewport) for (const k of ["resize", "scroll"]) visualViewport.addEventListener(k, seeStep);
 let stepAt = 0; document.addEventListener("focusin", () => { stepAt = Date.now(); seeStep(); });
@@ -135,7 +131,7 @@ function phonePanel(t) {
   if (M.id !== t.id || S.fresh === true) mReset(t.id);
   const edit = canEdit(t), seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(t.id), behind = at < 0 || M.pg ? 0 : Math.min(2, seq.length - 1 - at);
   const fresh = S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : "";
-  return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "more" ? mMore(t, edit) : M.pg === "chat" ? mChat(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}</section></div></div>`;
+  return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim === " up" ? "" : M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "chat" ? mChat(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}${M.sheet ? mSheet(t, edit) : ""}</section></div></div>`;
 }
 
 document.addEventListener("click", e => {
@@ -143,11 +139,14 @@ document.addEventListener("click", e => {
   if (pick) { M.status = false; if (pick.dataset.status === task(S.open).status) render(); } // app.js saves a new status
   const el = e.target.closest("[data-mo]"); if (!el || !PHONE.matches || swiped || !S.open) return;
   const k = el.dataset.mo, show = (patch, anim = "") => { Object.assign(M, patch, { anim }); render(); M.anim = ""; };
-  if (k === "shut") { if (e.target === el) show({ status: false }); return; }
+  if (k === "shut") { if (e.target === el) show({ status: false, sheet: "" }); return; }
   e.stopImmediatePropagation();
   if (k === "status") return show({ status: true });
+  if (k === "shutx") return show({ sheet: "" });
+  if (k === "more") return show({ sheet: "about" }, " up");
+  if (k === "about" || k === "rest") { show({ sheet: k }); $(".shb").scrollTop = 0; return; }
   if (k === "steps") return show({ steps: !M.steps });
   if (k === "back") { stopRec(); return show({ pg: "" }, " inl"); }
-  show({ pg: k === "change" ? "chat" : k }, " inr");
+  show({ pg: "chat", sheet: "" }, " inr");
   if (k === "change") { const d = $("#draft"); d.placeholder = changeHint(); d.focus(); }
 });

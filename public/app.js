@@ -83,7 +83,7 @@ function render() {
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
-  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
+  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
@@ -569,14 +569,18 @@ function srcInfo(t) {
   return { words, chat, first, has: !!(words || chat) };
 }
 function sourceBox(t) {
+  if (!isMade(t) && !srcInfo(t).has) return "";
+  return `<button class="histbtn" data-act="src">Source<i>${S.showSrc ? "Hide" : "Show"}</i></button>
+    ${S.showSrc ? srcBody(t) : ""}`;
+}
+function srcBody(t) {
   const s = srcInfo(t); if (!isMade(t) && !s.has) return "";
   const by = s.first.by === "Start" ? "Added at the start" : `Added by ${s.first.by === ME_NAME ? "you" : s.first.by || "Claude"}`;
   const when = s.first.at ? ` · ${prettyDue(String(s.first.at).slice(0, 10))}` : "";
-  return `<button class="histbtn" data-act="src">Source<i>${S.showSrc ? "Hide" : "Show"}</i></button>
-    ${S.showSrc ? `<div class="srcbox">
+  return `<div class="srcbox">
       <div class="sr"><small>Came from</small><p>${s.chat ? esc(s.chat) : `<span class="snone">Not saved for this task.</span>`}</p></div>
       <div class="sr"><small>${isMade(t) ? "Your prompt" : `${esc(poss(t.maker))} words`}</small>${s.words ? `<blockquote class="sq">${esc(s.words).replace(/\n/g, "<br>")}</blockquote>` : `<p><span class="snone">Not saved for this task.</span></p>`}</div>
-      <small class="sby">${esc(by)}${when}</small></div>` : ""}`;
+      <small class="sby">${esc(by)}${when}</small></div>`;
 }
 // The chat side tells the task's story like a real chat: what started it, what changed, every update, and the real messages
 function noteUps(notes) {
@@ -625,10 +629,11 @@ function story(t) {
   let day = "";
   return items.map(x => { const d = iso(new Date(x.at)); const sep = d !== day ? `<div class="dsep"><span>${d === addDays(0) ? "Today" : d === addDays(-1) ? "Yesterday" : prettyDue(d)}</span></div>` : ""; day = d; return sep + x.html; }).join("");
 }
+const histOf = t => (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
+const histBody = t => `<ol class="hist">${histOf(t).map(x => `<li><b>${esc(x.text)}</b><small>${esc(x.by === "Start" ? "Added at the start" : x.by || "")} · ${ago(x.at)}</small></li>`).join("")}</ol>`;
 function hist(t) {
-  const h = (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
-  return `<button class="histbtn" data-act="hist">History <span class="n">${h.length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
-    ${S.showHist ? `<ol class="hist">${h.map(x => `<li><b>${esc(x.text)}</b><small>${esc(x.by === "Start" ? "Added at the start" : x.by || "")} · ${ago(x.at)}</small></li>`).join("")}</ol>` : ""}`;
+  return `<button class="histbtn" data-act="hist">History <span class="n">${histOf(t).length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
+    ${S.showHist ? histBody(t) : ""}`;
 }
 function prettyDue(d) { if (!d) return "No date"; return new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
 // Turn raw links into short tappable chips, so long URLs never spill out
