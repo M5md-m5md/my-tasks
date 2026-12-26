@@ -29,11 +29,11 @@ function mMain(t, edit) {
   if (!edit) return "";
   if (t.status === "done") return b('data-status="todo"', "Done. Tap to reopen", "omain soft");
   if (t.status === "hold") return b(`data-reopen="${t.id}"`, "Reopen");
-  if (canApprove(t)) return `<div class="oyes">${b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Approve")}${mBtn("change", "Ask for a change", "osec")}${!PHONE.matches && canWait(t) ? `<button class="osec" data-pw="later">Not today</button>` : ""}</div>`;
+  if (canApprove(t)) return `<div class="oyes">${b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Approve")}${mBtn("change", "Ask for a change", "osec")}</div>`;
   if (t.owner === NOBODY) return b(`data-tm="take" data-id="${t.id}"`, "Take it");
   if (isGiven(t) && t.owner !== "Claude") return t.waiting ? mBtn("chat", "Waiting for Claude", "omain soft") : two(b(`data-nudge="${t.id}"`, `${pi("bell")}Remind${others(t).length > 1 ? " them" : t.owner.length > 9 ? "" : " " + esc(t.owner)}`));
   if (t.owner === "Claude") return mBtn("change", pi("chat") + "Message Claude", "omain");
-  return two(b('data-status="done"', pi("check") + "Mark done"));
+  return two(b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Mark done"));
 }
 const changeHint = () => canApprove(task(S.open)) ? "What should change?" : task(S.open).owner === "Claude" ? "Message Claude…" : "What's the update?";
 // The newest message, right under your part, so feedback is never missed
@@ -62,7 +62,7 @@ function mTask(t, edit) {
       ${st.length && (open || M.steps) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
       ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}</div>
     <div class="ofoot">${mMain(t, edit)}
-      <div class="o4b ${edit ? "" : "two"}">${edit ? `<button ${canWait(t) ? 'data-pw="later"' : 'data-act="dpick"'}>${pi("cal")}${canWait(t) ? "Not today" : "Date"}</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button>` : ""}${mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
+      <div class="o4b ${edit ? "" : "two"}">${edit ? `<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button>` : ""}${mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
 }
 const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
 const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${edit ? "" : "disabled"}><span>${label}</span><b>${val}</b>${edit ? pi("go") : ""}</button>`;
