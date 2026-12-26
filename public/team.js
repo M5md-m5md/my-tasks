@@ -182,7 +182,7 @@ function teamSheets() {
   if (S.notes) return wrap("Who reads your notes", notesSheet());
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
-  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}</div>`);
+  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`);
   if (!S.share) return "";
   const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
   if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it.</p>${OUT}`);
@@ -385,6 +385,8 @@ document.addEventListener("click", async e => {
   if (k === "who") { tickWho(d.n); return drawWho(); }
   if (k === "whogo") { const a = S.ask, o = ownerFor(a.sel); S.ask = null; render(); return a.cur.length && o === ownerFor(a.cur) ? undefined : a.run(o); }
   if (k === "prio") return ask("Priority", PRIOS.map(([p, l]) => ({ label: l, sub: p === "medium" ? "The normal one, no label" : "", on: (t.priority || "medium") === p, run: () => (t.priority || "medium") !== p && update(id, { priority: p }, `Priority: ${l}`) })));
+  if (k === "proj") { const names = [...new Set([...S.projects.map(p => p.name), t.project])].filter(Boolean);
+    ask("Project", names.map(n => ({ label: n, on: n === t.project, run: () => n !== t.project && update(id, { project: n }, "Project changed") }))); if (ME_NAME === "Muhammad") { S.ask.newProj = id; render(); } return; }
   if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
   if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownersOf(x)[0], on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
   if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
@@ -397,6 +399,10 @@ document.addEventListener("input", e => { if (e.target.id === "tellt" && S.tell)
 document.addEventListener("submit", e => {
   if (e.target.id === "stepef") return endStepEdit(true);
   if (e.target.id === "stepf") { const v = $("#stepi").value.trim(); if (!v) return PHONE.matches && $("#stepi").blur(); $("#stepi").value = ""; delete M.words[S.open]; addStep(S.open, v); const i = $("#stepi"); if (i) i.focus(); }
+  if (e.target.id === "newpf") {
+    e.preventDefault(); const v = $("#newpn").value.trim(), id = S.ask.newProj, o = S.ask.opts.find(x => x.label.toLowerCase() === v.toLowerCase()); if (!v) return;
+    S.ask = null; render(); return o ? o.run() : update(id, { project: v }, "Project changed");
+  }
   if (e.target.id === "otherf") {
     const v = $("#othern").value.replace(/\s*[,;&]\s*/g, " ").trim(), a = S.ask; if (!v) return;
     const n = [...a.list, ...S.tasks.flatMap(ownersOf)].find(x => x.toLowerCase() === v.toLowerCase()) || v; $("#othern").value = "";

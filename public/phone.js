@@ -80,12 +80,11 @@ const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" 
 // The settings you rarely touch. With icons in the small menu on the phone
 function mRest(t, edit, ic = () => "") {
   const w = t.after ? task(t.after) : null;
-  return `<label class="orow">${ic("folder")}<span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}>${edit ? pi("go") : ""}</label>
+  return `${mRow(edit, ic("folder") + "Project", esc(t.project), `data-tm="proj" data-id="${t.id}"`)}
       ${edit && others(t).some(canTell) && !tellOf(t) && isOpen(t) && t.status !== "check" && ME_NAME === "Muhammad" ? mRow(edit, ic("bell") + "Slack", "Tell " + esc(andList(others(t).filter(canTell))), `data-tm="tellnew" data-id="${t.id}"`) : ""}
       ${mRow(edit, ic("rep") + "Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
       ${mRow(edit, ic("clock") + "Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
-      </div>
-    <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
+      </div>`;
 }
 const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1] && !skip.includes(x[1])).map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join(""); };
 // More: a small menu above the button. What is already on the task (status, date, who, priority, steps) is not repeated here.
@@ -128,7 +127,7 @@ function typingStep() {
 }
 // Above the keyboard: the card takes the space that is left, and scrolls to the box
 function seeStep() {
-  const i = stepBox() || document.querySelector(".mnu #f-project:focus"), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
+  const i = stepBox(), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
   if (v) { h.setProperty("--vt", v.offsetTop + "px"); h.setProperty("--vh", v.height + "px"); }
   const o = i.closest(".obody,.mnu"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
 }
