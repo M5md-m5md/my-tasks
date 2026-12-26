@@ -277,6 +277,10 @@ function projectsView() {
     const need = open.filter(t => t.status === "check" && (isMine(t) || isGiven(t))).length + qo;
     const late = open.filter(t => t.due && bucket(t.due) === "late").length;
     const wait = open.filter(t => !isMine(t) && t.owner !== NOBODY).length;
+    if (PHONE.matches) { // one line per project; the stage and the rest are inside it
+      const say = (need ? `<span class="need">${need} need${need > 1 ? "" : "s"} you</span>` : "") + (late ? `<span class="late">${late} late</span>` : "");
+      return `<button class="prow" data-view="p:${esc(p.name)}"><b>${esc(p.name)}${p.news ? '<u class="nd" title="New reply"></u>' : ""}</b><em>${open.length || ""}</em>${say ? `<small>${say}</small>` : ""}</button>`;
+    }
     const doneN = ts.length - open.length - held, live = ts.length - held, pct = live ? Math.round(doneN / live * 100) : 0;
     const bar = r.length ? `<div class="psegs">${r.map(x => `<i class="${x.state}"></i>`).join("")}</div><div class="pstage"><span>${now ? `Stage ${ni + 1} of ${r.length}` : "Roadmap"}</span><b>${now ? esc(now.name) : ""}</b></div>`
       : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${live} done</span><b></b></div>`;
@@ -286,8 +290,9 @@ function projectsView() {
   // Projects with nothing open are folded at the end. A question from a chat that waits for you stays on top.
   const busy = p => p.news || S.tasks.some(t => t.project === p.name && isOpen(t)) || projQs(p.name).some(q => q.status === "open");
   const live = S.projects.filter(busy), idle = S.projects.filter(p => !busy(p)), open = (S.folds || []).includes("idle") || !live.length;
-  return head("Projects") + (asked ? notes : "") + `<div class="pgrid">${live.map(card).join("")}</div>` +
-    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="pgrid idle">${idle.map(card).join("")}</div>` : "") : "") + (asked ? "" : notes);
+  const box = PHONE.matches ? "list" : "pgrid";
+  return head("Projects") + (asked ? notes : "") + (live.length ? `<div class="${box}">${live.map(card).join("")}</div>` : "") +
+    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="${box} idle">${idle.map(card).join("")}</div>` : "") : "") + (asked ? "" : notes);
 }
 function roadmap(p) {
   const r = p.roadmap || [];

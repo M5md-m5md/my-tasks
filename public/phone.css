@@ -98,3 +98,10 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .roadl{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin-bottom:12px;padding:0 18px;border-radius:999px;background:var(--card);border:1px solid var(--gline);font-size:14px;text-align:start}
 .roadl b{font-size:16px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.roadl span{flex:none;color:var(--dim)}.roadl i{flex:none;margin-inline-start:auto;font-style:normal;font-weight:600}
 @media(max-width:350px){.addw>*{font-size:14px;padding:0 5px}}
+/* Projects: one card, one line per project */
+.prow{display:grid;grid-template-columns:1fr auto;gap:1px 12px;align-items:center;width:100%;min-height:62px;padding:11px 16px;text-align:start}
+.prow+.prow{border-top:1px solid var(--line)}
+.prow b{font-size:17px;font-weight:550;letter-spacing:-.01em;overflow-wrap:anywhere}.prow:not(:has(small)) b{grid-row:1/span 2}.prow .nd{margin-inline-start:8px;background:#F2D04B}
+.prow em{grid-row:1/span 2;grid-column:2;font-style:normal;font-size:17px;color:var(--dim);font-variant-numeric:tabular-nums}
+.prow small{display:flex;gap:10px;font-size:14px}.prow .need{color:#F2D04B}.prow .late{color:#FF9C8A}
+.dfold+.notesb,.list+.notesb{margin-top:14px}
