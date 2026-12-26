@@ -111,11 +111,11 @@ async function addStep(id, text) {
     }
   } finally { stepBusy = false; }
 }
-// ---------- a small menu at a spot on the page: items are [icon, label, what it does] ----------
+// ---------- a small menu at a spot on the page: items are [icon, label, what it does, a number] ----------
 let popFresh = false; // the finger that opened it is still down, so its click does not count
 function popMenu(box, items, name) {
   closePop(); const v = document.createElement("div"); v.className = "popv";
-  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${items.map(([icon, label], i) => `<button role="menuitem" class="${label === "Delete" ? "del" : ""}" data-i="${i}">${pi(icon)}${label}</button>`).join("")}</div>`;
+  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${items.map(([icon, label, , n], i) => `<button role="menuitem" class="${label === "Delete" ? "del" : ""}" data-i="${i}">${icon ? pi(icon) : "<svg></svg>"}${esc(label)}${n == null ? "" : `<em>${n}</em>`}</button>`).join("")}</div>`;
   document.body.append(v); const m = v.firstChild, w = m.offsetWidth, h = m.offsetHeight, up = box.bottom + h + 12 > innerHeight && box.top - h > 12;
   m.style.left = Math.max(10, Math.min(innerWidth - w - 10, box.left)) + "px"; m.style.top = Math.max(10, Math.min(innerHeight - h - 10, up ? box.top - h - 4 : box.bottom + 4)) + "px"; m.style.transformOrigin = up ? "20% 100%" : "20% 0";
   v.addEventListener("click", e => { e.stopPropagation(); if (popFresh) return; const b = e.target.closest("[data-i]"); closePop(); if (b) items[+b.dataset.i][2](); });

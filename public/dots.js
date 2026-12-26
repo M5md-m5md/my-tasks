@@ -1,5 +1,5 @@
 "use strict";
-// The calm dots in the empty space of the open task on the phone. They show only when there is room, and hide when the text needs it.
+// The calm dots in the empty space of the open task, on phone and laptop. They show only when there is room, and hide when the text needs it.
 // A quick tap makes a ring. Moving at once writes in ink, which stays 3 seconds after the last line and fades. Holding still first, then moving, pushes the dots around.
 // The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
 // One element is kept and put back after every render, so rings and ink go on when the page is drawn again. Loaded before app.js; styles are in phone.css.
@@ -58,7 +58,7 @@ const dots = (() => {
   el.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
   el.addEventListener("contextmenu", e => e.preventDefault());
   el.addEventListener("pointerdown", e => {
-    if (f || e.button) return; const a = document.activeElement; if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return a.blur(); // first tap closes the keyboard
+    if (f || e.button) return; const a = document.activeElement; if (e.pointerType !== "mouse" && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return a.blur(); // first tap closes the keyboard
     stopFade(); const [x, y] = spot(e); f = { id: e.pointerId, x, y, t: now, mode: "", dx: 0, dy: 0 }; try { el.setPointerCapture(e.pointerId); } catch (x) {}
   });
   el.addEventListener("pointermove", e => { if (!f || e.pointerId !== f.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of all.length ? all : [e]) move(...spot(p)); });
@@ -106,7 +106,7 @@ const dots = (() => {
   return {
     // Called at the end of every render
     mount() {
-      const box = document.querySelector(".op .opn:not(.sub) .obody"); seen.disconnect(); if (!box) { el.remove(); return; }
+      const box = document.querySelector(".op .opn:not(.sub) .obody,.lp .pleft"); seen.disconnect(); if (!box) { el.remove(); return; }
       if (taskId !== S.open) { taskId = S.open; ink.clear(); fadeAt = 0; }
       goal = dayScore().lit; if (lit == null || STILL.matches) lit = goal;
       box.append(el); fit(); seen.observe(box); if (!frame) frame = requestAnimationFrame(tick);

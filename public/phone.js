@@ -88,12 +88,22 @@ function mRest(t, edit, ic = () => "") {
     <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
 }
 const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1] && !skip.includes(x[1])).map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join(""); };
-const mFolds = t => `<div class="ogrp ofold"><button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}${sourceBox(t)}${hist(t)}</div>`;
 // More: a small menu above the button. What is already on the task (status, date, who, priority, steps) is not repeated here.
 function mMenu(t, edit) {
   const link = (k, icon, label) => mBtn(k, `<span>${pi(icon)}${label}</span>${k === "chat" && t.news ? '<u class="nd"></u>' : ""}<b></b>${pi("go")}`, "orow");
-  return `<div class="dpick mnv${M.anim ? "" : " still"}" data-mo="shut"><div class="mnu" role="dialog" aria-label="More">${link("chat", "chat", "Message Claude")}${link("about", "text", "About this task")}<div class="gap"></div><div>${mRest(t, edit, pi)}</div></div>`;
+  return `<div class="dpick mnv${M.anim ? "" : " still"}" data-mo="shut"><div class="mnu" role="dialog" aria-label="More">${PHONE.matches ? link("chat", "chat", "Message Claude") : ""}${link("about", "text", "About this task")}<div class="gap"></div><div>${mRest(t, edit, pi)}</div></div>`;
 }
+// The taps inside More, on both sizes
+function sheetAct(k, el, e, show) {
+  if (k === "shut") { if (e.target === el) show({ status: false, sheet: "" }); return true; }
+  e.stopImmediatePropagation();
+  if (k === "shutx") show({ sheet: "" });
+  else if (k === "more") show({ sheet: "menu" }, M.sheet ? "" : " up");
+  else if (k === "about" || k === "rest") { show({ sheet: k }, M.sheet === "menu" ? " up" : ""); $(".shb").scrollTop = 0; }
+  else return false;
+  return true;
+}
+const mShow = (patch, anim = "") => { Object.assign(M, patch, { anim }); render(); M.anim = ""; };
 // About this task: a sheet over the task, opened from the menu
 function mSheet(t, edit) {
   if (M.sheet === "menu") return mMenu(t, edit);
@@ -126,10 +136,10 @@ if (window.visualViewport) for (const k of ["resize", "scroll"]) visualViewport.
 let stepAt = 0; document.addEventListener("focusin", () => { stepAt = Date.now(); seeStep(); });
 document.addEventListener("input", e => { if (e.target.id === "stepi") M.words[e.target.dataset.id] = e.target.value; });
 document.addEventListener("focusout", e => {
-  if (e.target.id !== "stepi" || !PHONE.matches || !e.target.closest(".main1")) return;
+  if (e.target.id !== "stepi") return;
   const id = +e.target.dataset.id;
   setTimeout(() => { // words you left in the box become a step, unless you only went to another app
-    if (stepBox() || document.hidden || !document.hasFocus()) return;
+    if ((document.activeElement || {}).id === "stepi" || document.hidden || !document.hasFocus()) return;
     const v = (M.words[id] || "").trim(); delete M.words[id]; if (v && task(id)) addStep(id, v); else render();
   }, 350);
 });
@@ -150,13 +160,9 @@ document.addEventListener("click", e => {
   const pick = e.target.closest(".op .dsheet [data-status]");
   if (pick) { M.status = false; if (pick.dataset.status === task(S.open).status) render(); } // app.js saves a new status
   const el = e.target.closest("[data-mo]"); if (!el || !PHONE.matches || swiped || !S.open) return;
-  const k = el.dataset.mo, show = (patch, anim = "") => { Object.assign(M, patch, { anim }); render(); M.anim = ""; };
-  if (k === "shut") { if (e.target === el) show({ status: false, sheet: "" }); return; }
-  e.stopImmediatePropagation();
+  const k = el.dataset.mo, show = mShow;
+  if (sheetAct(k, el, e, show)) return;
   if (k === "status") return show({ status: true });
-  if (k === "shutx") return show({ sheet: "" });
-  if (k === "more") return show({ sheet: "menu" }, M.sheet ? "" : " up");
-  if (k === "about" || k === "rest") { show({ sheet: k }, M.sheet === "menu" ? " up" : ""); $(".shb").scrollTop = 0; return; }
   if (k === "steps") return show({ steps: !M.steps });
   if (k === "back") { stopRec(); return show({ pg: "" }, " inl"); }
   show({ pg: "chat", sheet: "" }, " inr");

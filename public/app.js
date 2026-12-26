@@ -91,6 +91,7 @@ function render() {
   }
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
+  const onRow = ae && ae.matches && ae.matches(".main .task[data-open]") ? [ae.dataset.open, rowsNow().indexOf(ae)] : null;
   const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
@@ -108,6 +109,7 @@ function render() {
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}`;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
+  if (onRow && !S.open) { const l = rowsNow(), to = l.find(r => r.dataset.open === onRow[0]) || l[Math.min(onRow[1], l.length - 1)]; if (to) to.focus({ preventScroll: true }); }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
   const restore = !S.fresh, sent = S.fresh === "msg";
@@ -141,7 +143,7 @@ function row(t, opts = {}) {
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
     t.status === "hold" && !opts.found && edit ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.card ? planBtn(t) : "",
-    opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
+    opts.nudge && (PHONE.matches || t.waiting) ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
     proj && S.search ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join(""));
@@ -150,7 +152,7 @@ function row(t, opts = {}) {
   return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.ord ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}" tabindex="0"`}>
     ${box}
     <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>${place}
-    ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
+    ${right ? `<div class="rt">${right}</div>` : ""}${picking || PHONE.matches ? "" : quickBtns(t, opts)}</div>`;
 }
 const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 function bucketLabel(b) {
@@ -181,8 +183,7 @@ function pickSheet() {
 function projFilter(list, count = isOpen) {
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
-  return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""} ${k === "" ? "allc" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
-    mselBtn("pf", "Project", [["", "All projects", list.filter(count).length], ...names.map(n => [n, n, list.filter(t => t.project === n && count(t)).length])], S.pf);
+  return mselBtn("pf", "Project", [["", "All projects", list.filter(count).length], ...names.map(n => [n, n, list.filter(t => t.project === n && count(t)).length])], S.pf);
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
 function doneDays() { return new Set(S.tasks.filter(t => isMine(t) && t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
@@ -220,7 +221,7 @@ function progress() {
 function workView() {
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
-  return head("My Work", `${scoreLine()}${d.today} done today · ${d.week} this week`, "", true) + scoreWhy() + wide(S.seeDone ? workSeg() + doneView() : backupCard() + askCards() + workSeg() + projFilter(todo) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
@@ -266,33 +267,26 @@ function holdFold(list, opts = {}) {
 function waitingView(theirs) {
   const pool = theirs.filter(t => !canApprove(t) && inPf(t)); // what they finished waits for your OK in the card on top
   const main = okCard(okFor("waiting"), "waiting") + okCard(okFor("nodate"), "nodate") + waitList(pool) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), top = head("Waiting on others", "", "", true);
-  return PHONE.matches ? top + `<div class="pwtop end">${projFilter(theirs)}</div>` + main : top + wide(projFilter(theirs) + main, weekCard(pool, false) + peopleCard(pool, true));
+  const filter = `<div class="pwtop end">${projFilter(theirs)}</div>`;
+  return PHONE.matches ? top + filter + main : top + wide(filter + main, weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
   const asked = locks().filter(l => l.state === "asked").length, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-tm="notes">Who reads your notes${asked ? ` <em>${asked} waiting for you</em>` : ""}</button>` : "";
   const card = p => {
-    const r = p.roadmap || [], ni = r.findIndex(x => x.state === "now"), now = r[ni];
-    const ts = S.tasks.filter(t => t.project === p.name), open = ts.filter(isOpen), held = ts.filter(t => t.status === "hold").length;
+    const open = S.tasks.filter(t => t.project === p.name && isOpen(t));
     const qo = projQs(p.name).filter(q => q.status === "open").length;
     const need = open.filter(t => t.status === "check" && (isMine(t) || isGiven(t))).length + qo;
     const late = open.filter(t => t.due && bucket(t.due) === "late").length;
     const wait = open.filter(t => !isMine(t) && t.owner !== NOBODY).length;
-    if (PHONE.matches) { // one line per project; the stage and the rest are inside it
-      const say = (need ? `<span class="need">${need} need${need > 1 ? "" : "s"} you</span>` : "") + (late ? `<span class="late">${late} late</span>` : "");
-      return `<button class="prow" data-view="p:${esc(p.name)}"><b>${esc(p.name)}${p.news ? '<u class="nd" title="New reply"></u>' : ""}</b><em>${open.length || ""}</em>${say ? `<small>${say}</small>` : ""}</button>`;
-    }
-    const doneN = ts.length - open.length - held, live = ts.length - held, pct = live ? Math.round(doneN / live * 100) : 0;
-    const bar = r.length ? `<div class="psegs">${r.map(x => `<i class="${x.state}"></i>`).join("")}</div><div class="pstage"><span>${now ? `Stage ${ni + 1} of ${r.length}` : "Roadmap"}</span><b>${now ? esc(now.name) : ""}</b></div>`
-      : `<div class="pline"><i style="width:${pct}%"></i></div><div class="pstage"><span>${doneN} of ${live} done</span><b></b></div>`;
-    const tags = [need ? `<em class="need">${need} need${need > 1 ? "" : "s"} you</em>` : "", late ? `<em class="late">${late} late</em>` : "", wait ? `<em>${wait} with others</em>` : "", held ? `<em>${held} on hold</em>` : ""].join("");
-    return `<button class="pcard${need ? " hot" : ""}" data-view="p:${esc(p.name)}"><div class="ptop"><b>${esc(p.name)}</b><span class="pcount"><strong>${open.length}</strong>open</span></div>${bar}${tags ? `<div class="ptags">${tags}</div>` : ""}</button>`;
+    // One line per project; the stage and the rest are inside it. A laptop has room for what others have
+    const say = (need ? `<span class="need">${need} need${need > 1 ? "" : "s"} you</span>` : "") + (late ? `<span class="late">${late} late</span>` : "") + (wait && !PHONE.matches ? `<span>${wait} with others</span>` : "");
+    return `<button class="prow" data-view="p:${esc(p.name)}"><b>${esc(p.name)}${p.news ? '<u class="nd" title="New reply"></u>' : ""}</b><em>${open.length || ""}</em>${say ? `<small>${say}</small>` : ""}</button>`;
   };
   // Projects with nothing open are folded at the end. A question from a chat that waits for you stays on top.
   const busy = p => p.news || S.tasks.some(t => t.project === p.name && isOpen(t)) || projQs(p.name).some(q => q.status === "open");
   const live = S.projects.filter(busy), idle = S.projects.filter(p => !busy(p)), open = (S.folds || []).includes("idle") || !live.length;
-  const box = PHONE.matches ? "list" : "pgrid";
-  return head("Projects") + (asked ? notes : "") + (live.length ? `<div class="${box}">${live.map(card).join("")}</div>` : "") +
-    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="${box} idle">${idle.map(card).join("")}</div>` : "") : "") + (asked ? "" : notes);
+  return head("Projects") + (asked ? notes : "") + (live.length ? `<div class="list projs">${live.map(card).join("")}</div>` : "") +
+    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="list projs">${idle.map(card).join("")}</div>` : "") : "") + (asked ? "" : notes);
 }
 function roadmap(p) {
   const r = p.roadmap || [];
@@ -568,11 +562,6 @@ function srcInfo(t) {
   const first = (t.history || [])[0] || { at: t.created, by: t.by };
   return { words, chat, first, has: !!(words || chat) };
 }
-function sourceBox(t) {
-  if (!isMade(t) && !srcInfo(t).has) return "";
-  return `<button class="histbtn" data-act="src">Source<i>${S.showSrc ? "Hide" : "Show"}</i></button>
-    ${S.showSrc ? srcBody(t) : ""}`;
-}
 function srcBody(t) {
   const s = srcInfo(t); if (!isMade(t) && !s.has) return "";
   const by = s.first.by === "Start" ? "Added at the start" : `Added by ${s.first.by === ME_NAME ? "you" : s.first.by || "Claude"}`;
@@ -631,10 +620,6 @@ function story(t) {
 }
 const histOf = t => (t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }]).slice().reverse();
 const histBody = t => `<ol class="hist">${histOf(t).map(x => `<li><b>${esc(x.text)}</b><small>${esc(x.by === "Start" ? "Added at the start" : x.by || "")} · ${ago(x.at)}</small></li>`).join("")}</ol>`;
-function hist(t) {
-  return `<button class="histbtn" data-act="hist">History <span class="n">${histOf(t).length}</span><i>${S.showHist ? "Hide" : "Show"}</i></button>
-    ${S.showHist ? histBody(t) : ""}`;
-}
 function prettyDue(d) { if (!d) return "No date"; return new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }); }
 // Turn raw links into short tappable chips, so long URLs never spill out
 function linkify(html) {
@@ -758,6 +743,19 @@ document.addEventListener("touchend", () => {
 
 // ---------- swipe (phone): right = done, left = tomorrow; on a done task: right = back to its place, left = back for tomorrow ----------
 let sw = null, swiped = false;
+// One action on a row, from a swipe, a button, a key or a right-click. "done" on a finished task brings it back to its place, "tmr" brings it back for tomorrow
+function rowAct(t, kind, r) {
+  if (navigator.vibrate) navigator.vibrate(12);
+  if (t.status === "done") {
+    const who = isMine(t) ? "" : ` with ${whoText(t)}`, back = kind === "done";
+    setTimeout(() => update(t.id, back ? { status: wasStatus(t), doneAt: "" } : { status: "todo", due: addDays(1), doneAt: "" }, back ? `Back in its place${who}, ${t.due ? `due ${prettyDue(t.due)}` : "no date"}` : `Back${who} for tomorrow`), calm ? 0 : 200);
+  } else if (kind === "done") {
+    if (r && r.classList.contains("completing")) return;
+    const ok = canApprove(t); if (r) satisfy(r, r); setTimeout(() => update(t.id, { status: "done" }, ok ? "Approved ✓" : cheer()), calm || !r ? 0 : 950);
+  } else if (t.status === "hold") reopen(t.id);
+  else if (t.due === addDays(1)) toast("Already due tomorrow");
+  else update(t.id, { due: addDays(1) }, "Moved to tomorrow →");
+}
 document.addEventListener("touchstart", e => {
   const r = e.target.closest(".task"); if (!r || r.classList.contains("qrow") || r.classList.contains("fixed") || e.target.closest("[data-tm]") || e.touches.length > 1) return;
   sw = { r, x: e.touches[0].clientX, y: e.touches[0].clientY, dx: 0, go: false };
@@ -783,18 +781,7 @@ document.addEventListener("touchend", () => {
   swiped = true; setTimeout(() => { swiped = false; }, 350);
   r.style.setProperty("--sx", "0px"); setTimeout(() => { r.classList.remove("swiping"); r.style.background = ""; if (bg) bg.remove(); }, 260);
   const t = task(r.dataset.open); if (!t) return;
-  if (Math.abs(dx) > 80 && t.status === "done") {
-    if (navigator.vibrate) navigator.vibrate(12);
-    const who = isMine(t) ? "" : ` with ${whoText(t)}`;
-    setTimeout(() => update(t.id, dx > 0 ? { status: wasStatus(t), doneAt: "" } : { status: "todo", due: addDays(1), doneAt: "" }, dx > 0 ? `Back in its place${who}, ${t.due ? `due ${prettyDue(t.due)}` : "no date"}` : `Back${who} for tomorrow`), calm ? 0 : 200);
-  }
-  else if (dx > 80) { satisfy(r, r); setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950); }
-  else if (dx < -80) {
-    if (navigator.vibrate) navigator.vibrate(12);
-    if (t.status === "hold") reopen(t.id);
-    else if (t.due === addDays(1)) toast("Already due tomorrow");
-    else update(t.id, { due: addDays(1) }, "Moved to tomorrow →");
-  }
+  if (Math.abs(dx) > 80) rowAct(t, dx > 0 ? "done" : "tmr", r);
 });
 
 // Scrolling the search results hides the phone keyboard
@@ -847,7 +834,7 @@ const reopen = id => update(id, { status: "todo" }, "Back on your list ↩");
 function stepTask(d) {
   const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(S.open);
   if (i < 0 || !seq[i + d]) { const p = $(".panel"); if (p) p.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-d * 14}px)` }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); return; }
-  stopRec(); S.dpick = false; S.open = seq[i + d]; S.draft = unsent[S.open] || ""; S.showHist = false; S.fresh = d > 0 ? "next" : "prev"; render();
+  stopRec(); S.dpick = false; S.open = seq[i + d]; S.draft = unsent[S.open] || ""; S.fresh = d > 0 ? "next" : "prev"; render();
   const t = task(S.open); if (t.news) api(`tasks/${t.id}/seen`, "POST").then(x => { merge(x); }).catch(() => {});
 }
 async function openTask(id) {
@@ -919,11 +906,8 @@ document.addEventListener("click", async e => {
   if (a === "ntmic") S.rec ? stopRec() : startRec("nt");
   if (a === "undoadd") { const ids = S.added || []; S.added = null; S.adding = false; removeTasks(ids); }
   if (a === "wins") { S.showWins = !S.showWins; return render(); }
-  if (a === "det") { S.showDet = !S.showDet; return render(); }
-  if (a === "src") { S.showSrc = !S.showSrc; return render(); }
   if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
   if (a === "hold") { S.showHold = !S.showHold; return render(); }
-  if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "search") return openSearch();
   if (a === "add") { S.nt = unsent.nt || ""; S.addDue = S.addPrio = ""; S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
   if (a === "menu") { S.oq = null; S.menu = true; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }

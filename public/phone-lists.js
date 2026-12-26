@@ -85,7 +85,7 @@ const doneAt = t => t.doneAt || t.updated;
 const allDone = () => S.tasks.filter(t => t.status === "done");
 function doneView() {
   const filter = projFilter(allDone(), () => true);
-  return (PHONE.matches ? workSeg(filter) + doneLine() : filter) + `<div class="dfind">${ICON.search}<input id="dq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search done tasks" aria-label="Search done tasks" value="${esc(S.dq || "")}"><button data-pw="dqx" aria-label="Clear">×</button></div><div id="dres">${doneResults()}</div>`;
+  return workSeg(filter) + (PHONE.matches ? doneLine() : "") + `<div class="dfind">${ICON.search}<input id="dq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search done tasks" aria-label="Search done tasks" value="${esc(S.dq || "")}"><button data-pw="dqx" aria-label="Clear">×</button></div><div id="dres">${doneResults()}</div>`;
 }
 // Every finished task you can see, newest first, by day and then by month. Other people's show their name.
 function doneResults() {
