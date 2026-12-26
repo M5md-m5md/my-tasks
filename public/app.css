@@ -818,7 +818,20 @@ a.sitem{text-decoration:none}
 .whose{margin:0;font-size:14px;color:var(--dim)}
 .steps2{display:grid}.steps2>small{font-size:12px;color:var(--dim);margin-bottom:4px}
 .stp{display:flex;align-items:center}.stp button:first-child{flex:1;display:flex;align-items:center;gap:11px;min-height:40px;text-align:start;font-size:15px;color:var(--ink);overflow-wrap:anywhere}.stp.on button:first-child{color:var(--dim)}
-.sx{flex:none;width:40px;height:40px;font-size:18px;color:var(--dim)}@media(hover:hover){.sx{opacity:0}.stp:hover .sx,.sx:focus-visible{opacity:1}}
+/* the "..." is for a mouse. With a finger, press and hold the step */
+.smo{display:none;flex:none;width:36px;height:36px;border-radius:50%;place-items:center;color:var(--dim)}.smo svg{width:18px;height:18px}
+@media(hover:hover) and (min-width:900px){.smo{display:grid;opacity:0}.stp:hover .smo,.smo:focus-visible,.stp.held .smo{opacity:1}.smo:hover{background:var(--chip);color:var(--ink)}}
+.stp{border-radius:10px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.stp.held{background:var(--chip);box-shadow:0 0 0 6px var(--chip)}
+.stp #stepe{border-bottom:1px solid var(--dim);-webkit-user-select:text;user-select:text}
+/* a small menu at a spot: a step, or a task with a right-click */
+.popv{position:fixed;inset:0;z-index:60}
+.pop{position:absolute;min-width:190px;padding:5px;border-radius:18px;background:light-dark(#F7F9FA,#30343A);color:light-dark(#1B1E21,#EEF0F2);box-shadow:0 0 0 1px light-dark(rgba(20,25,30,.08),rgba(255,255,255,.08)),0 16px 40px -8px rgb(0 0 0/.45);animation:popm .14s cubic-bezier(.2,.8,.2,1)}
+@keyframes popm{from{transform:scale(.85);opacity:0}}
+.pop button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:13px;font-size:16px;text-align:start;color:inherit}
+.pop svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.pop .del{color:light-dark(#B3372A,#FF9C8A)}.pop button:hover,.pop button:focus-visible{background:light-dark(rgba(20,25,30,.07),rgba(255,255,255,.09));outline:none}
+@media(min-width:900px){.pop button{min-height:38px;font-size:14.5px;gap:10px}.pop svg{width:17px;height:17px}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
 .steps2 input{width:100%;height:40px;border:0;background:none;outline:none;font-size:15px;padding:0;color:var(--ink)}.steps2 input::placeholder{color:var(--dim)}.steps2 form:focus-within{border-bottom:1px solid var(--line)}
 @media(max-width:899px){.steps2 input{font-size:16px}}
 .tadd.one{grid-template-columns:1fr auto}.tadd.one .btn{grid-column:auto}.sec.whos{display:flex;align-items:center;gap:8px}.fixed{cursor:pointer}

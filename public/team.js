@@ -111,9 +111,57 @@ async function addStep(id, text) {
     }
   } finally { stepBusy = false; }
 }
+// ---------- a small menu at a spot on the page: items are [icon, label, what it does] ----------
+let popFresh = false; // the finger that opened it is still down, so its click does not count
+function popMenu(box, items, name) {
+  closePop(); const v = document.createElement("div"); v.className = "popv";
+  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${items.map(([icon, label], i) => `<button role="menuitem" class="${label === "Delete" ? "del" : ""}" data-i="${i}">${pi(icon)}${label}</button>`).join("")}</div>`;
+  document.body.append(v); const m = v.firstChild, w = m.offsetWidth, h = m.offsetHeight, up = box.bottom + h + 12 > innerHeight && box.top - h > 12;
+  m.style.left = Math.max(10, Math.min(innerWidth - w - 10, box.left)) + "px"; m.style.top = Math.max(10, Math.min(innerHeight - h - 10, up ? box.top - h - 4 : box.bottom + 4)) + "px"; m.style.transformOrigin = up ? "20% 100%" : "20% 0";
+  v.addEventListener("click", e => { e.stopPropagation(); if (popFresh) return; const b = e.target.closest("[data-i]"); closePop(); if (b) items[+b.dataset.i][2](); });
+  v.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); if (!popFresh) closePop(); });
+}
+function closePop() { document.querySelectorAll(".popv").forEach(x => x.remove()); document.querySelectorAll(".stp.held").forEach(x => x.classList.remove("held")); }
+document.addEventListener("pointerdown", () => { popFresh = false; }, true);
+document.addEventListener("click", e => { if (popFresh) { popFresh = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+document.addEventListener("keydown", e => {
+  const v = document.querySelector(".popv"); if (!v) return; const l = [...v.querySelectorAll("button")], i = l.indexOf(document.activeElement);
+  if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopImmediatePropagation(); closePop(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopImmediatePropagation(); l[(i + (e.key === "ArrowDown" ? 1 : i < 0 ? 0 : -1) + l.length) % l.length].focus(); }
+}, true);
+
+// ---------- a step: a tap ticks it; press and hold (or a right-click) opens Edit, Move and Delete ----------
+let stepEd = null; // the step you are changing: { id, i, t }
+const stepAt2 = (t, x) => { const l = t.steps || []; return l[x.i] && l[x.i].t === x.t ? x.i : l.findIndex(s => s.t === x.t); }; // the list can change while the menu is open
+function stepMenu(el, spot) {
+  const row = el.closest(".stp"), b = row && row.querySelector("[data-tm=step]"), t = task(S.open); if (!b || !t || !t.steps[+b.dataset.i]) return;
+  const i = +b.dataset.i, x = { id: t.id, i, t: t.steps[i].t };
+  const change = (f, msg) => { const now = task(x.id), at = now ? stepAt2(now, x) : -1; if (at < 0) return; const l = [...now.steps]; f(l, at); update(x.id, { steps: l }, msg); };
+  const move = d => change((l, at) => { if (l[at + d]) l.splice(at + d, 0, l.splice(at, 1)[0]); }, "Step moved");
+  const r = row.getBoundingClientRect();
+  popMenu(spot ? { left: spot[0], top: spot[1], bottom: spot[1] } : el.classList.contains("smo") ? { left: r.right - 190, top: r.top, bottom: r.bottom } : { left: r.left + 24, top: r.top, bottom: r.bottom }, [
+    ["pen", "Edit", () => { stepEd = x; render(); const e = $("#stepe"); if (e) { e.focus(); e.setSelectionRange(e.value.length, e.value.length); } }],
+    ...(i ? [["up", "Move up", () => move(-1)]] : []), ...(i < t.steps.length - 1 ? [["down", "Move down", () => move(1)]] : []),
+    ["bin", "Delete", () => change((l, at) => l.splice(at, 1), "Step deleted")]], "Step");
+  row.classList.add("held");
+}
+function endStepEdit(save) {
+  const e = $("#stepe"), x = stepEd; if (!x) return; stepEd = null; const v = e ? e.value.trim() : "", t = task(x.id), at = t ? stepAt2(t, x) : -1;
+  if (save && v && v !== x.t && at >= 0) update(x.id, { steps: t.steps.map((s, i) => i === at ? { ...s, t: v } : s) }, "Step changed"); else render();
+}
+document.addEventListener("focusout", e => { if (e.target.id === "stepe") setTimeout(() => { if (stepEd && (document.activeElement || {}).id !== "stepe" && !document.hidden && document.hasFocus()) endStepEdit(true); }, 0); });
+document.addEventListener("keydown", e => { if (e.target.id === "stepe" && e.key === "Escape") { e.stopImmediatePropagation(); endStepEdit(false); } }, true);
+let holding = null; const noHold = () => { if (holding) clearTimeout(holding.wait); holding = null; };
+document.addEventListener("pointerdown", e => {
+  noHold(); const b = e.pointerType !== "mouse" && e.isPrimary && e.target.closest(".stp [data-tm=step]"); if (!b) return;
+  holding = { x: e.clientX, y: e.clientY, wait: setTimeout(() => { holding = null; if (!b.isConnected) return; ps = null; if (navigator.vibrate) navigator.vibrate(8); stepMenu(b); popFresh = true; }, 420) };
+});
+document.addEventListener("pointermove", e => { if (holding && Math.hypot(e.clientX - holding.x, e.clientY - holding.y) > 9) noHold(); });
+for (const k of ["pointerup", "pointercancel"]) document.addEventListener(k, noHold);
+document.addEventListener("contextmenu", e => { const b = e.target.closest(".stp"); if (!b || !b.querySelector("[data-tm=step]")) return; e.preventDefault(); if (e.pointerType !== "touch" && !document.querySelector(".popv")) stepMenu(b, [e.clientX, e.clientY]); });
 function stepsBox(t, edit) {
   const st = t.steps || []; if (!st.length && !edit) return "";
-  return `<div class="steps2">${st.length ? `<small>Steps, ${st.filter(s => s.done).length} of ${st.length} done</small>` : ""}${st.map((s, i) => `<div class="stp ${s.done ? "on" : ""}"><button ${edit ? `data-tm="step" data-i="${i}"` : "disabled"}><span class="cbx ${s.done ? "on" : ""}"></span>${esc(s.t)}</button>${edit ? `<button class="sx" data-tm="stepx" data-i="${i}" aria-label="Remove this step">×</button>` : ""}</div>`).join("")}${stepq.filter(q => q.id === t.id).map(q => `<div class="stp"><button disabled><span class="cbx"></span>${esc(q.t)}</button></div>`).join("")}${edit ? `<form id="stepf"><input id="stepi" data-id="${t.id}" value="${esc(M.words[t.id] || "")}" placeholder="+ Add a step" aria-label="Add a step" autocomplete="off" enterkeyhint="next" maxlength="200"></form>` : ""}</div>`;
+  return `<div class="steps2">${st.length ? `<small>Steps, ${st.filter(s => s.done).length} of ${st.length} done</small>` : ""}${st.map((s, i) => edit && stepEd && stepEd.id === t.id && stepAt2(t, stepEd) === i ? `<form class="stp" id="stepef"><input id="stepe" value="${esc(s.t)}" aria-label="Change this step" autocomplete="off" enterkeyhint="done" maxlength="200"></form>` : `<div class="stp ${s.done ? "on" : ""}"><button ${edit ? `data-tm="step" data-i="${i}"` : "disabled"}><span class="cbx ${s.done ? "on" : ""}"></span>${esc(s.t)}</button>${edit ? `<button class="smo" data-tm="stepm" data-i="${i}" aria-label="Change this step" aria-haspopup="menu">${pi("more")}</button>` : ""}</div>`).join("")}${stepq.filter(q => q.id === t.id).map(q => `<div class="stp"><button disabled><span class="cbx"></span>${esc(q.t)}</button></div>`).join("")}${edit ? `<form id="stepf"><input id="stepi" data-id="${t.id}" value="${esc(M.words[t.id] || "")}" placeholder="+ Add a step" aria-label="Add a step" autocomplete="off" enterkeyhint="next" maxlength="200"></form>` : ""}</div>`;
 }
 
 const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</button></div>`;
@@ -326,12 +374,13 @@ document.addEventListener("click", async e => {
   if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownersOf(x)[0], on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
   if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
   if (k === "step") { const x = task(S.open), s = x.steps.map((y, i) => i === +d.i ? { ...y, done: !y.done } : y); return update(x.id, { steps: s }, s.every(y => y.done) ? "All steps done" : s[+d.i].done ? "Step done" : "Step open again"); }
-  if (k === "stepx") { const x = task(S.open); return update(x.id, { steps: x.steps.filter((y, i) => i !== +d.i) }, "Step removed"); }
+  if (k === "stepm") return stepMenu(el);
   if (k === "share") { S.share = d.p; return render(); }
   if (k === "tog") { const p = S.share, n = d.n, was = members(p).includes(n); await setShare(p, n, !was); return toast(was ? `${n} no longer sees ${p}` : `${n} now sees ${p}`, () => setShare(p, n, was)); }
 });
 document.addEventListener("input", e => { if (e.target.id === "tellt" && S.tell) S.tell.text = e.target.value; });
 document.addEventListener("submit", e => {
+  if (e.target.id === "stepef") return endStepEdit(true);
   if (e.target.id === "stepf") { const v = $("#stepi").value.trim(); if (!v) return PHONE.matches && $("#stepi").blur(); $("#stepi").value = ""; delete M.words[S.open]; addStep(S.open, v); const i = $("#stepi"); if (i) i.focus(); }
   if (e.target.id === "otherf") {
     const v = $("#othern").value.replace(/\s*[,;&]\s*/g, " ").trim(), a = S.ask; if (!v) return;

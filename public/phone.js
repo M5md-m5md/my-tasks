@@ -13,6 +13,10 @@ const PI = {
   x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   go: '<path d="M9.5 6l6 6-6 6"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4"/>',
+  pen: '<path d="M4.5 19.5l1-4L16 5l3 3L8.500 18.500zM13.500 7.500l3 3"/>',
+  up: '<path d="M12 19V5.500M6 11.500l6-6 6 6"/>',
+  down: '<path d="M12 5v13.500M6 12.500l6 6 6-6"/>',
+  bin: '<path d="M5 7.500h14M9.500 7V4.500h5V7M7 7.500l.8 12h8.400l.8-12M10.500 11v5M13.500 11v5"/>',
   text: '<path d="M5 7h14M5 12h14M5 17h9"/>',
   folder: '<path d="M4 8a2 2 0 0 1 2-2h3.5l2 2.5H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
   rep: '<path d="M5 11a5 5 0 0 1 5-4.500h8M15.500 3.500l3 3-3 3M19 13a5 5 0 0 1-5 4.500H6M8.500 20.500l-3-3 3-3"/>',
@@ -104,9 +108,10 @@ const mChat = t => mHead("Claude") + mTalk(t);
 const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span>${s === "check" ? "<em>Waiting for your OK</em>" : ""}<i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
 
 // While you type a step on the task, only the list of steps is drawn again. The box stays where it is, so the keyboard never closes by itself.
-const stepBox = () => { const i = document.activeElement; return i && i.id === "stepi" && PHONE.matches && i.closest(".main1") ? i : null; };
+const stepBox = () => { const i = document.activeElement; return i && /^step[ie]$/.test(i.id) && PHONE.matches && i.closest(".main1") ? i : null; };
 function typingStep() {
-  const i = stepBox(); if (!i || !S.authed || +i.dataset.id !== +S.open || !task(S.open) || M.pg || M.sheet || M.status || S.dpick || S.fresh) return false;
+  const i = stepBox(); if (i && i.id === "stepe" && stepEd && stepEd.id === S.open) return true; // drawn again when you finish
+  if (!i || !S.authed || +i.dataset.id !== +S.open || !task(S.open) || M.pg || M.sheet || M.status || S.dpick || S.fresh) return false;
   const box = i.closest(".steps2"), next = document.createElement("div"); next.innerHTML = stepsBox(task(S.open), true);
   [...box.children].forEach(e => e.id === "stepf" || e.remove()); box.prepend(...[...next.firstChild.children].filter(e => e.id !== "stepf"));
   dots.mount(); seeStep(); return true;
@@ -129,7 +134,7 @@ document.addEventListener("focusout", e => {
   }, 350);
 });
 // A tap anywhere else ends the typing first. The tap that opened the box does not count: the card moves under the finger then
-const endStep = e => { const i = stepBox(); if (i && Date.now() - stepAt > 400 && !e.target.closest("#stepf")) i.blur(); };
+const endStep = e => { const i = stepBox(); if (i && Date.now() - stepAt > 400 && !e.target.closest("#stepf,#stepef")) i.blur(); };
 document.addEventListener("click", endStep, true);
 document.addEventListener("pointerdown", e => { if (e.target.closest(".calm")) endStep(e); }, true);
 
