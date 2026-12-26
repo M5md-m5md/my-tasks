@@ -4,7 +4,7 @@
 // The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
 // One element is kept and put back after every render, so rings and ink go on when the page is drawn again. Loaded before app.js; styles are in phone.css.
 // dotField is the play itself. It makes the dots here and the circle of finished tasks (empty.js). Each one says where its dots sit (layout) and how they look (look). Without ink, moving at once pushes the dots too.
-// A dot may carry its own spring (k, drag), a place to lean to (ox, oy) and a size (s); step changes them before each frame and says how hard the fingers push. over draws on top of the dots.
+// A dot may carry its own spring (k, drag), a place to lean to (ox, oy) and a size (s); step changes them before each frame and says how hard the fingers push. over draws on top of the dots. tap answers true when it used the tap, so no ring comes.
 const dotField = o => {
   const FINE = 22 / 3, PEN = 9, STAY = 3, HOLD = .35, STILL = matchMedia("(prefers-reduced-motion: reduce)");
   const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
@@ -49,7 +49,7 @@ const dotField = o => {
   }
   function end(id) {
     const f = fingers.get(id); if (!f) return;
-    if (!f.mode && now - f.t < HOLD) { if (ink.size && now - lastInk < 1.4) mark(f.x, f.y); else rings.push({ x: f.x, y: f.y, t: now }); } // a tap while writing is the dot on a letter
+    if (!f.mode && now - f.t < HOLD) { if (ink.size && now - lastInk < 1.4) mark(f.x, f.y); else if (o.tap && o.tap(f.x, f.y, grid, now)) dirty = true; else rings.push({ x: f.x, y: f.y, t: now }); } // a tap while writing is the dot on a letter
     fingers.delete(id); if (late && !fingers.size) { late = false; render(); }
   }
   // The dots keep the touch: holding never selects the text above, and writing never swipes the card or scrolls it
