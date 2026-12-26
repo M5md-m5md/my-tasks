@@ -10,6 +10,23 @@ function dayPicked(t) {
   return at < 0 || (said.slice(at).some(day) && t.due !== said.slice(0, at).map(day).filter(Boolean).pop());
 }
 const placed = t => !!t.due && canApprove(t) && (isMine(t) || dayPicked(t));
+// The date Claude suggests for a task with no date. It becomes the due date only when you tap it.
+const planOf = t => !t.due && t.plan && t.plan.due >= addDays(0) && isOpen(t) && canEdit(t) ? t.plan : null;
+const planBtn = t => planOf(t) ? `<button class="planb" data-pw="planok" data-k="${t.id}" aria-label="Set the due date to ${prettyDue(t.plan.due)}">Set ${prettyDue(t.plan.due)}</button>` : "";
+function planBox(t) {
+  const p = planOf(t); if (!p) return "";
+  return `<div class="twin"><small>Claude suggests this date</small><b>${prettyDue(p.due)}</b>${p.why ? `<p>${esc(p.why)}</p>` : ""}<div class="tw2"><button class="tw1" data-pw="planok" data-k="${t.id}">OK</button><button data-act="dpick">Pick another day</button></div></div>`;
+}
+// From 5 PM, 1 tap moves what is left of today to tomorrow
+const evening = () => new Date().getHours() >= 17;
+async function moveLeft() {
+  const list = workParts().today, back = list.map(t => ({ id: t.id, due: t.due })), order = S.order, n = list.length; if (!n || S.moving) return;
+  S.moving = true; const to = addDays(1);
+  const save = async items => { for (const x of items) task(x.id).due = x.due; render(); (await api("move", "POST", { items })).forEach(merge); render(); };
+  try { await save(back.map(x => ({ ...x, due: to }))); } catch (e) { for (const x of back) if (task(x.id)) task(x.id).due = x.due; render(); S.lastSig = null; S.moving = false; return toast(e.offline ? "No internet. Nothing was moved." : "Not everything moved. Try again.", moveLeft, "Try again", 12000); }
+  S.moving = false;
+  toast(`${n} task${n > 1 ? "s" : ""} moved to tomorrow`, async () => { S.order = order; try { await save(back); } catch (e) { S.lastSig = null; load(); toast("Not undone. Try again.", () => save(back), "Try again", 12000); } });
+}
 const noDay = t => canApprove(t) && !placed(t);
 const onList = t => placed(t) || (isMine(t) && isOpen(t) && t.status !== "check"); // what My Work shows by day
 const needsDay = t => noDay(t) || (onList(t) && !t.due); // on hold is left out: it has no date on purpose
@@ -87,8 +104,8 @@ function workParts() {
   const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueToday(open);
   return { todo, open, today, rest: open.filter(t => !today.includes(t)).sort(byDue) };
 }
-const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span></div>` +
-    (today.length ? `<div class="list">${today.map((t, i) => row(t, { showDue: false, no: today.length > 1 ? i + 1 : 0 })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.some(t => !isLate(t)) ? "Your other tasks are below." : rest.length ? "Your late tasks are above." : "Pick a day for the tasks above."}</span></div>`)
+const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : ""}</div>` +
+    (today.length ? `<div class="list">${today.map(t => row(t, { showDue: false, ord: today.length > 1 })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.some(t => !isLate(t)) ? "Your other tasks are below." : rest.length ? "Your late tasks are above." : "Pick a day for the tasks above."}</span></div>`)
   : `<div class="empty"><b>All clear</b><span>Tap + to add a task.</span></div>`;
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
@@ -198,7 +215,7 @@ function dragTo(D) {
   const [t0, h] = D.box[D.from], last = D.box[D.box.length - 1], dy = Math.max(D.box[0][0] - t0, Math.min(last[0] + last[1] - t0 - h, D.at - D.y + scrollY - D.top0));
   D.to = D.box.filter(([t, x], i) => i !== D.from && (i < D.from ? t + x / 2 < t0 + dy : t + x / 2 < t0 + dy + h)).length;
   D.r.style.transform = `translateY(${dy}px)`;
-  D.rows.forEach((x, i) => { const go = i === D.from ? 0 : i > D.from && i <= D.to ? -h : i < D.from && i >= D.to ? h : 0; if (i !== D.from) x.style.transform = go ? `translateY(${go}px)` : ""; x.querySelector(".no").textContent = (i === D.from ? D.to : i - (go < 0) + (go > 0)) + 1; });
+  D.rows.forEach((x, i) => { const go = i === D.from ? 0 : i > D.from && i <= D.to ? -h : i < D.from && i >= D.to ? h : 0; if (i !== D.from) x.style.transform = go ? `translateY(${go}px)` : ""; });
 }
 document.addEventListener("pointermove", e => {
   if (press && e.pointerId === press.id) { const far = Math.hypot(e.clientX - press.x, e.clientY - press.y); if (press.mouse ? far > 5 : far > 9) press.mouse ? lift() : letGo(); }
@@ -234,6 +251,8 @@ document.addEventListener("click", async e => {
     const to = v === "today" ? $("#today") : v === "late" ? $(".latec") : document.querySelector(`.lf[data-k="${v}"]`);
     return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }
+  if (k === "planok") { const t = task(v), p = t && planOf(t); return p && setDay(t.id, p.due, `Due ${prettyDue(p.due)}`); }
+  if (k === "moveleft") return moveLeft();
   if (k === "twinsee") return openTask(v);
   if (k === "twinmerge" || k === "twinkeep") return twinChoice(k);
   if (k === "sameuse" || k === "sameadd") return sameChoice(k, +v);

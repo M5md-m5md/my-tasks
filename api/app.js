@@ -162,6 +162,9 @@ const normLink = s => { const v = clean(s, 500); if (v && !/^https:\/\/[^\s"<>]+
 function blankTask(a) {
   return { id: a.id, title: clean(a.title), about: clean(a.about), project: clean(a.project, 60) || "General", status: a.status ? normStatus(a.status) : "todo", due: normDue(a.due), owner: normOwner(a.owner), link: normLink(a.link), linkBy: a.maker || ME, source: clean(a.source, 500), source_chat: clean(a.source_chat, 160), source_text: clean(a.source_text, 2000), notes: clean(a.notes, 6000), now: clean(a.now, 300), ask: clean(a.ask, 300), next: clean(a.next, 300), created: now(), updated: now(), by: a.by, msgs: [], waiting: false, news: false, history: [{ at: now(), by: a.by, text: "Created" }], giver: a.giver || ME, maker: a.maker || ME, steps: normSteps(a.steps), after: 0, repeat: normRepeat(a.repeat), priority: normPriority(a.priority ?? (a.star ? "high" : "")) };
 }
+// The date Claude suggests for a task with no date. It is never the due date: the site shows it, and only his tap makes it one.
+function normPlan(a) { const due = normDue(a.suggest_due); return due ? { due, why: clean(a.suggest_why, 160) } : null; }
+const needsPlan = t => !t.due && !t.archived && !["done", "hold"].includes(t.status) && (owns(t, ME) || t.status === "check") && !(t.plan && t.plan.due >= dubaiDay());
 // High, medium or low. Medium is the normal one, so it is stored as "" and the site shows no label for it.
 function normPriority(v) {
   const s = clean(v, 20).toLowerCase(), map = { "": "", medium: "", normal: "", high: "high", urgent: "high", low: "low" };
@@ -244,22 +247,24 @@ async function makeTask(person, a, by, { force, different }) {
   if (person !== ME && a.ask) mineOf(t, person).ask = clean(a.ask);
   if (t.repeat === "month" && t.due) t.rday = Number(t.due.slice(8));
   if (a.after) t.after = await normAfter(t, a.after, person, map);
+  if (a.suggest_due) t.plan = normPlan(a);
   if (twin && !twin.archived && canSeeTask(ME, t, map)) t.twin = { id: twin.id, why, by: "add" };
   await saveTask(t); await logTask(by, `added “${t.title}”`, t);
   return viewTask(t, person);
 }
+const PLAN_HOW = "These tasks have no date. For each one, call update_task with suggest_due (YYYY-MM-DD, a working day, Mon to Fri) and suggest_why (1 short sentence). Muhammad taps OK or picks another day. Never put your own guess in due.";
 // Tasks from a Claude chat. A repeat is not added; the answer names the task that is there and what to do with it.
 async function addMany(person, list, by) {
-  const added = [], not_added = [];
+  const added = [], not_added = [], no_date = [];
   for (const { different, force, ...a } of list) {
-    try { const t = await createTask(person, a, by, { different }); added.push({ id: t.id, title: t.title, project: t.project, due: t.due, owner: t.owner }); }
+    try { const t = await createTask(person, a, by, { different }); added.push({ id: t.id, title: t.title, project: t.project, due: t.due, owner: t.owner }); if (person === ME && needsPlan(t)) no_date.push(t.id); }
     catch (e) { if (!(e instanceof SameError)) throw e; const s = e.same;
       const todo = s.status === "done" ? `This work was finished on ${s.done_on}. If it is needed again, reopen that task: update_task with id ${s.id}, status todo, a new due, and fresh now, ask and next. If it was only mentioned and is still finished, do nothing.`
         : s.status === "removed" ? `This task was removed. If it is needed again, bring it back: update_task with id ${s.id}, archived false, status todo, a new due, and fresh now, ask and next. If not, do nothing.`
         : `Don't add it. Put the news on that task: update_task with id ${s.id}${s.status === "hold" ? ". It is On hold: set status todo if the work starts again" : ""}.`;
       not_added.push({ title: clean(a.title), same_as: s, what_to_do: `${todo} Only if it is truly different work, send it again with different: 1 sentence on how it differs. Muhammad then checks both. For regular work, use repeat on 1 task.` }); }
   }
-  return { added, ...(not_added.length ? { not_added } : {}) };
+  return { added, ...(not_added.length ? { not_added } : {}), ...(no_date.length ? { no_date: { ids: no_date, what_to_do: PLAN_HOW } } : {}) };
 }
 // Two tasks that look alike: Muhammad taps Merge (the older one stays, with everything from both) or Keep both. No Claude tool can do either.
 async function mergeTask(id) {
@@ -368,6 +373,7 @@ async function updateTask(person, id, a, who = person) {
   }
   if (a.link != null) { const v = normLink(a.link); if (v !== (t.link || "")) { t.link = v; t.linkBy = person; said.push(v ? "added the link to the work" : "removed the link to the work"); } }
   if (a.due != null) { const v = normDue(a.due); if (v !== t.due) { t.due = v; if (t.repeat === "month" && v) t.rday = Number(v.slice(8)); said.push(v ? `due ${v}` : "no due date"); } }
+  if (a.suggest_due != null) { const v = normPlan(a); if (JSON.stringify(v) !== JSON.stringify(t.plan || null)) { if (v) t.plan = v; else delete t.plan; said.push(v ? "suggested a date" : "removed the suggested date"); } }
   if (a.repeat != null) { const v = normRepeat(a.repeat); if (v !== (t.repeat || "")) { t.repeat = v; t.rday = v === "month" && t.due ? Number(t.due.slice(8)) : 0; said.push("changed the repeat"); } }
   if (a.after != null) { const v = await normAfter(t, a.after, person, map); if (v !== (t.after || 0)) { t.after = v; said.push("changed what it waits for"); } }
   if (a.owner != null) {
@@ -697,6 +703,8 @@ const F = {
   steps: { type: "array", description: "Small steps inside the task, in order. Replaces the whole list, so send every step. The card shows how many are done, like 2/5.", items: { type: "object", properties: { t: { type: "string" }, done: { type: "boolean" } }, required: ["t"] } },
   after: { type: "number", description: "WAITS FOR: id of the task in the same project that must be done first. 0 = waits for nothing." },
   repeat: { type: "string", enum: ["", "day", "week", "month"], description: "Repeats every day, week or month. When it is done, the site adds the next one by itself. Empty = does not repeat." },
+  suggest_due: { type: "string", description: "YOUR SUGGESTED DATE, YYYY-MM-DD, for a task with no due. Set it on every task of his that has no date. He sees it on the task and taps OK or picks another day; it is not the deadline until he does. Pick a working day (Mon to Fri) that is not full yet." },
+  suggest_why: { type: "string", description: "Why that day: 1 short sentence in plain words, shown under the suggested date." },
   priority: { type: "string", enum: ["high", "medium", "low"], description: "PRIORITY: how important it is. Medium is the normal one; leave it out unless he says, or the deadline and what it blocks clearly show, that it is high or low. Keep high rare, so it stands out. His day starts with the high ones on top." },
   add_note: { type: "string", description: "Append one line to the task's details; the site adds the date, so don't start with one (e.g. 'Salem confirmed the 8 Jan date')." },
 };
@@ -906,8 +914,9 @@ async function nightly(a) {
   const t = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url"), last = await lastBackup(), since = last ? last.at : "";
   await redis("SET", `mt:ticket:${await sha(t)}`, "1", "EX", 2400);
   const all = await listTasks({}), fresh = all.filter(x => x.created > since && x.status !== "done" && !x.repeat);
-  return { backup: { link: `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "localhost:3000"}/x/backup/${t}`, name: backupName(now()), tasks_visible: all.length, last_saved: last }, new_tasks: fresh.map(x => ({ id: x.id, title: x.title, project: x.project, about: x.about, owner: x.owner })), all_tasks: all.map(x => `${x.id} · ${x.title} · ${x.project} · ${x.status}`),
-    what_to_do: "1. Download the link and save the file, unchanged, in the private Drive folder My Tasks backups. 2. Compare new_tasks with all_tasks. For a real repeat in other words (same work, same result), call suggest_merge. 3. Only after the file is in Drive, call this again with saved: the file name." };
+  const plan = all.filter(needsPlan), days = {}; for (const x of all) if (x.due >= dubaiDay() && owns(x, ME) && !["done", "hold"].includes(x.status)) days[x.due] = (days[x.due] || 0) + 1;
+  return { backup: { link: `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "localhost:3000"}/x/backup/${t}`, name: backupName(now()), tasks_visible: all.length, last_saved: last }, new_tasks: fresh.map(x => ({ id: x.id, title: x.title, project: x.project, about: x.about, owner: x.owner })), no_date: plan.map(x => ({ id: x.id, title: x.title, project: x.project, status: x.status, now: x.now, ask: x.ask, next: x.next })), his_tasks_per_day: days, all_tasks: all.map(x => `${x.id} · ${x.title} · ${x.project} · ${x.status}`),
+    what_to_do: "1. Download the link and save the file, unchanged, in the private Drive folder My Tasks backups. 2. Compare new_tasks with all_tasks. For a real repeat in other words (same work, same result), call suggest_merge. 3. Only after the file is in Drive, call this again with saved: the file name." + (plan.length ? ` 4. no_date: ${PLAN_HOW} his_tasks_per_day shows which days are full already.` : "") };
 }
 
 // ---------- website API ----------
@@ -947,6 +956,8 @@ async function site(req, url, path) {
       return Response.json({ me: who, tasks: await listTasks({}, who), projects: await listProjects(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic() : null, order: await dayOrder(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
     }
     if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
+    // Moves several tasks at once: today's leftovers to tomorrow, and back with Undo
+    if (path === "move" && req.method === "POST") { const { items } = await req.json(), out = []; for (const x of (Array.isArray(items) ? items : []).slice(0, 100)) out.push(await updateTask(who, Number(x.id), { due: x.due || "" })); return Response.json(out); }
     if (path === "tasks" && req.method === "POST") { const { force, different, ...b } = await req.json(); return Response.json(await createTask(who, b, who, { force: !!force })); }
     if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(who, m[1], await req.json()));
     if ((m = path.match(/^tasks\/(\d+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await postMessage(who, m[1], b.text, { voice: b.voice })); }

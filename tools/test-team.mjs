@@ -174,6 +174,14 @@ ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400)
   await new Promise(r=>setTimeout(r,5)); const un=await P({status:'done',doneAt:dn.doneAt}); ok('undo keeps the finish time',un.doneAt===dn.doneAt,un);
   await P({status:'todo'}); const no=await P({status:'done',doneAt:'2020-01-01T00:00:00Z'}); ok('no made-up finish time',no.doneAt>dn.doneAt,no); await P({archived:true});
 }
+// a suggested date is only a suggestion, and several tasks move in one go
+{ const a=(await x(me,'tasks','POST',{title:'Repair the gate latch',project:'Majlis',suggest_due:'2027-01-06',suggest_why:'Your week is free then'})).d; ok('suggested, not due',a.due===''&&a.plan&&a.plan.due==='2027-01-06',a);
+  const u=(await x(me,`tasks/${a.id}`,'PATCH',{suggest_due:'2027-01-07'})).d; ok('suggestion changes',u.plan.due==='2027-01-07'&&u.due==='',u);
+  const b=(await x(me,'tasks','POST',{title:'Oil the bicycle chain',project:'Majlis',due:'2027-01-05'})).d;
+  const m=(await x(me,'move','POST',{items:[{id:a.id,due:'2027-01-08'},{id:b.id,due:'2027-01-08'}]})).d; ok('moved together',m.length===2&&m.every(t=>t.due==='2027-01-08'),m);
+  const c=await t('masterkey','add_tasks',{tasks:[{title:'Sharpen the kitchen knives',project:'Majlis'}]}); ok('Claude is told to suggest a date',c.no_date?.ids[0]===c.added[0].id&&/suggest_due/.test(c.no_date.what_to_do),c);
+  const g=await t('masterkey','recent_changes',{nightly:true}); ok('nightly lists it',g.no_date.some(z=>z.id===c.added[0].id),g.no_date); await t('masterkey','update_task',{id:c.added[0].id,suggest_due:'2027-01-06'}); const h=await t('masterkey','recent_changes',{nightly:true}); ok('and not once it has one',!h.no_date.some(z=>z.id===c.added[0].id)); a.id&&await x(me,`tasks/${c.added[0].id}`,'PATCH',{archived:true});
+  for(const z of [a,b]) await x(me,`tasks/${z.id}`,'PATCH',{archived:true}); }
 // backup: locked, one-time link, restore, undo
 { const {unlock}=await import('../api/_backup.js');
   const pal=(await x(me,'team','POST',{name:'Copy tester'})).d, S=(await x('','login','POST',{password:pal.key})).c;

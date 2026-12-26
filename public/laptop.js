@@ -24,7 +24,7 @@ function laptopPanel(t) {
         ${L.status ? lMenu(t) : ""}${S.dpick ? datePick(t) : ""}</div>
       <div class="pleft"><div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
         ${next && isOpen(t) ? `<p class="lnext"><small>Next</small>${linkify(esc(next))}</p>` : ""}
-        ${twinBox(t)}
+        ${planBox(t)}${twinBox(t)}
         ${workRow(t, edit)}
         ${tellLine(t)}
         ${wait && t.status !== "done" ? `<button class="lwait" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}>${pi("clock")}<b>Waits for “${esc(wait.title)}”</b></button>` : ""}

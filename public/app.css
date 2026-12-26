@@ -868,7 +868,7 @@ button,.task,.sitem,.pill,a.owork,a.rowork{-webkit-user-select:none;user-select:
 .fl{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:650;line-height:1.5}.fl::before{content:"";width:9px;height:9px;border-radius:3px;background:currentColor}
 .fl.high{color:var(--red)}.fl.low{color:var(--dim)}[data-theme=d] .list .fl.high{color:#FF9C8A}[data-theme=d] .list .fl.low{color:rgba(255,255,255,.6)}
 /* today in your own order: a number; hold a task to move it */
-.no{flex:none;min-width:22px;text-align:center;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:light-dark(#7A5C00,#F2D04B)}[data-theme=d] .list .no{color:#F2D04B}
+
 .moving{user-select:none;-webkit-user-select:none}.moving .task{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
 .moving .lift{position:relative;z-index:3;transition:none;cursor:grabbing;border-radius:18px;border-color:transparent;background:light-dark(#fff,#3A3F45);box-shadow:0 12px 30px rgb(0 0 0/.38)}[data-theme=d] .list.moving .lift{background:#3A3F45}
 /* late tasks: the card on top */
@@ -908,3 +908,9 @@ a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}lab
 .task[tabindex]:focus-visible{outline:2px solid #F2D04B;outline-offset:-3px;border-radius:18px}
 /* the iPhone blurs what sits just under its clock, so the page starts a little lower there */
 @media (max-width:899px){.main{padding-top:calc(14px + env(safe-area-inset-top)*1.35)}}
+/* a suggested date: 1 tap on the row, or OK in the open task. And the evening button next to Today */
+.planb{flex:none;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;background:rgba(242,208,75,.18);color:#F2D04B}
+.planb:active,.moveb:active{transform:scale(.96)}
+@media (hover:hover){.planb:hover{background:#F2D04B;color:#1D2023}}
+.moveb{margin-inline-start:auto;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1D2023)}
+.twin small+b{margin-bottom:2px}
