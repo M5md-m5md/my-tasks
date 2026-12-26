@@ -13,10 +13,13 @@ const PI = {
   x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   go: '<path d="M9.5 6l6 6-6 6"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4"/>',
+  text: '<path d="M5 7h14M5 12h14M5 17h9"/>',
+  folder: '<path d="M4 8a2 2 0 0 1 2-2h3.5l2 2.5H18a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',
+  rep: '<path d="M5 11a5 5 0 0 1 5-4.500h8M15.500 3.500l3 3-3 3M19 13a5 5 0 0 1-5 4.500H6M8.500 20.500l-3-3 3-3"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>' };
 const prioWord = (t, medium) => t.priority === "high" ? "High" : t.priority === "low" ? "Low" : medium;
 const pi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PI[n]}</svg>`;
-const M = { pg: "", sheet: "", steps: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task) or "chat"; sheet: "" (closed), "about" or "rest"; words: a step you typed but did not add yet
+const M = { pg: "", sheet: "", steps: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task) or "chat"; sheet: "" (closed), "menu", "about" or "rest"; words: a step you typed but did not add yet
 const mReset = id => Object.assign(M, { pg: "", sheet: "", steps: false, status: false, id });
 const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo="${k}" ${extra}>${inner}</button>`;
 const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
@@ -70,26 +73,30 @@ function mTask(t, edit) {
 }
 const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
 const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${edit ? "" : "disabled"}><span>${label}</span><b>${val}</b>${edit ? pi("go") : ""}</button>`;
-// The settings you rarely touch
-function mRest(t, edit) {
+// The settings you rarely touch. With icons in the small menu on the phone
+function mRest(t, edit, ic = () => "") {
   const w = t.after ? task(t.after) : null;
-  return `<label class="orow"><span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}>${edit ? pi("go") : ""}</label>
-      ${edit && others(t).some(canTell) && !tellOf(t) && isOpen(t) && t.status !== "check" && ME_NAME === "Muhammad" ? mRow(edit, "Slack", "Tell " + esc(andList(others(t).filter(canTell))), `data-tm="tellnew" data-id="${t.id}"`) : ""}
-      ${mRow(edit, "Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
-      ${mRow(edit, "Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
+  return `<label class="orow">${ic("folder")}<span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}>${edit ? pi("go") : ""}</label>
+      ${edit && others(t).some(canTell) && !tellOf(t) && isOpen(t) && t.status !== "check" && ME_NAME === "Muhammad" ? mRow(edit, ic("bell") + "Slack", "Tell " + esc(andList(others(t).filter(canTell))), `data-tm="tellnew" data-id="${t.id}"`) : ""}
+      ${mRow(edit, ic("rep") + "Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
+      ${mRow(edit, ic("clock") + "Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
       </div>
     <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
 }
 const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1] && !skip.includes(x[1])).map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join(""); };
 const mFolds = t => `<div class="ogrp ofold"><button class="histbtn" data-act="det">Details<i>${S.showDet ? "Hide" : "Show"}</i></button>${S.showDet ? `<div class="psum">${summary(t)}</div>` : ""}${sourceBox(t)}${hist(t)}</div>`;
-// More: a short sheet over the task. What is already on the task (status, date, who, priority, steps) is not repeated here.
+// More: a small menu above the button. What is already on the task (status, date, who, priority, steps) is not repeated here.
+function mMenu(t, edit) {
+  const link = (k, icon, label) => mBtn(k, `<span>${pi(icon)}${label}</span>${k === "chat" && t.news ? '<u class="nd"></u>' : ""}<b></b>${pi("go")}`, "orow");
+  return `<div class="dpick mnv${M.anim ? "" : " still"}" data-mo="shut"><div class="mnu" role="dialog" aria-label="More">${link("chat", "chat", "Message Claude")}${link("about", "text", "About this task")}<div class="gap"></div><div>${mRest(t, edit, pi)}</div></div>`;
+}
+// About this task: a sheet over the task, opened from the menu
 function mSheet(t, edit) {
-  const rest = M.sheet === "rest", part = (name, body) => body ? `<div class="ogrp otext"><div><small>${name}</small>${body}</div></div>` : "";
-  const head = `<div class="shh${rest ? " inn" : ""}">${rest ? mBtn("about", pi("back"), "oback", 'aria-label="Back"') : ""}<b>${rest ? "Details and history" : "About this task"}</b>${mBtn("shutx", pi("x"), "ox", 'aria-label="Close"')}</div>`;
+  if (M.sheet === "menu") return mMenu(t, edit);
+  const rest = M.sheet === "rest", name = rest ? "Details and history" : "About this task", part = (name, body) => body ? `<div class="ogrp otext"><div><small>${name}</small>${body}</div></div>` : "";
   const body = rest ? part("Details", `<div class="psum">${summary(t)}</div>`) + part("Where it came from", srcBody(t)) + part("History", histBody(t))
-    : `<div class="ogrp otext">${mText(t)}${mBtn("rest", `<span>Details and history</span>${pi("go")}`, "abl")}</div>
-      <div class="ogrp">${edit ? "" : mRow(false, "Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, "") + mRow(false, "Priority", prioWord(t, "Medium"), "")}${mRest(t, edit)}`;
-  return `<div class="dpick${M.anim ? "" : " still"}" data-mo="shut"><div class="dsheet abt" role="dialog" aria-label="${rest ? "Details and history" : "About this task"}">${head}<div class="shb">${body}</div>${rest ? "" : `<div class="shf">${mBtn("chat", `${pi("chat")}Message Claude${t.news ? '<u class="nd"></u>' : ""}`, "osec")}</div>`}</div></div>`;
+    : `<div class="ogrp otext">${mText(t)}${mBtn("rest", `<span>Details and history</span>${pi("go")}`, "abl")}</div>${edit ? "" : `<div class="ogrp">${mRow(false, "Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, "")}${mRow(false, "Priority", prioWord(t, "Medium"), "")}</div>`}`;
+  return `<div class="dpick${M.anim ? "" : " still"}" data-mo="shut"><div class="dsheet abt" role="dialog" aria-label="${name}"><div class="shh">${mBtn(rest ? "about" : "more", pi("back"), "oback", 'aria-label="Back"')}<b>${name}</b>${mBtn("shutx", pi("x"), "ox", 'aria-label="Close"')}</div><div class="shb">${body}</div></div></div>`;
 }
 const mTalk = t => `<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
   ${S.notSent === t.id && S.draft ? `<p class="nosend">Not sent yet. Your words are saved here.</p>` : ""}<form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
@@ -106,9 +113,9 @@ function typingStep() {
 }
 // Above the keyboard: the card takes the space that is left, and scrolls to the box
 function seeStep() {
-  const i = stepBox() || document.querySelector(".dsheet #f-project:focus"), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
+  const i = stepBox() || document.querySelector(".mnu #f-project:focus"), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
   if (v) { h.setProperty("--vt", v.offsetTop + "px"); h.setProperty("--vh", v.height + "px"); }
-  const o = i.closest(".obody,.shb"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
+  const o = i.closest(".obody,.mnu"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
 }
 if (window.visualViewport) for (const k of ["resize", "scroll"]) visualViewport.addEventListener(k, seeStep);
 let stepAt = 0; document.addEventListener("focusin", () => { stepAt = Date.now(); seeStep(); });
@@ -143,8 +150,8 @@ document.addEventListener("click", e => {
   e.stopImmediatePropagation();
   if (k === "status") return show({ status: true });
   if (k === "shutx") return show({ sheet: "" });
-  if (k === "more") return show({ sheet: "about" }, " up");
-  if (k === "about" || k === "rest") { show({ sheet: k }); $(".shb").scrollTop = 0; return; }
+  if (k === "more") return show({ sheet: "menu" }, M.sheet ? "" : " up");
+  if (k === "about" || k === "rest") { show({ sheet: k }, M.sheet === "menu" ? " up" : ""); $(".shb").scrollTop = 0; return; }
   if (k === "steps") return show({ steps: !M.steps });
   if (k === "back") { stopRec(); return show({ pg: "" }, " inl"); }
   show({ pg: "chat", sheet: "" }, " inr");

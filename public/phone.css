@@ -112,17 +112,21 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .op .panel.bare{box-shadow:0 18px 34px -16px rgb(0 0 0/.28)}
 /* a step typed on the task itself: 1 quiet line under your part. While you type, the card sits above the keyboard and the buttons step aside */
 .main1 #stepi::placeholder{color:var(--q);opacity:1}
-.veil.op:has(.main1 #stepi:focus,.dsheet #f-project:focus){top:var(--vt,0);bottom:auto;height:var(--vh,100%)}
+.veil.op:has(.main1 #stepi:focus,.mnu #f-project:focus){top:var(--vt,0);bottom:auto;height:var(--vh,100%)}
 .op .opn:has(.main1 #stepi:focus) .ofoot{display:none}
 /* no scroll bars in the pop-ups */
 .veil,.veil *{scrollbar-width:none}.veil::-webkit-scrollbar,.veil *::-webkit-scrollbar{display:none}
-/* More: the short sheet over the task */
+/* More: a small menu above the button */
+.mnu{position:absolute;right:10px;bottom:76px;width:min(296px,calc(100% - 20px));max-height:calc(100% - 92px);overflow:auto;overscroll-behavior:contain;border-radius:22px;padding:5px 0;background:light-dark(#F7F9FA,#30343A);box-shadow:0 16px 40px -8px rgb(0 0 0/.45);transform-origin:88% 100%;animation:mpop .18s cubic-bezier(.2,.8,.2,1)}
+@keyframes mpop{from{transform:scale(.7);opacity:0}}
+.mnu .orow{min-height:52px;gap:8px;padding-inline-start:14px}.mnu .orow span{display:flex;align-items:center;gap:12px}.mnu .orow span svg,.mnu .orow>svg:first-child{width:20px!important;height:20px!important;opacity:1;color:var(--q)}.mnu label>svg:first-child{margin-inline-end:4px}
+.mnu .orow+.orow::before{inset-inline-start:46px}.mnu .nd{flex:none;background:#D9A400;width:10px;height:10px}.mnu .gap{height:8px;margin:5px 0;background:light-dark(#E3E7E9,#262A2E)}
+/* About this task: a sheet over the task */
 .op .dsheet.abt{display:flex;flex-direction:column;gap:0;max-height:92%;padding:0;overflow:hidden;background:light-dark(#E9ECEE,#2B2F33)}
-.dpick.still,.dpick.still .dsheet{animation:none}
-.shh{flex:none;display:flex;align-items:center;gap:10px;padding:10px 10px 6px 20px}.shh b{flex:1;font-size:18px;font-weight:600}.shh.inn{padding-inline-start:10px}
+.dpick.still,.dpick.still .dsheet,.dpick.still .mnu{animation:none}
+.shh{flex:none;display:flex;align-items:center;gap:10px;padding:10px}.shh b{flex:1;font-size:18px;font-weight:600}
 .shb{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 14px 14px;display:grid;gap:12px;align-content:start;grid-auto-rows:max-content}
 .abt .otext{padding-bottom:0}.abl{display:flex;align-items:center;width:100%;min-height:50px;font-size:16px;text-align:start;border-top:1px solid var(--line)}.abl span{flex:1}.op .abl svg{width:16px;height:16px;opacity:.6}
-.shf{flex:none;padding:10px 14px 16px;border-top:1px solid var(--line)}.shf .osec{width:100%;min-height:54px;gap:10px;font-weight:600}.shf .nd{background:#D9A400}
 .abt .psum,.abt .srcbox,.abt .hist{margin-top:6px}
 .abt .srcbox div,.abt .psum div{padding:0;border:0}.abt .srcbox{gap:12px}
 .abt .srcbox div+div{border:0}
