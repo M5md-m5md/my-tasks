@@ -974,8 +974,7 @@ html,html[data-theme=d] body{background:var(--page)}body::before{display:none}
 .ogrp{border-radius:18px;background:var(--fill);overflow:hidden}
 .orow{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:0 10px 0 16px;text-align:start;font-size:16px;position:relative}
 .orow+.orow::before{content:"";position:absolute;top:0;inset-inline:16px 0;height:1px;background:var(--line)}
-.orow span{flex:none}.orow b,.orow input{flex:1;font-weight:400;color:var(--q);text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.orow input{border:0;background:none;outline:none;padding:0;font-size:16px}
+.orow span{flex:none}.orow b{flex:1;font-weight:400;color:var(--q);text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .orow .sd{margin-inline-end:8px}.orow>svg{width:16px!important;height:16px!important;color:var(--q);opacity:.6}
 .orow .sw{margin-inline-end:6px}
 .otext{padding:4px 16px}.otext div{padding:11px 0}.otext div+div{border-top:1px solid var(--line)}
@@ -998,8 +997,7 @@ html,html[data-theme=d] body{background:var(--page)}body::before{display:none}
 /* messages sit at the top, clear of the X and the buttons */
 body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top));left:18px;transform:none;max-width:calc(100vw - 96px)!important;text-align:start;pointer-events:none}body:has(.op,#tellt,#nt) .toast button{pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.op *{animation:none!important}}
-.o4b.two{grid-template-columns:1fr 1fr}.op button:disabled{cursor:default}.op .ro .orow input{pointer-events:none}
-.orow input::-webkit-calendar-picker-indicator{display:none!important}
+.o4b.two{grid-template-columns:1fr 1fr}.op button:disabled{cursor:default}
 /* ---------- the lists (phone-lists.js) ---------- */
 /* a row: the full title first, with the project on its right, then date and the rest on a line below */
 .main .task{flex-wrap:wrap;row-gap:3px}
@@ -1057,7 +1055,7 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .op .panel.bare{box-shadow:0 18px 34px -16px rgb(0 0 0/.28)}
 /* a step typed on the task itself: 1 quiet line under your part. While you type, the card sits above the keyboard and the buttons step aside */
 .main1 #stepi::placeholder{color:var(--q);opacity:1}
-.veil.op:has(.main1 #stepi:focus,.main1 #stepe:focus,.mnu #f-project:focus){top:var(--vt,0);bottom:auto;height:var(--vh,100%)}
+.veil.op:has(.main1 #stepi:focus,.main1 #stepe:focus){top:var(--vt,0);bottom:auto;height:var(--vh,100%)}
 .op .opn:has(.main1 #stepi:focus,.main1 #stepe:focus) .ofoot{display:none}
 /* no scroll bars in the pop-ups */
 .veil,.veil *{scrollbar-width:none}.veil::-webkit-scrollbar,.veil *::-webkit-scrollbar{display:none}
@@ -1163,8 +1161,7 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .lp .steps2 small{font-size:13px;color:var(--q)}
 .ogrp{border-radius:16px;background:var(--fill);overflow:hidden}
 .orow{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 14px;font-size:14.5px;text-align:start}.orow+.orow{border-top:1px solid var(--line)}
-.orow>span{flex:none;color:var(--q)}.orow b,.orow input{flex:1;font-weight:500;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.orow input{border:0;background:none;outline:none;padding:0;height:30px}
-.orow input::-webkit-calendar-picker-indicator{display:none!important}
+.orow>span{flex:none;color:var(--q)}.orow b{flex:1;font-weight:500;text-align:end;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .orow svg{width:13px!important;height:13px!important;opacity:.5}.orow:not(:disabled):hover{background:var(--chip)}
 .otext{padding:4px 14px}.otext div{padding:9px 0}.otext div+div{border-top:1px solid var(--line)}.otext small{font-size:12.5px;color:var(--q)}.otext p{margin:0;font-size:14.5px;overflow-wrap:anywhere}
 /* 1 big button */
@@ -1196,7 +1193,7 @@ body:has(.lp) .toast{bottom:14px}
 .lleft>.dpick{background:none;animation:none}.lleft>.dpick:not(.mnv){align-items:flex-end;padding:0}.lleft>.dpick:not(.mnv){background:light-dark(rgba(25,30,35,.25),rgba(0,0,0,.45))}.lleft>.dpick.still .dsheet,.dpick.still .mnu{animation:none}
 .mnu{position:absolute;right:26px;bottom:80px;width:290px;max-height:calc(100% - 100px);overflow:auto;border-radius:18px;padding:5px;background:light-dark(#fff,#30343A);box-shadow:0 0 0 1px var(--line),0 18px 44px rgb(0 0 0/.28);transform-origin:92% 100%;animation:mpop .16s cubic-bezier(.2,.8,.2,1)}
 @keyframes mpop{from{transform:scale(.85);opacity:0}}
-.mnu .orow{border:0!important;border-radius:12px;min-height:42px;padding:0 12px}.mnu .orow span{display:flex;align-items:center;gap:11px;color:var(--ink)}.mnu .orow span svg,.mnu .orow>svg:first-child{width:18px!important;height:18px!important;opacity:.75;color:var(--q)}.mnu label>svg:first-child{margin-inline-end:1px}.mnu .orow b,.mnu .orow input{color:var(--q);font-weight:400}
+.mnu .orow{border:0!important;border-radius:12px;min-height:42px;padding:0 12px}.mnu .orow span{display:flex;align-items:center;gap:11px;color:var(--ink)}.mnu .orow span svg,.mnu .orow>svg:first-child{width:18px!important;height:18px!important;opacity:.75;color:var(--q)}.mnu .orow b{color:var(--q);font-weight:400}
 .mnu .orow:not(:disabled):hover{background:var(--chip)}.mnu .gap{height:1px;margin:5px 10px;background:var(--line)}
 .lleft .dsheet.abt{width:100%;display:flex;flex-direction:column;gap:0;max-height:92%;padding:0;overflow:hidden;border-radius:22px 22px 0 0;background:light-dark(#E9ECEE,#2B2F33)}
 .shh{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px}.shh b{flex:1;font-size:16px;font-weight:600}
@@ -2180,7 +2177,7 @@ function teamSheets() {
   if (S.notes) return wrap("Who reads your notes", notesSheet());
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
-  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}</div>`);
+  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`);
   if (!S.share) return "";
   const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
   if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it.</p>${OUT}`);
@@ -2383,6 +2380,8 @@ document.addEventListener("click", async e => {
   if (k === "who") { tickWho(d.n); return drawWho(); }
   if (k === "whogo") { const a = S.ask, o = ownerFor(a.sel); S.ask = null; render(); return a.cur.length && o === ownerFor(a.cur) ? undefined : a.run(o); }
   if (k === "prio") return ask("Priority", PRIOS.map(([p, l]) => ({ label: l, sub: p === "medium" ? "The normal one, no label" : "", on: (t.priority || "medium") === p, run: () => (t.priority || "medium") !== p && update(id, { priority: p }, `Priority: ${l}`) })));
+  if (k === "proj") { const names = [...new Set([...S.projects.map(p => p.name), t.project])].filter(Boolean);
+    ask("Project", names.map(n => ({ label: n, on: n === t.project, run: () => n !== t.project && update(id, { project: n }, "Project changed") }))); if (ME_NAME === "Muhammad") { S.ask.newProj = id; render(); } return; }
   if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
   if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownersOf(x)[0], on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
   if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
@@ -2395,6 +2394,10 @@ document.addEventListener("input", e => { if (e.target.id === "tellt" && S.tell)
 document.addEventListener("submit", e => {
   if (e.target.id === "stepef") return endStepEdit(true);
   if (e.target.id === "stepf") { const v = $("#stepi").value.trim(); if (!v) return PHONE.matches && $("#stepi").blur(); $("#stepi").value = ""; delete M.words[S.open]; addStep(S.open, v); const i = $("#stepi"); if (i) i.focus(); }
+  if (e.target.id === "newpf") {
+    e.preventDefault(); const v = $("#newpn").value.trim(), id = S.ask.newProj, o = S.ask.opts.find(x => x.label.toLowerCase() === v.toLowerCase()); if (!v) return;
+    S.ask = null; render(); return o ? o.run() : update(id, { project: v }, "Project changed");
+  }
   if (e.target.id === "otherf") {
     const v = $("#othern").value.replace(/\s*[,;&]\s*/g, " ").trim(), a = S.ask; if (!v) return;
     const n = [...a.list, ...S.tasks.flatMap(ownersOf)].find(x => x.toLowerCase() === v.toLowerCase()) || v; $("#othern").value = "";
@@ -2504,12 +2507,11 @@ const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" 
 // The settings you rarely touch. With icons in the small menu on the phone
 function mRest(t, edit, ic = () => "") {
   const w = t.after ? task(t.after) : null;
-  return `<label class="orow">${ic("folder")}<span>Project</span><input id="f-project" data-f="project" value="${esc(t.project)}" list="pl" aria-label="Project" ${edit ? "" : "readonly"}>${edit ? pi("go") : ""}</label>
+  return `${mRow(edit, ic("folder") + "Project", esc(t.project), `data-tm="proj" data-id="${t.id}"`)}
       ${edit && others(t).some(canTell) && !tellOf(t) && isOpen(t) && t.status !== "check" && ME_NAME === "Muhammad" ? mRow(edit, ic("bell") + "Slack", "Tell " + esc(andList(others(t).filter(canTell))), `data-tm="tellnew" data-id="${t.id}"`) : ""}
       ${mRow(edit, ic("rep") + "Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
       ${mRow(edit, ic("clock") + "Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
-      </div>
-    <datalist id="pl">${S.projects.map(p => `<option value="${esc(p.name)}">`).join("")}</datalist>`;
+      </div>`;
 }
 const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1] && !skip.includes(x[1])).map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join(""); };
 // More: a small menu above the button. What is already on the task (status, date, who, priority, steps) is not repeated here.
@@ -2552,7 +2554,7 @@ function typingStep() {
 }
 // Above the keyboard: the card takes the space that is left, and scrolls to the box
 function seeStep() {
-  const i = stepBox() || document.querySelector(".mnu #f-project:focus"), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
+  const i = stepBox(), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
   if (v) { h.setProperty("--vt", v.offsetTop + "px"); h.setProperty("--vh", v.height + "px"); }
   const o = i.closest(".obody,.mnu"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
 }
@@ -2603,8 +2605,8 @@ const dotField = o => {
   const FINE = 22 / 3, PEN = 9, STAY = 3, HOLD = .35, STILL = matchMedia("(prefers-reduced-motion: reduce)");
   const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
   el.className = o.name; g.canvas.setAttribute("aria-hidden", "true");
-  let W = 0, H = 0, made = "", col = {}, grid = [], ink = new Map(), rings = [], f = null, late = false, lastId = null;
-  let now = 0, was = 0, grip = 0, lastInk = -9, fadeAt = 0, frame = 0, dirty = true, lit = null, goal = 0; // lit moves softly to goal, the share of dots that are on
+  let W = 0, H = 0, made = "", col = {}, grid = [], ink = new Map(), rings = [], fingers = new Map(), late = false, lastId = null;
+  let now = 0, was = 0, lastInk = -9, fadeAt = 0, frame = 0, dirty = true, lit = null, goal = 0; // lit moves softly to goal, the share of dots that are on
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 
   // ---- size and colours ----
@@ -2632,30 +2634,30 @@ const dotField = o => {
   function stopFade() { if (!fadeAt) return; for (const [k, q] of ink) { q.v *= shown(q); if (q.v < .08) ink.delete(k); } fadeAt = 0; }
   function startFade() { const t = [...ink.values()].map(q => q.t), first = t.reduce((a, b) => Math.min(a, b)), last = t.reduce((a, b) => Math.max(a, b)); for (const q of ink.values()) { q.first = first; q.speed = .9 / Math.max(.9, last - first); } fadeAt = now; }
 
-  // ---- the finger ----
+  // ---- the fingers: each one plays on its own. o.fingers = how many at the same time ----
   const spot = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-  const pushing = () => f && (f.mode === "push" || (!f.mode && now - f.t > HOLD));
-  function move(x, y) {
+  const pushing = f => f.mode === "push" || (!f.mode && now - f.t > HOLD);
+  function move(f, x, y) {
     if (!f.mode && Math.hypot(x - f.x, y - f.y) > 8) f.mode = !o.ink || now - f.t > HOLD ? "push" : "ink";
     if (f.mode === "ink") { const n = Math.max(1, Math.ceil(Math.hypot(x - f.x, y - f.y) / 3)); for (let i = 1; i <= n; i++) mark(mix(f.x, x, i / n), mix(f.y, y, i / n)); }
     if (f.mode === "push") { f.dx += x - f.x; f.dy += y - f.y; }
     if (f.mode) { f.x = x; f.y = y; }
   }
-  function end() {
-    if (!f) return;
+  function end(id) {
+    const f = fingers.get(id); if (!f) return;
     if (!f.mode && now - f.t < HOLD) { if (ink.size && now - lastInk < 1.4) mark(f.x, f.y); else rings.push({ x: f.x, y: f.y, t: now }); } // a tap while writing is the dot on a letter
-    f = null; if (late) { late = false; render(); }
+    fingers.delete(id); if (late && !fingers.size) { late = false; render(); }
   }
   // The dots keep the touch: holding never selects the text above, and writing never swipes the card or scrolls it
   el.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
   el.addEventListener("contextmenu", e => e.preventDefault());
   el.addEventListener("pointerdown", e => {
-    if (f || e.button) return; const a = document.activeElement; if (e.pointerType !== "mouse" && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return a.blur(); // first tap closes the keyboard
-    stopFade(); const [x, y] = spot(e); f = { id: e.pointerId, x, y, t: now, mode: "", dx: 0, dy: 0 }; try { el.setPointerCapture(e.pointerId); } catch (x) {}
+    if (fingers.size >= (o.fingers || 1) || e.button) return; const a = document.activeElement; if (e.pointerType !== "mouse" && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return a.blur(); // first tap closes the keyboard
+    stopFade(); const [x, y] = spot(e); fingers.set(e.pointerId, { x, y, t: now, mode: "", dx: 0, dy: 0, grip: 0 }); try { el.setPointerCapture(e.pointerId); } catch (x) {}
   });
-  el.addEventListener("pointermove", e => { if (!f || e.pointerId !== f.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of all.length ? all : [e]) move(...spot(p)); });
-  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(k, e => { if (f && e.pointerId === f.id) end(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) end(); });
+  el.addEventListener("pointermove", e => { const f = fingers.get(e.pointerId); if (!f) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of all.length ? all : [e]) move(f, ...spot(p)); });
+  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(k, e => end(e.pointerId));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) for (const id of [...fingers.keys()]) end(id); });
   // Writing can slip onto the buttons just under the dots: a press there within half a second of the last line does nothing
   document.addEventListener("click", e => { if (e.isTrusted && el.isConnected && now - lastInk < .5 && e.target.closest(".ofoot,.lfoot")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   // Finishing or approving a task sends a ring from the button
@@ -2677,21 +2679,22 @@ const dotField = o => {
     for (const q of ink.values()) { const a = shown(q); if (a > .01) dot(q.x, q.y, q.v * 3.5 * (.5 + a * .5), col.ink, a); }
   }
   function push(dt) {
-    const on = pushing(), mx = f ? f.dx : 0, my = f ? f.dy : 0; if (f) f.dx = f.dy = 0; grip = mix(grip, on ? 1 : 0, Math.min(1, dt * 8)); let moving = on;
+    const on = [...fingers.values()].filter(pushing); for (const f of on) f.grip = mix(f.grip, 1, Math.min(1, dt * 8)); let moving = on.length > 0;
     for (const d of grid) {
-      if (on) { const x = d.x + d.dx - f.x, y = d.y + d.dy - f.y, l = Math.hypot(x, y) || 1, k = Math.exp(-l * l / 3400) * grip; d.dx += mx * k * .8; d.dy += my * k * .8; d.vx += x / l * k * 420 * dt; d.vy += y / l * k * 420 * dt; }
+      for (const f of on) { const x = d.x + d.dx - f.x, y = d.y + d.dy - f.y, l = Math.hypot(x, y) || 1, k = Math.exp(-l * l / 3400) * f.grip; d.dx += f.dx * k * .8; d.dy += f.dy * k * .8; d.vx += x / l * k * 420 * dt; d.vy += y / l * k * 420 * dt; }
       d.vx += (-d.dx * 16 - d.vx * 4.6) * dt; d.vy += (-d.dy * 16 - d.vy * 4.6) * dt; d.dx += d.vx * dt; d.dy += d.vy * dt;
       if (Math.abs(d.dx) + Math.abs(d.dy) > .3) moving = true;
     }
+    for (const f of on) f.dx = f.dy = 0;
     return moving;
   }
   function tick(ms) {
     if (!el.isConnected || document.hidden || (o.rest && o.rest())) { frame = 0; return; }
     frame = requestAnimationFrame(tick); const t = ms / 1000; if (el.classList.contains("off")) { now = was = t; return; }
-    const busy = f || rings.length || ink.size || dirty; if (!busy && t - was < .03) return; // the calm wave needs only half the frames
+    const busy = fingers.size || rings.length || ink.size || dirty; if (!busy && t - was < .03) return; // the calm wave needs only half the frames
     const dt = Math.min(.05, t - was); now = was = t;
     rings = rings.filter(q => now - q.t < 2);
-    if (ink.size && !fadeAt && !(f && f.mode === "ink") && now - lastInk > STAY) startFade();
+    if (ink.size && !fadeAt && ![...fingers.values()].some(f => f.mode === "ink") && now - lastInk > STAY) startFade();
     if (fadeAt && now - fadeAt > 1.8) { ink.clear(); fadeAt = 0; }
     const rising = Math.abs(goal - lit) > .002; lit = rising && !STILL.matches ? mix(lit, goal, Math.min(1, dt * 3)) : goal;
     const moving = push(dt); if (rising || busy || moving || !STILL.matches) draw(); dirty = moving;
@@ -2707,7 +2710,7 @@ const dotField = o => {
       box.append(el); fit(); seen.observe(box); if (!frame) frame = requestAnimationFrame(tick);
     },
     // True while a finger is on the dots: the page waits, and is drawn again when it lets go
-    held() { if (f) late = true; return !!f; }
+    held() { if (fingers.size) late = true; return fingers.size > 0; }
   };
 };
 
@@ -2727,14 +2730,14 @@ const dots = dotField({
 <script>"use strict";
 // My Work on a phone when nothing is due today: every task you finished is a dot, the oldest in the middle and the newest on the outside.
 // The last 7 days stand out (yellow in dark, black in light) and are counted above the circle.
-// You can play with it like the dots in the open task: tap = ring, move = grab and push, but no writing here (dotField in dots.js). It always springs back.
+// You can play with it like the dots in the open task: tap = ring, move = grab and push, with as many fingers as you like, but no writing here (dotField in dots.js). It always springs back.
 // It hides when less than 220 px is free. Loaded after dots.js and before app.js; styles are in phone.css.
 const winDots = (() => {
   const TURN = 2.39996, HEAD = 62, clamp = v => Math.max(0, Math.min(1, v)), ease = k => 1 - (1 - clamp(k)) ** 3; // TURN: the angle that packs dots like a sunflower
   let days = [], cx = 0, cy = 0, c = 0, born = 0; // days = the day each task was finished, oldest first; c = the space for 1 dot
   const recent = d => d >= addDays(-6);
   const field = dotField({
-    name: "wdots", box: ".wslot", room: 220, least: 0, colours: ["old", "new"], rest: () => !!S.open, key: () => days.join() + addDays(0),
+    name: "wdots", box: ".wslot", room: 220, least: 0, fingers: 10, colours: ["old", "new"], rest: () => !!S.open, key: () => days.join() + addDays(0),
     // From the top of the slot to the tabs
     size(el) { const tabs = document.querySelector(".tabs"); el.style.height = Math.max(0, Math.floor(tabs.getBoundingClientRect().top - el.parentNode.getBoundingClientRect().top - scrollY - 14)) + "px"; },
     layout(W, H) {

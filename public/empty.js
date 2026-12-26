@@ -1,14 +1,14 @@
 "use strict";
 // My Work on a phone when nothing is due today: every task you finished is a dot, the oldest in the middle and the newest on the outside.
 // The last 7 days stand out (yellow in dark, black in light) and are counted above the circle.
-// You can play with it like the dots in the open task: tap = ring, move = grab and push, but no writing here (dotField in dots.js). It always springs back.
+// You can play with it like the dots in the open task: tap = ring, move = grab and push, with as many fingers as you like, but no writing here (dotField in dots.js). It always springs back.
 // It hides when less than 220 px is free. Loaded after dots.js and before app.js; styles are in phone.css.
 const winDots = (() => {
   const TURN = 2.39996, HEAD = 62, clamp = v => Math.max(0, Math.min(1, v)), ease = k => 1 - (1 - clamp(k)) ** 3; // TURN: the angle that packs dots like a sunflower
   let days = [], cx = 0, cy = 0, c = 0, born = 0; // days = the day each task was finished, oldest first; c = the space for 1 dot
   const recent = d => d >= addDays(-6);
   const field = dotField({
-    name: "wdots", box: ".wslot", room: 220, least: 0, colours: ["old", "new"], rest: () => !!S.open, key: () => days.join() + addDays(0),
+    name: "wdots", box: ".wslot", room: 220, least: 0, fingers: 10, colours: ["old", "new"], rest: () => !!S.open, key: () => days.join() + addDays(0),
     // From the top of the slot to the tabs
     size(el) { const tabs = document.querySelector(".tabs"); el.style.height = Math.max(0, Math.floor(tabs.getBoundingClientRect().top - el.parentNode.getBoundingClientRect().top - scrollY - 14)) + "px"; },
     layout(W, H) {
