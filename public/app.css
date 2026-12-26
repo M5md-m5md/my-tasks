@@ -349,7 +349,7 @@ html[data-theme=d]{
 --bg:light-dark(#C9CDD1,#1D2023);--card:light-dark(rgba(236,238,240,.8),rgba(46,50,54,.8));--solid:light-dark(#E9EBED,#272A2E);--line:light-dark(rgba(20,25,30,.08),rgba(255,255,255,.08));
 --ink:light-dark(#1B1E21,#EEF0F2);--dim:light-dark(#646B72,#A2A8AE);--teal:light-dark(#1B1E21,#F2D04B);--on:light-dark(#FFFFFF,#1B1E21);
 --green:light-dark(#2B2F33,#F2D04B);--gsoft:light-dark(rgba(242,208,75,.4),rgba(242,208,75,.16));--chip:light-dark(rgba(20,25,30,.07),rgba(255,255,255,.08));--gline:light-dark(rgba(255,255,255,.7),rgba(255,255,255,.08))}
-html[data-theme=d] body{background:linear-gradient(180deg,light-dark(#D3D7DA,#23272A),light-dark(#B9BEC3,#17191B));background-attachment:fixed}
+html[data-theme=d] body{background:linear-gradient(180deg,light-dark(#D3D7DA,#23272A),light-dark(#B9BEC3,#17191B));background-attachment:fixed;min-height:100vh;min-height:100dvh}
 [data-theme=d] .vh h2{font-size:40px;font-weight:300;letter-spacing:-.035em;color:var(--ink)}
 [data-theme=d] .wbars{display:flex;gap:5px;align-items:flex-end;height:78px;flex:none}
 [data-theme=d] .prog{background:var(--card);border:1px solid var(--gline);border-radius:30px;padding:18px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"num bars" "mid mid";gap:12px 18px;align-items:end}
