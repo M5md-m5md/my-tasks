@@ -924,3 +924,4 @@ button,.task,.sitem,.pill,a.owork,a.rowork{-webkit-user-select:none;user-select:
 .dfind button{width:40px;height:40px;font-size:22px;color:var(--dim);flex:none}.dfind input:placeholder-shown+button{visibility:hidden}
 .suret{margin:2px 0 6px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.panel:has(.suret) .ph span{font-size:18px;font-weight:650;color:var(--ink)}
 #dres .donelist .task .tt{color:inherit;text-decoration:none}#dres mark{background:rgba(242,208,75,.32);color:inherit;border-radius:4px}
+a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}label.btn{cursor:pointer;display:grid;place-items:center}

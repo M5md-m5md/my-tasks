@@ -167,4 +167,24 @@ await x(me,'projects/Majlis/share','POST',{name:'Salem',on:false}); ok('unshare'
 await x(me,'team/Salem','PATCH',{off:true}); ok('off signs out',(await x(S,'all')).s===401&&(await t(sal.key,'list_tasks')).http===404);
 await x(me,'team/Salem','PATCH',{off:false}); await x(me,'team','POST',{name:'salem'}); ok('new key signs out old',(await x(S,'all')).s===401);
 ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400);
+// backup: locked, one-time link, restore, undo
+{ const {unlock}=await import('../api/_backup.js');
+  const pal=(await x(me,'team','POST',{name:'Copy tester'})).d, S=(await x('','login','POST',{password:pal.key})).c;
+  const raw=async p=>{const r=await f.GET(new Request(`${B}/api/app?p=${encodeURIComponent(p)}`));return{s:r.status,d:await r.json()}};
+  const n=await t('masterkey','recent_changes',{nightly:true}); const tk=n.backup.link.split('/x/')[1];
+  ok('nightly gives link, new and all tasks',!!tk&&n.new_tasks.length>0&&n.all_tasks.length>=n.new_tasks.length&&!JSON.stringify(n).includes('My private thing'),n);
+  const c=await raw(tk); ok('locked copy',c.s===200&&c.d.app==='my-tasks'&&c.d.tasks>0&&!JSON.stringify(c.d).includes('Login screen'),c); ok('link works once',(await raw(tk)).s===404); ok('made-up link',(await raw('backup/abc')).s===404);
+  ok('wrong password stays shut',await unlock(c.d,'nope').then(()=>false,()=>true));
+  ok('no copy without signing in',(await x('','backup')).s===401&&(await x('','restore','POST',{file:c.d})).s===401); ok('colleague cannot copy or restore',(await x(S,'backup')).s===403&&(await x(S,'restore','POST',{file:c.d,go:true})).s===403);
+  ok('team key has no nightly',!!(await t(pal.key,'nightly')).err);
+  const all=async()=>JSON.stringify((await x(me,'all')).d.tasks), before=await all();
+  await x(me,`tasks/${m2.id}`,'PATCH',{title:'Broken by mistake'}); const nw=(await x(me,'tasks','POST',{title:'Made after the copy',project:'Majlis'})).d; const after=await all();
+  const look=(await x(me,'restore','POST',{file:c.d})).d; ok('looking changes nothing',look.tasks===c.d.tasks&&!look.ok&&await all()===after,look);
+  ok('restore',(await x(me,'restore','POST',{file:c.d,go:true})).d.ok&&await all()===before); ok('still signed in, colleague too',(await x(S,'all')).s===200);
+  const again=(await x(me,'tasks','POST',{title:'Number check after restore',project:'Majlis'})).d; ok('a number is never used twice',again.id>nw.id,again); await x(me,`tasks/${again.id}`,'PATCH',{archived:true});
+  ok('undo restore',(await x(me,'restore','POST',{undo:true})).d.ok&&await all()===after); ok('undo once',(await x(me,'restore','POST',{undo:true})).s===400);
+  ok('old password asks',(await x(me,'restore','POST',{file:{...c.d,salt:c.d.iv}})).s===400);
+  await t('masterkey','recent_changes',{nightly:true,saved:'copy.json'}); const st=(await x(me,'all')).d.backup; ok('site knows the last copy',st&&st.file==='copy.json'&&(await x(S,'all')).d.backup===undefined,st);
+  ok('next round has only new tasks',(await t('masterkey','nightly')).new_tasks.length===0);
+}
 console.log(fails ? `${fails} failed` : 'All passed'); process.exit(fails ? 1 : 0);

@@ -23,7 +23,7 @@ let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || 
 function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
   if (S.tasks && S.day !== addDays(0)) render(); // a new day started while the page was open
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; if (!S.ordering) S.order = d.order || S.order; S.authed = true; if (d.me) ME_NAME = d.me;
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering) S.order = d.order || S.order; S.authed = true; if (d.me) ME_NAME = d.me;
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -219,7 +219,7 @@ function progress() {
 function workView() {
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
-  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(S.seeDone ? workSeg() + doneView() : askCards() + workSeg() + projFilter(todo) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(S.seeDone ? workSeg() + doneView() : backupCard() + askCards() + workSeg() + projFilter(todo) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
@@ -673,7 +673,7 @@ function menu() {
   return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
     <p class="meta">In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p>
     <div class="in mono" id="curl">${esc(S.curl || "…")}</div>
-    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div>${teamBlock()}</div></section></div>`;
+    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div>${backupBlock()}${teamBlock()}</div></section></div>`;
 }
 
 // ---------- delight ----------
@@ -850,7 +850,7 @@ async function openTask(id) {
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.ask = null; S.share = null; S.tell = null; S.notes = false; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
+  S.ask = null; S.share = null; S.tell = null; S.notes = false; S.back = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -940,7 +940,7 @@ document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.t
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.sure;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.sure || S.back;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
@@ -1008,5 +1008,5 @@ document.addEventListener("submit", async e => {
   if (k) { history.replaceState(null, "", "/"); await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: k[1] }) }).catch(() => {}); }
   load();
 })();
-setInterval(() => { if (document.hidden || held || S.sure || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
+setInterval(() => { if (document.hidden || held || S.sure || S.back || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });

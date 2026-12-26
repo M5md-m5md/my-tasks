@@ -91,7 +91,7 @@ const todayList = (today, rest, ok) => today.length || rest.length || ok.length 
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
   if (S.seeDone) return head("My Work", "", "", true) + doneView();
-  return head("My Work", "", "", true) + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+  return head("My Work", "", "", true) + backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t)));
 }
 // A task 2 people share shows under each of them, with the other name on it

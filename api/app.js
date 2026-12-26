@@ -7,6 +7,7 @@
 //   MCP_KEY       a long random word; it is the lock on the Claude connector
 import { tasks as seedTasks, projects as seedProjects } from "./_seed.js";
 import { findSame } from "./_same.js";
+import { lock, unlock, readAll, writeAll } from "./_backup.js";
 
 const STATUSES = ["todo", "doing", "hold", "check", "done"];
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
@@ -30,6 +31,8 @@ async function redis(...cmd) {
     if (op === "HSET") { for (let i = 0; i < a.length; i += 2) h.set(String(a[i]), a[i + 1]); return 1; }
     if (op === "INCR") { const v = (Number(h.get("v")) || 0) + 1; h.set("v", v); return v; }
     if (op === "SET") { const nx = a.includes("NX"); if (nx && h.has("v") && (h.get("exp") || 0) > Date.now()) return null; const ex = a.indexOf("EX"); h.set("v", a[0]); h.set("exp", ex >= 0 ? Date.now() + Number(a[ex + 1]) * 1000 : Infinity); return "OK"; }
+    if (op === "GET") return h.has("v") && (h.get("exp") || Infinity) > Date.now() ? h.get("v") : null;
+    if (op === "RENAME") { mem.set(a[0], h); mem.delete(key); return "OK"; }
     if (op === "HDEL") { h.delete(String(a[0])); return 1; }
     if (op === "DEL") { mem.delete(key); return 1; }
     if (op === "SETNX") { if (h.has("v")) return 0; h.set("v", a[0]); return 1; }
@@ -742,6 +745,7 @@ const TOOLS = [
   { name: "set_roadmap", description: "Replace a project's roadmap. Stages in order; state done, now or next; note is a short date or detail like 'Jan to end Feb'.", inputSchema: { type: "object", properties: { project: F.project, stages: { type: "array", items: { type: "object", properties: { name: { type: "string" }, note: { type: "string" }, state: { type: "string", enum: ["done", "now", "next"] } }, required: ["name", "state"] } } }, required: ["project", "stages"] }, annotations: { title: "Set roadmap", destructiveHint: false } },
   { name: "add_file", description: "Add or update a quick link in a project's Files (master artifacts, docs, sites). Same title replaces the old link.", inputSchema: { type: "object", properties: { project: F.project, title: { type: "string" }, url: { type: "string" }, note: { type: "string" } }, required: ["project", "title", "url"] }, annotations: { title: "Add file link" } },
   { name: "remove_file", description: "Remove a quick link from a project's Files.", inputSchema: { type: "object", properties: { project: F.project, title: { type: "string" } }, required: ["project", "title"] }, annotations: { title: "Remove file link", destructiveHint: true } },
+  { name: "nightly", description: "Only for the nightly round: gives a one-time link to the locked backup copy, and the new tasks to compare with all tasks for repeats. Call it again with saved once the copy is in Drive.", inputSchema: { type: "object", properties: { saved: { type: "string", description: "The name of the file you saved in Drive. Only after you saved it." } } }, annotations: { title: "Nightly round" } },
   { name: "recent_changes", description: "The latest changes, newest first.", inputSchema: { type: "object", properties: {} }, annotations: { title: "Recent changes", readOnlyHint: true } },
   ...Q_COMMON,
   { name: "answer_question", description: "Write Muhammad's answer to a team question, in his words, made clear and short in the Majlis voice. Status becomes answered unless you pass status discussing (still being brainstormed; use note for where the thinking is). Answer only what he decided; never invent an answer.", inputSchema: { type: "object", properties: { number: { type: "number" }, answer: { type: "string" }, status: { type: "string", enum: ["discussing", "answered"] }, note: { type: "string", description: "One private line for the question's notes (e.g. 'Brainstormed 3 options, leaning to B')" } }, required: ["number"] }, annotations: { title: "Answer question" } },
@@ -758,7 +762,8 @@ async function runTool(name, a = {}) {
     if (!Array.isArray(list) || !list.length || list.length > 50) throw new UserError("Send 1 to 50 tasks.");
     return addMany(ME, list, who);
   }
-  if (name === "suggest_merge") return suggestMerge(a);
+  if (name === "suggest_merge" || (name === "update_task" && a.same_as)) return suggestMerge(a); // chats that opened before a tool existed reach it through an older one
+  if (name === "nightly" || (name === "recent_changes" && a.nightly)) return nightly(a);
   if (name === "update_task") { const { id, code, ...rest } = a, ring = await keyRing(code); await guardMove(id, rest, ring); return hideNote(await updateTask(ME, id, rest, who), ring); }
   if (name === "update_tasks") {
     if (!Array.isArray(a.updates) || !a.updates.length || a.updates.length > 60) throw new UserError("Send 1 to 60 updates.");
@@ -870,6 +875,41 @@ async function mcp(req, team) {
   return Response.json(Array.isArray(body) ? out : out[0], { headers: cors });
 }
 
+// ---------- backup, and the nightly round ----------
+const PW = () => process.env.APP_PASSWORD || "";
+const lastBackup = async () => { try { return JSON.parse(await redis("HGET", "mt:meta", "backup") || "null"); } catch { return null; } };
+async function makeBackup() {
+  if (!PW()) throw new UserError("Set the website password first. It locks the backup.");
+  await ensureSeed();
+  const data = await readAll(redis), file = await lock(data, PW()), back = await unlock(file, PW()); // every copy is opened again before it leaves
+  if (JSON.stringify(back) !== JSON.stringify(data)) throw new Error("backup check failed");
+  return file;
+}
+const backupName = at => `my-tasks-backup-${new Date(Date.parse(at) + 4 * 3600e3).toISOString().slice(0, 16).replace("T", "-").replace(":", "")}.json`;
+const asFile = f => new Response(JSON.stringify(f), { headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${backupName(f.at)}"`, "Cache-Control": "no-store" } });
+// The link works once, for 10 minutes. The file behind it is locked.
+async function backupByTicket(t) {
+  const key = `mt:ticket:${await sha(t)}`; if (!(await redis("GET", key))) return Response.json({ error: "This link is used or too old." }, { status: 404 });
+  await redis("DEL", key); return asFile(await makeBackup());
+}
+async function restore(b) {
+  if (b.undo) { const f = JSON.parse(await redis("GET", "mt:before") || "null"); if (!f) throw new UserError("There is nothing to undo."); await writeAll(redis, await unlock(f, PW())); await redis("DEL", "mt:before"); await log(ME, "undid the restore"); return { ok: true }; }
+  let d; try { d = await unlock(b.file, b.password || PW()); } catch { throw new UserError("This file doesn't open. It isn't a My Tasks copy, or it was locked with an older password."); }
+  const info = { at: d.at, tasks: Object.keys(d.tasks).length, projects: Object.keys(d.projects).length };
+  if (!b.go) return info;
+  await redis("SET", "mt:before", JSON.stringify(await makeBackup()));
+  await writeAll(redis, d); await log(ME, `went back to the copy of ${d.at.slice(0, 10)}`); return { ...info, ok: true };
+}
+// One call at night: a link to the locked copy, and the tasks added since the last round to compare with the rest.
+async function nightly(a) {
+  if (a.saved) { const b = { at: now(), file: clean(a.saved, 120) }; await redis("HSET", "mt:meta", "backup", JSON.stringify(b)); await log("Claude", "saved the daily copy"); return b; }
+  const t = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url"), last = await lastBackup(), since = last ? last.at : "";
+  await redis("SET", `mt:ticket:${await sha(t)}`, "1", "EX", 600);
+  const all = await listTasks({}), fresh = all.filter(x => x.created > since && x.status !== "done" && !x.repeat);
+  return { backup: { link: `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "localhost:3000"}/x/backup/${t}`, name: backupName(now()), tasks_visible: all.length, last_saved: last }, new_tasks: fresh.map(x => ({ id: x.id, title: x.title, project: x.project, about: x.about, owner: x.owner })), all_tasks: all.map(x => `${x.id} · ${x.title} · ${x.project} · ${x.status}`),
+    what_to_do: "1. Download the link once and save the file, unchanged, in the private Drive folder My Tasks backups. 2. Compare new_tasks with all_tasks. For a real repeat in other words (same work, same result), call suggest_merge. 3. Only after the file is in Drive, call this again with saved: the file name." };
+}
+
 // ---------- website API ----------
 const OPEN_PREVIEW = process.env.VERCEL_ENV === "preview" && !process.env.APP_PASSWORD;
 async function sha(s) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)); return Buffer.from(b).toString("hex"); }
@@ -896,6 +936,7 @@ async function site(req, url, path) {
     const m = await teamByKey(given.replace(/^.*(?:#key=|\/mcp\/)/, "")); // the bare key, or the whole link pasted in
     return m ? signIn(`${encodeURIComponent(m.name)}.${await memberToken(m)}`) : Response.json({ error: "Wrong password" }, { status: 401 });
   }
+  if (path.startsWith("backup/") && req.method === "GET") return backupByTicket(path.slice(7));
   if (path === "logout") return Response.json({ ok: true }, { headers: { "Set-Cookie": "mt=; Path=/; Max-Age=0" } });
   const who = await whoIs(req);
   if (!who) return Response.json({ error: "Sign in" }, { status: 401 });
@@ -903,7 +944,7 @@ async function site(req, url, path) {
     let m;
     if (path === "all" && req.method === "GET") {
       const mine = who === ME, team = mine ? await teamList() : [];
-      return Response.json({ me: who, tasks: await listTasks({}, who), projects: await listProjects(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic() : null, order: await dayOrder(who), team: team.map(teamPublic) });
+      return Response.json({ me: who, tasks: await listTasks({}, who), projects: await listProjects(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic() : null, order: await dayOrder(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
     }
     if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
     if (path === "tasks" && req.method === "POST") { const { force, different, ...b } = await req.json(); return Response.json(await createTask(who, b, who, { force: !!force })); }
@@ -923,6 +964,8 @@ async function site(req, url, path) {
     if (path === "questions" && req.method === "POST") { const b = await req.json(); const r = await addQuestion(ME, b); return Response.json(await oneQ(r.number)); }
     if (path === "locks" && req.method === "POST") { const b = await req.json(); await redis("HSET", "mt:meta", "lockall", b.all ? "1" : ""); await log(ME, b.all ? "locked the notes of every project" : "unlocked the projects that have no code"); return Response.json(await locksPublic()); }
     if ((m = path.match(/^locks\/(\d+)$/)) && req.method === "POST") return Response.json(await setLock(m[1], await req.json()));
+    if (path === "backup" && req.method === "GET") return asFile(await makeBackup());
+    if (path === "restore" && req.method === "POST") return Response.json(await restore(await req.json()));
     if (path === "team" && req.method === "GET") return Response.json({ team: (await teamList()).map(teamPublic), base: `${url.origin}/mcp/` });
     if (path === "team" && req.method === "POST") {
       const b = await req.json(), r = await makeTeamKey(b.name, b.projects, b.isNew);

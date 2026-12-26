@@ -109,6 +109,7 @@ const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
   if (S.sure && task(S.sure)) return wrap("Mark this task done?", `<p class="suret">${esc(task(S.sure).title)}</p>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="sureyes">Yes</button></div>`);
+  if (S.back) return wrap(...backSheet(S.back));
   if (S.notes) return wrap("Who reads your notes", notesSheet());
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
@@ -199,6 +200,28 @@ function noteLine(name) {
   const last = lastRead(name); return !last || Date.now() - new Date(last) > 3 * 3600e3 ? `Saved. ${last ? `Notes for ${name} were last read ${ago(last)}.` : `Notes for ${name} have not been read yet.`}` : "Sent. Claude answers within the hour.";
 }
 // A Claude project asks for its code: nothing opens until you tap Allow
+// ---------- backup: a locked copy goes to his Google Drive every night ----------
+const backupOld = () => ME_NAME === "Muhammad" && S.backup !== undefined && !(S.backup && Date.now() - Date.parse(S.backup.at) < 50 * 3600e3);
+const dayTime = i => new Date(i).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).replace(/,/g, "").replace(/ (\d+:\d+) (am|pm)/i, (_, t, m) => `, ${t} ${m.toUpperCase()}`);
+const backupCard = () => backupOld() ? `<div class="askc"><p><b>${S.backup ? `The last backup was ${dayTime(S.backup.at)}` : "There is no backup yet"}</b></p><small>The nightly copy did not arrive. Save one yourself, or ask Claude to run it.</small><div><a class="btn" href="/x/backup" download>Save a copy</a></div></div>` : "";
+function backupBlock() {
+  return `<div class="tblock"><div class="sec">Backup</div>
+    <p class="meta">${S.backup ? `Last copy: ${dayTime(S.backup.at)}, in your Google Drive. ` : ""}Every night a locked copy goes to the folder “My Tasks backups”. Only your My Tasks password opens it.</p>
+    <div class="row2"><label class="btn soft">Restore a copy<input type="file" id="bfile" accept=".json,application/json" hidden></label><a class="btn" href="/x/backup" download>Save a copy</a></div></div>`;
+}
+const backSheet = b => [b.info ? `Go back to ${esc(dayTime(b.info.at))}?` : "Which password locked it?", b.info ? `<p class="suret">This copy has ${b.info.tasks} tasks in ${b.info.projects} projects. Everything you changed after that goes away. You can undo it.</p>` : `<p class="suret">It was locked with an older My Tasks password.</p><input class="in" id="bpass" type="password" aria-label="Old password" autocomplete="off">`,
+  `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="${b.info ? "backgo" : "backcheck"}">${b.info ? "Go back" : "Open"}</button></div>`];
+async function openCopy() {
+  const first = !S.back.password;
+  try { S.back.info = await api("restore", "POST", { file: S.back.file, password: S.back.password }); } catch (e) { if (e.offline) S.back = null; else if (first) clearToast(); } // the first miss only asks for the older password
+  render(); if ($("#bpass")) $("#bpass").focus();
+}
+document.addEventListener("change", async e => {
+  if (e.target.id !== "bfile" || !e.target.files[0]) return;
+  let file; try { file = JSON.parse(await e.target.files[0].text()); } catch (x) {}
+  if (!file || file.app !== "my-tasks") return toast("This isn't a My Tasks copy.");
+  S.menu = false; S.back = { file, password: "" }; await openCopy();
+});
 function askCards() {
   const l = ME_NAME === "Muhammad" ? locks().filter(x => x.state === "asked") : [];
   return l.map(x => { const now = x.projects.map(lockFor).filter(o => o && o.state === "open" && o.from !== x.from)[0];
@@ -259,7 +282,9 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.notes = false; S.sure = null; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.notes = false; S.sure = null; S.back = null; return render(); }
+  if (k === "backcheck") { S.back.password = $("#bpass").value; return openCopy(); }
+  if (k === "backgo") { const b = S.back; el.disabled = true; try { await api("restore", "POST", { file: b.file, password: b.password, go: true }); } catch (x) { el.disabled = false; return; } S.back = null; render(); await load(); return toast(`You are back at ${dayTime(b.info.at)}`, async () => { await api("restore", "POST", { undo: true }); await load(); }, "Undo", 20000); }
   if (k === "sureyes") return sureYes();
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
   if (k === "person") { S.person = S.person === d.n ? "" : d.n; S.sel = null; return redraw(); }
@@ -306,8 +331,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.sure || S.notes || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.sure) S.sure = null; else if (S.tell) S.tell = null; else if (S.notes) S.notes = false; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.sure || S.back || S.notes || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.sure) S.sure = null; else if (S.back) S.back = null; else if (S.tell) S.tell = null; else if (S.notes) S.notes = false; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
