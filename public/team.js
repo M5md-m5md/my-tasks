@@ -126,9 +126,19 @@ document.addEventListener("pointerdown", () => { popFresh = false; }, true);
 document.addEventListener("click", e => { if (popFresh) { popFresh = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener("keydown", e => {
   const v = document.querySelector(".popv"); if (!v) return; const l = [...v.querySelectorAll("button")], i = l.indexOf(document.activeElement);
+  if (e.key === "Tab" && v.matches(".shade")) { e.preventDefault(); e.stopImmediatePropagation(); return l[(i + 1) % l.length].focus(); }
   if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopImmediatePropagation(); closePop(); }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopImmediatePropagation(); l[(i + (e.key === "ArrowDown" ? 1 : i < 0 ? 0 : -1) + l.length) % l.length].focus(); }
 }, true);
+
+// One question before a button that changes many tasks at once. Enter says yes, Escape or a click outside says no
+function sure(title, yes, run) {
+  closePop(); const from = document.activeElement, v = document.createElement("div"); v.className = "popv shade";
+  v.innerHTML = `<div class="sure" role="alertdialog" aria-modal="true" aria-labelledby="sureq"><b id="sureq">${esc(title)}</b><div><button data-no>Cancel</button><button class="yes">${esc(yes)}</button></div></div>`;
+  document.body.append(v); v.querySelector(".yes").focus({ preventScroll: true });
+  v.addEventListener("click", e => { e.stopPropagation(); const y = e.target.closest(".yes"); if (!y && e.target !== v && !e.target.closest("[data-no]")) return; closePop(); if (from && from.isConnected) from.focus({ preventScroll: true }); if (y) run(); });
+}
+const manyTasks = n => `${n} task${n > 1 ? "s" : ""}`;
 
 // ---------- a step: a tap ticks it; press and hold (or a right-click) opens Edit, Move and Delete ----------
 let stepEd = null; // the step you are changing: { id, i, t }
@@ -325,7 +335,12 @@ URL: ${m.url}
 // ---------- clicks, drag and keys ----------
 // Giving a task away can also change its status and card; Undo puts those back too
 const undoOwner = (old, t, patch) => ({ ...patch, ...Object.fromEntries(["status", "now", "ask", "next", "notes"].filter(k => t && (old[k] || "") !== (t[k] || "")).map(k => [k, old[k] || ""])) });
-async function changeSelected(patch, msg) {
+function changeSelected(patch, msg) {
+  const n = S.sel.length, go = () => applySelected(patch, msg); // 1 task moves at once, like a swipe
+  const q = patch.status ? `Move ${manyTasks(n)} to ${WORD[patch.status]}?` : patch.due ? `Move ${manyTasks(n)} to ${prettyDue(patch.due)}?` : patch.due === "" ? `Take the date off ${manyTasks(n)}?` : patch.owner === NOBODY ? `Move ${manyTasks(n)} to Unassigned?` : `Give ${manyTasks(n)} to ${patch.owner ? andList(patch.owner.split(", ").map(x => x === ME_NAME ? "you" : x)) : "you"}?`;
+  if (n > 1) sure(q, patch.owner != null && patch.owner !== NOBODY ? "Give" : patch.due === "" ? "Take off" : "Move", go); else go();
+}
+async function applySelected(patch, msg) {
   const ids = S.sel.slice(), old = ids.map(id => { const t = task(id); return [id, Object.fromEntries(Object.keys(patch).map(k => [k, t[k] || ""]))]; });
   S.sel = null; render();
   const before = new Map(ids.map(id => [id, { ...task(id) }]));

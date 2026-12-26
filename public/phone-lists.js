@@ -17,13 +17,14 @@ function planBox(t) {
   const p = planOf(t); if (!p) return "";
   return `<div class="twin"><small>Claude suggests this date</small><b>${prettyDue(p.due)}</b>${p.why ? `<p>${esc(p.why)}</p>` : ""}<div class="tw2"><button class="tw1" data-pw="planok" data-k="${t.id}">OK</button><button data-act="dpick">Pick another day</button></div></div>`;
 }
-// From 5 PM, 1 tap moves what is left of today to tomorrow
+// From 5 PM, 1 button moves what is left of today to tomorrow. It asks first
 const evening = () => new Date().getHours() >= 17;
-async function moveLeft() {
-  const list = workParts().today, back = list.map(t => ({ id: t.id, due: t.due })), order = S.order, n = list.length; if (!n || S.moving) return;
+const askMoveLeft = () => { const ids = workParts().today.map(t => t.id); if (ids.length) sure(`Move ${manyTasks(ids.length)} to tomorrow?`, "Move", () => moveLeft(ids)); };
+async function moveLeft(ids) {
+  const list = workParts().today.filter(t => ids.includes(t.id)), back = list.map(t => ({ id: t.id, due: t.due })), order = S.order, n = list.length; if (!n || S.moving) return;
   S.moving = true; const to = addDays(1);
   const save = async items => { for (const x of items) task(x.id).due = x.due; render(); (await api("move", "POST", { items })).forEach(merge); render(); };
-  try { await save(back.map(x => ({ ...x, due: to }))); } catch (e) { for (const x of back) if (task(x.id)) task(x.id).due = x.due; render(); S.lastSig = null; S.moving = false; return toast(e.offline ? "No internet. Nothing was moved." : "Not everything moved. Try again.", moveLeft, "Try again", 12000); }
+  try { await save(back.map(x => ({ ...x, due: to }))); } catch (e) { for (const x of back) if (task(x.id)) task(x.id).due = x.due; render(); S.lastSig = null; S.moving = false; return toast(e.offline ? "No internet. Nothing was moved." : "Not everything moved. Try again.", () => moveLeft(ids), "Try again", 12000); }
   S.moving = false;
   toast(`${n} task${n > 1 ? "s" : ""} moved to tomorrow`, async () => { S.order = order; try { await save(back); } catch (e) { S.lastSig = null; load(); toast("Not undone. Try again.", () => save(back), "Try again", 12000); } });
 }
@@ -252,7 +253,7 @@ document.addEventListener("click", async e => {
     return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }
   if (k === "planok") { const t = task(v), p = t && planOf(t); return p && setDay(t.id, p.due, `Due ${prettyDue(p.due)}`); }
-  if (k === "moveleft") return moveLeft();
+  if (k === "moveleft") return askMoveLeft();
   if (k === "twinsee") return openTask(v);
   if (k === "twinmerge" || k === "twinkeep") return twinChoice(k);
   if (k === "sameuse" || k === "sameadd") return sameChoice(k, +v);

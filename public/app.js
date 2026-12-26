@@ -186,13 +186,6 @@ function projFilter(list, count = isOpen) {
   return mselBtn("pf", "Project", [["", "All projects", list.filter(count).length], ...names.map(n => [n, n, list.filter(t => t.project === n && count(t)).length])], S.pf);
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
-function doneDays() { return new Set(S.tasks.filter(t => isMine(t) && t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
-function streak() {
-  const days = doneDays(); let n = 0; const d = new Date();
-  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
-  while (days.has(d.toDateString())) { n++; d.setDate(d.getDate() - 1); }
-  return n;
-}
 function wins() {
   const wd = new Date().getDay();
   if (!(wd === 5 || wd === 6 || window.__showWins)) return "";
@@ -200,7 +193,7 @@ function wins() {
   const done = S.tasks.filter(t => isMine(t) && t.status === "done" && new Date(t.doneAt || t.updated) >= start);
   if (!done.length) return "";
   const projs = [...new Set(done.map(t => t.project))];
-  return `<div class="wins2"><button class="wline" data-act="wins">🏆 <b>${done.length}</b> done this week${streak() > 1 ? ` · 🔥 ${streak()} days` : ""}<i>${S.showWins ? "Hide" : "See"}</i></button>${S.showWins ? `<ul>${done.slice(0, 8).map(t => `<li>✓ ${esc(t.title)}</li>`).join("")}</ul>${done.length > 8 ? `<small>and ${done.length - 8} more</small>` : ""}` : ""}</div>`;
+  return `<div class="wins2"><button class="wline" data-act="wins">🏆 <b>${done.length}</b> done this week<i>${S.showWins ? "Hide" : "See"}</i></button>${S.showWins ? `<ul>${done.slice(0, 8).map(t => `<li>✓ ${esc(t.title)}</li>`).join("")}</ul>${done.length > 8 ? `<small>and ${done.length - 8} more</small>` : ""}` : ""}</div>`;
 }
 function weekBars(mine) {
   const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
@@ -215,8 +208,7 @@ function progress() {
   const left = S.tasks.filter(t => onList(t) && inPf(t) && ["late", "today"].includes(bucket(t.due))).length;
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
   const msg = !total ? "Nothing due today." : !left ? "All clear today ✅" : !done ? `${left} left today.` : `${done} done. ${left} left.`;
-  const st = streak();
-  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}${wins()}</div>`;
+  return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}${wins()}</div>`;
 }
 function workView() {
   if (PHONE.matches) return phoneWork();

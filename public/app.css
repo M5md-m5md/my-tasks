@@ -286,7 +286,7 @@ html{background:var(--bg)}
 .dhint{margin:6px 4px 0;font-size:12.5px;color:var(--dim)}
 .toast{display:flex;align-items:center;gap:10px;width:max-content}.toast button{margin:0;flex:none}
 
-/* brief, top 3, streak, wins, nudge, swipe */
+/* brief, top 3, wins, nudge, swipe */
 .brief{display:flex;gap:10px;align-items:flex-start;margin:-4px 2px 12px;font-size:14.5px;line-height:1.45;color:var(--ink)}
 .brief p{margin:0}.brief b{font-weight:650}
 .bav{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:#fff;background:linear-gradient(135deg,#2FA864,#1F6B40);box-shadow:0 3px 10px rgba(31,107,64,.3)}
@@ -296,7 +296,6 @@ html{background:var(--bg)}
 .starbtn.on{background:var(--asoft);color:var(--amber)}
 .starbtn:active{transform:scale(.92)}
 .ph span{flex:1}
-.streak{display:inline-block;margin-inline-start:8px;font-size:12.5px;font-weight:650;padding:1px 8px;border-radius:999px;background:var(--asoft);color:var(--amber)}
 .wins{border-radius:20px;padding:14px 16px;margin:0 0 12px;background:linear-gradient(135deg,light-dark(rgba(242,192,110,.22),rgba(242,192,110,.12)),var(--card))}
 .wins .wt{font-weight:700;font-size:15px}.wins .wn{font-size:14px;color:var(--dim);margin:2px 0 6px}.wins .wn b{color:var(--ink);font-size:18px}
 .wins ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:14px}.wins small{color:var(--dim)}
@@ -814,6 +813,12 @@ a.sitem{text-decoration:none}
 .pop button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:0 14px;border-radius:13px;font-size:16px;text-align:start;color:inherit}
 .pop svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 .pop{max-height:calc(100vh - 20px);overflow:auto;scrollbar-width:none}.pop em{margin-inline-start:auto;padding-inline-start:16px;font-style:normal;opacity:.6;font-variant-numeric:tabular-nums}
+.popv.shade{display:grid;place-items:center;padding:20px;background:light-dark(rgba(20,30,28,.35),rgba(0,0,0,.55));animation:fadein .15s ease-out}
+.sure{width:100%;max-width:340px;padding:24px 18px 18px;border-radius:24px;text-align:center;background:light-dark(#F7F9FA,#30343A);color:light-dark(#1B1E21,#EEF0F2);box-shadow:0 20px 50px -10px rgb(0 0 0/.5);animation:popm .16s cubic-bezier(.2,.8,.2,1)}
+.sure b{display:block;font-size:18px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.sure div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+.sure button{min-height:48px;border-radius:16px;font-size:16px;font-weight:600;color:inherit;background:light-dark(rgba(20,25,30,.08),rgba(255,255,255,.1))}.sure .yes{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}
+.sure button:focus-visible{outline:2px solid light-dark(#1B1E21,#F2D04B);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.popv.shade,.sure{animation:none}}
 .pop .del{color:light-dark(#B3372A,#FF9C8A)}.pop button:hover,.pop button:focus-visible{background:light-dark(rgba(20,25,30,.07),rgba(255,255,255,.09));outline:none}
 @media(min-width:900px){.pop button{min-height:38px;font-size:14.5px;gap:10px}.pop svg{width:17px;height:17px}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
