@@ -3,7 +3,7 @@
 // A quick tap makes a ring. Moving at once writes in ink, which stays 3 seconds after the last line and fades. Holding still first, then moving, pushes the dots around.
 // The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
 // One element is kept and put back after every render, so rings and ink go on when the page is drawn again. Loaded before app.js; styles are in phone.css.
-// dotField is the play itself. It makes the dots here and the circle of finished tasks (empty.js). Each one says where its dots sit (layout) and how they look (look).
+// dotField is the play itself. It makes the dots here and the circle of finished tasks (empty.js). Each one says where its dots sit (layout) and how they look (look). Without ink, moving at once pushes the dots too.
 const dotField = o => {
   const FINE = 22 / 3, PEN = 9, STAY = 3, HOLD = .35, STILL = matchMedia("(prefers-reduced-motion: reduce)");
   const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
@@ -41,7 +41,7 @@ const dotField = o => {
   const spot = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
   const pushing = () => f && (f.mode === "push" || (!f.mode && now - f.t > HOLD));
   function move(x, y) {
-    if (!f.mode && Math.hypot(x - f.x, y - f.y) > 8) f.mode = now - f.t > HOLD ? "push" : "ink";
+    if (!f.mode && Math.hypot(x - f.x, y - f.y) > 8) f.mode = !o.ink || now - f.t > HOLD ? "push" : "ink";
     if (f.mode === "ink") { const n = Math.max(1, Math.ceil(Math.hypot(x - f.x, y - f.y) / 3)); for (let i = 1; i <= n; i++) mark(mix(f.x, x, i / n), mix(f.y, y, i / n)); }
     if (f.mode === "push") { f.dx += x - f.x; f.dy += y - f.y; }
     if (f.mode) { f.x = x; f.y = y; }
@@ -61,8 +61,8 @@ const dotField = o => {
   el.addEventListener("pointermove", e => { if (!f || e.pointerId !== f.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of all.length ? all : [e]) move(...spot(p)); });
   for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(k, e => { if (f && e.pointerId === f.id) end(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) end(); });
-  // Writing can slip onto the buttons or the tabs just under the dots: a press there within half a second of the last line does nothing
-  document.addEventListener("click", e => { if (e.isTrusted && el.isConnected && now - lastInk < .5 && e.target.closest(".ofoot,.lfoot,.tabs")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  // Writing can slip onto the buttons just under the dots: a press there within half a second of the last line does nothing
+  document.addEventListener("click", e => { if (e.isTrusted && el.isConnected && now - lastInk < .5 && e.target.closest(".ofoot,.lfoot")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   // Finishing or approving a task sends a ring from the button
   document.addEventListener("click", e => {
     const b = e.target.closest('.op .ofoot [data-status="done"],.op .ofoot [data-pw="ok"]'); if (!b || !el.closest(".op")) return;
@@ -117,7 +117,7 @@ const dotField = o => {
 };
 
 const dots = dotField({
-  name: "calm", box: ".op .opn:not(.sub) .obody,.lp .pleft", room: 71, least: .8, goal: () => dayScore().lit,
+  name: "calm", box: ".op .opn:not(.sub) .obody,.lp .pleft", room: 71, least: .8, ink: true, goal: () => dayScore().lit,
   layout(W, H) {
     const GAP = 22, n = Math.floor((W - 44) / GAP), x0 = (W - n * GAP) / 2, grid = [];
     for (let y = H - 12; y > 14; y -= GAP) for (let i = 0; i <= n; i++) grid.push({ x: x0 + i * GAP, y, x0 });

@@ -1,7 +1,7 @@
 "use strict";
 // My Work on a phone when nothing is due today: every task you finished is a dot, the oldest in the middle and the newest on the outside.
 // The last 7 days stand out (yellow in dark, black in light) and are counted above the circle.
-// You can play with it like the dots in the open task: tap = ring, move at once = write, hold and then move = grab and push (dotField in dots.js). It always springs back.
+// You can play with it like the dots in the open task: tap = ring, move = grab and push, but no writing here (dotField in dots.js). It always springs back.
 // It hides when less than 220 px is free. Loaded after dots.js and before app.js; styles are in phone.css.
 const winDots = (() => {
   const TURN = 2.39996, HEAD = 62, clamp = v => Math.max(0, Math.min(1, v)), ease = k => 1 - (1 - clamp(k)) ** 3; // TURN: the angle that packs dots like a sunflower
