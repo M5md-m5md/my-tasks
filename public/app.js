@@ -987,6 +987,8 @@ document.addEventListener("submit", async e => {
   }
 });
 
+// The opening animation covers the page until the tasks are there. On the password page it leaves at once.
+if (opening.wanted()) { S.anim = false; render(); opening.play(() => !!S.tasks || !S.authed); }
 // A colleague's private link signs them in: /#key=…
 (async () => {
   const k = location.hash.match(/^#key=(\w+)$/);
