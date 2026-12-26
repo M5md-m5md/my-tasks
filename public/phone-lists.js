@@ -33,10 +33,12 @@ async function saveOrder(ids) {
 
 // What a card on top holds: "late" and "work" (no date) are yours, "waiting" (finished) and "nodate" are other people's, "p:Name" = what one project has for your OK
 const isLate = t => !!t.due && t.due < addDays(0);
+// A task that looks like another one waits for your choice: Merge or Keep both
+const twinOf = t => t.twin && t.status !== "done" ? task(t.twin.id) : null;
 const theirNoDate = t => isGiven(t) && isOpen(t) && !canApprove(t) && !t.due;
-const okFor = where => where === "late" ? workParts().open.filter(isLate).sort(byDue) : where === "nodate" ? S.tasks.filter(t => theirNoDate(t) && inPf(t)).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
-const CARD = { late: ["is late", "are late"], work: ["needs a date", "need a date"], nodate: ["needs a date", "need a date"] };
-const okRow = (t, where) => where === "late" ? row(t) : where === "nodate" ? row(t, { sub: esc(whoText(t)), showDue: false }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
+const okFor = where => where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where === "nodate" ? S.tasks.filter(t => theirNoDate(t) && inPf(t)).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
+const CARD = { twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"], nodate: ["needs a date", "need a date"] };
+const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "nodate" ? row(t, { sub: esc(whoText(t)), showDue: false }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
 function okCard(list, where) {
   if (!list.length) return "";
   const open = S.okList === where, n = list.length, say = CARD[where] || ["needs your OK", "need your OK"];
@@ -54,9 +56,30 @@ function doneCounts() {
   const at = t => t.doneAt || t.updated, done = S.tasks.filter(t => isMine(t) && t.status === "done" && inPf(t)), list = done.filter(t => new Date(at(t)) >= start).sort((a, b) => String(at(b)).localeCompare(String(at(a))));
   return { today: done.filter(t => isToday(at(t))).length, week: list.length, list };
 }
-function doneLine(filter) {
+function doneLine() {
   const d = doneCounts();
-  return `<div class="pwtop"><button class="pwsum" data-pw="sum" aria-expanded="${!!S.showSum}">${d.today} done today · ${d.week} this week</button>${filter}</div>${S.showSum ? progress() : ""}`;
+  return `<button class="pwsum" data-pw="sum" aria-expanded="${!!S.showSum}">You finished ${d.today} today, ${d.week} this week</button>${S.showSum ? progress() : ""}`;
+}
+// To do or Done: one tap swaps the whole page
+const workSeg = (filter = "") => `<div class="pwtop"><div class="wseg" role="group" aria-label="Show">${[["", "To do"], ["1", "Done"]].map(([k, l]) => `<button data-pw="seedone" data-k="${k}" aria-pressed="${!!S.seeDone === !!k}">${l}</button>`).join("")}</div>${filter}</div>`;
+const doneAt = t => t.doneAt || t.updated;
+const allDone = () => S.tasks.filter(t => t.status === "done");
+function doneView() {
+  const filter = projFilter(allDone(), () => true);
+  return (PHONE.matches ? workSeg(filter) + doneLine() : filter) + `<div class="dfind">${ICON.search}<input id="dq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search done tasks" aria-label="Search done tasks" value="${esc(S.dq || "")}"><button data-pw="dqx" aria-label="Clear">×</button></div><div id="dres">${doneResults()}</div>`;
+}
+// Every finished task you can see, newest first, by day and then by month. Other people's show their name.
+function doneResults() {
+  const words = queryWords(S.dq || ""), list = allDone().filter(t => inPf(t) && (!words.length || match(taskFields(t), words))).sort((a, b) => String(doneAt(b)).localeCompare(String(doneAt(a))));
+  if (!list.length) return `<div class="empty"><b>${words.length ? "Nothing found" : "Nothing done yet"}</b><span>${words.length ? "Try fewer words or a different one." : "Finished tasks show here."}</span></div>`;
+  const yes = new Date(); yes.setDate(yes.getDate() - 1); const mon = new Date(); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+  const groups = new Map();
+  for (const t of list) {
+    const d = new Date(doneAt(t)), k = isToday(d) ? "Today" : d.toDateString() === yes.toDateString() ? "Yesterday" : d >= mon ? "Earlier this week" : d.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+    groups.set(k, [...(groups.get(k) || []), t]);
+  }
+  const line = (t, k) => [isMine(t) ? "" : esc(whoText(t)), /day$/.test(k) ? "" : new Date(doneAt(t)).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(",", "")].filter(Boolean).join(" · ");
+  return [...groups].map(([k, l]) => `<div class="sec">${k} <span class="n">${l.length}</span></div><div class="list donelist">${l.map(t => row(t, { showDue: false, sub: line(t, k), ...(words.length ? { found: words } : {}) })).join("")}</div>`).join("");
 }
 function workParts() {
   const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueToday(open);
@@ -67,8 +90,9 @@ const todayList = (today, rest, ok) => today.length || rest.length || ok.length 
   : `<div class="empty"><b>All clear</b><span>Tap + to add a task.</span></div>`;
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
-  return head("My Work", "", "", true) + askCards() + doneLine(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
-    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold();
+  if (S.seeDone) return head("My Work", "", "", true) + doneView();
+  return head("My Work", "", "", true) + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+    holdFold(S.tasks.filter(t => isMine(t) && inPf(t)));
 }
 // A task 2 people share shows under each of them, with the other name on it
 const withLine = (t, n) => { const l = ownersOf(t).filter(x => x !== n); return l.length ? `With ${esc(andList(l))}` : ""; };
@@ -79,6 +103,38 @@ function waitList(pool) {
   const people = [...new Set(rest.flatMap(ownersOf))].map(p => [p, rest.filter(t => hasOwner(t, p))]).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   return (late.length ? `<div class="sec late" id="wlate">Late <span class="n">${late.length}</span></div><div class="list">${late.map(t => row(t, { nudge: true, sub: esc(whoText(t)) })).join("")}</div>` : "") +
     (people.length ? `<div class="sec">${late.length ? "Everything else" : "By person"} <span class="n">${rest.length}</span></div><div class="list">${people.map(([p, l]) => { const on = open.includes("w:" + p); return `<button class="pfold" id="who-${esc(p)}" data-pw="fold" data-k="w:${esc(p)}" aria-expanded="${on}">${face(p, "s")}<b>${esc(p)}</b><em>${l.length}</em>${l.some(t => t.news) ? '<u class="nd" title="New reply"></u>' : ""}<i>${on ? "Hide" : "Show"}</i></button>${on ? l.map(t => row(t, { nudge: true, sub: withLine(t, p) })).join("") : ""}`; }).join("")}</div>` : "");
+}
+
+// The 2 choices on the open task. Merge keeps the older task, with everything from both.
+function twinBox(t) {
+  const k = twinOf(t); if (!k) return "";
+  return `<div class="twin"><small>Looks like this task</small><button class="twl" data-pw="twinsee" data-k="${k.id}"><b>${esc(k.title)}</b>${pi("go")}</button><p>${esc([k.status === "done" ? `Done ${prettyDue(iso(new Date(k.doneAt || k.updated)))}` : WORD[k.status], k.project].join(" · "))}</p>
+    ${t.twin.why ? `<p>${t.twin.by === "check" ? "Claude thinks they are the same" : "Claude says it is different"}: ${esc(t.twin.why)}</p>` : ""}<div class="tw2"><button class="tw1" data-pw="twinmerge">Merge</button><button data-pw="twinkeep">Keep both</button></div></div>`;
+}
+async function twinChoice(k) {
+  const id = S.open, t = task(id), twin = t.twin, old = task(twin.id);
+  if (S.sending) return; S.sending = id;
+  let r; try { r = await api(`tasks/${id}/${k === "twinmerge" ? "merge" : "apart"}`, "POST", {}); } catch (e) { return; } finally { S.sending = 0; }
+  const next = S.open === id && inRun() ? S.run[S.run.indexOf(id) + 1] : 0;
+  if (k === "twinmerge") S.tasks = S.tasks.filter(x => x.id !== id).map(x => x.id === r.kept.id ? r.kept : x); else merge(r);
+  if (S.open === id) { if (next) { S.open = next; S.draft = unsent[next] || ""; S.fresh = "next"; } else if (k === "twinmerge" && !inRun()) S.open = r.kept.id; else if (inRun()) S.open = null; }
+  render();
+  toast(k === "twinmerge" ? `Merged into “${old.title}”` : "Both stay", async () => {
+    try { const u = await api(`tasks/${id}/${k === "twinmerge" ? "merge" : "apart"}`, "POST", k === "twinmerge" ? { undo: true } : { back: twin }); if (u.kept) { merge(u.kept); merge(u.task); } else merge(u); render(); } catch (e) {}
+  });
+}
+// Your answer in the add sheet, when the task was already there
+async function sameChoice(k, i) {
+  const x = S.same[i], { it, same } = x, off = () => { S.same = S.same.filter(y => y !== x); };
+  if (S.sending) return; S.sending = 1;
+  try {
+    if (k === "sameadd") { const t = await api("tasks", "POST", { ...it, force: true }); merge(t); S.added = [...S.added, t.id]; off(); return render(); }
+    if (!["done", "removed"].includes(same.status)) { off(); closeTask(); S.seq = [same.id]; return openTask(same.id); }
+    const was = task(same.id), back = was ? { status: "done", due: was.due, now: was.now, ask: was.ask, next: was.next } : { archived: true };
+    const t = await api(`tasks/${same.id}`, "PATCH", { status: "todo", due: it.due || "", now: "Opened again.", ask: "", next: "", ...(was ? {} : { archived: false }) });
+    merge(t); off(); closeTask(); S.seq = [t.id]; openTask(t.id);
+    toast("Open again, with its history", async () => { try { const u = await api(`tasks/${t.id}`, "PATCH", back); if (was) merge(u); else S.tasks = S.tasks.filter(y => y.id !== t.id); if (S.open === t.id) closeTask(); else render(); } catch (e) {} });
+  } catch (e) {} finally { S.sending = 0; }
 }
 
 // ---------- the work behind an approval: 1 tap to open it ----------
@@ -162,6 +218,9 @@ document.addEventListener("click", async e => {
     const to = v === "today" ? $("#today") : v === "late" ? $(".latec") : document.querySelector(`.lf[data-k="${v}"]`);
     return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }
+  if (k === "twinsee") return openTask(v);
+  if (k === "twinmerge" || k === "twinkeep") return twinChoice(k);
+  if (k === "sameuse" || k === "sameadd") return sameChoice(k, +v);
   if (k === "jump") { // a person in the side column: open their part, or go to the late list if that is all they have
     if (!(S.folds || []).includes("w:" + v)) { S.folds = [...(S.folds || []), "w:" + v]; render(); }
     const to = document.getElementById("who-" + v) || $("#wlate"); return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
@@ -170,6 +229,8 @@ document.addEventListener("click", async e => {
   if (k === "addday") { S.addDue = S.addDue === v ? "" : v; return drawAddOpts(); }
   if (k === "addprio") { S.addPrio = v === "medium" ? "" : v; return drawAddOpts(); }
   if (k === "oklist") { S.okList = S.okList === v ? "" : v; return render(); }
+  if (k === "seedone") { S.seeDone = !!v; S.dq = ""; S.anim = "list"; window.scrollTo(0, 0); return render(); }
+  if (k === "dqx") { S.dq = $("#dq").value = ""; $("#dres").innerHTML = doneResults(); return $("#dq").focus(); }
   if (k === "sum") { S.showSum = !S.showSum; return render(); }
   if (k === "fold") { const f = S.folds || []; S.folds = f.includes(v) ? f.filter(x => x !== v) : [...f, v]; return render(); }
   if (k === "start") { S.run = S.seq = okFor(v).map(t => t.id); return openTask(S.seq[0]); }

@@ -5,7 +5,7 @@ const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", d
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { day: "", ids: [] }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { day: "", ids: [] }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -14,6 +14,7 @@ async function api(p, method = "GET", body) {
   catch (e) { if (method !== "GET" && !p.endsWith("/seen")) toast("No internet. Nothing was saved."); throw Object.assign(new Error("offline"), { offline: true }); }
   if (r.status === 401 && p !== "login") { S.authed = false; render(); throw new Error("signed out"); }
   const d = await r.json().catch(() => ({}));
+  if (d.same) throw Object.assign(new Error(d.error), { same: d.same }); // the task is already there: the add sheet shows it
   if (!r.ok) { toast(d.error || "Something went wrong"); throw new Error(d.error); }
   return d;
 }
@@ -129,7 +130,7 @@ function row(t, opts = {}) {
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
   const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
-  const sub = opts.sub || (from && !PHONE.matches ? `From ${esc(from)}` : "") || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : "");
+  const sub = opts.sub || (from && !PHONE.matches ? `From ${esc(from)}` : "") || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : twinOf(t) ? `Looks like “${esc(twinOf(t).title)}”` : "");
   const by = opts.by || (from && PHONE.matches) ? `<span class="by">From ${esc(opts.by || from)}</span>` : "";
   const work = (opts.work || (chk && !PHONE.matches)) && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
   const label = chk || (opts.card === "work" && noDay(t)) ? `<span class="chk">Check</span>` : "";
@@ -143,7 +144,8 @@ function row(t, opts = {}) {
     !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join(""));
-  const ring = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : edit ? `<button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>` : `<span class="ring ${t.status} still"></span>`;
+  // The circle only shows the status. A tap opens the task, so nothing is marked done by mistake.
+  const ring = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : `<button class="ring ${t.status}" data-open="${t.id}" aria-label="${WORD[t.status]}. Open “${esc(t.title)}”"></button>`;
   return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.no ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}"`}>
     ${opts.no ? `<span class="no">${opts.no}</span>` : ""}${ring}
     <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>
@@ -175,11 +177,11 @@ function pickSheet() {
   return `<div class="veil" data-act="close"><section class="panel small pick${S.fresh === true ? " opening" : ""}" role="dialog"><div class="ph"><span>${P.label === "Show" ? "Show tasks for" : "Project"}${P.sub ? ` · <small>${esc(P.sub)}</small>` : ""}</span><button class="x" data-act="x" aria-label="Close">×</button></div>
     <div class="pb picklist">${P.opts.map(([k, l, n]) => `<button class="pko ${P.cur === k ? "on" : ""} ${k === "" || k === "all" ? "all" : ""}" data-pickv="${esc(k)}"><span>${esc(l)}</span>${n != null ? `<em>${n}</em>` : ""}<i>${P.cur === k ? "✓" : ""}</i></button>`).join("")}</div></section></div>`;
 }
-function projFilter(list) {
+function projFilter(list, count = isOpen) {
   const names = [...new Set(list.map(t => t.project))].sort();
   if (!names.length && !S.pf) return "";
   return `<div class="chips">${[["", "All projects"], ...names.map(n => [n, n])].map(([k, l]) => `<button class="chip ${S.pf === k ? "on" : ""} ${k === "" ? "allc" : ""}" data-pf="${esc(k)}">${esc(l)}</button>`).join("")}</div>` +
-    mselBtn("pf", "Project", [["", "All projects", list.filter(isOpen).length], ...names.map(n => [n, n, list.filter(t => t.project === n && isOpen(t)).length])], S.pf);
+    mselBtn("pf", "Project", [["", "All projects", list.filter(count).length], ...names.map(n => [n, n, list.filter(t => t.project === n && count(t)).length])], S.pf);
 }
 const isToday = i => i && new Date(i).toDateString() === new Date().toDateString();
 function doneDays() { return new Set(S.tasks.filter(t => isMine(t) && t.status === "done" && (t.doneAt || t.updated)).map(t => new Date(t.doneAt || t.updated).toDateString())); }
@@ -217,8 +219,8 @@ function progress() {
 function workView() {
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
-  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(askCards() + projFilter(todo) + okCard(okFor("late"), "late") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
-    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold(), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
+  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(S.seeDone ? workSeg() + doneView() : askCards() + workSeg() + projFilter(todo) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
 const wide = (main, side) => `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>`;
@@ -252,12 +254,6 @@ function filesCard(p) {
   const f = p.files || [];
   if (!f.length) return "";
   return `<section class="scard"><div class="sh">Files</div><div class="slist">${f.map(x => `<a class="sitem" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}</a>`).join("")}</div></section>`;
-}
-function doneFold() {
-  const list = S.tasks.filter(t => isMine(t) && t.status === "done" && inPf(t) && isToday(t.doneAt || t.updated)).sort((a, b) => String(b.doneAt || b.updated).localeCompare(String(a.doneAt || a.updated)));
-  if (!list.length) return "";
-  return `<button class="dfold ${S.bump ? "bump" : ""}" data-act="daydone"><span class="dck">✓</span>Done today <span class="n">${list.length}</span><i>${S.dayDone ? "Hide" : "Show"}</i></button>
-    ${S.dayDone ? `<div class="list donelist">${list.map(t => row(t, { showDue: false })).join("")}</div><p class="dhint">Tap a circle to undo.</p>` : ""}`;
 }
 // Paused tasks: one folded line under the open list, with Reopen on each row
 function holdFold(list, opts = {}) {
@@ -370,6 +366,10 @@ async function qUpdate(id, patch, msg) {
   render(); if (msg) toast(msg, async () => { const r = await api(`questions/${id}`, "PATCH", undo); const j = S.questions.findIndex(x => x.id === r.id); S.questions[j] = r; render(); });
 }
 const quickDays = () => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["Next week", nextDow(1, 1)]];
+// Tasks you typed that are already on the board, also done or removed ones: use that one, or add yours anyway
+const sameState = s => s.status === "done" ? `Done ${prettyDue(s.done_on)}` : s.status === "removed" ? "Removed earlier" : `${WORD[s.status]}${s.due ? `, due ${prettyDue(s.due)}` : ""}`;
+const sameBox = () => (S.same || []).map(({ it, same }, i) => `<div class="twin"><small>Already on My Tasks</small><b>${esc(same.title)}</b><p>${esc([sameState(same), same.project].join(" · "))}</p>
+    <div class="tw2"><button class="tw1" data-pw="sameuse" data-k="${i}">${["done", "removed"].includes(same.status) ? "Open it again" : "Use this one"}</button><button data-pw="sameadd" data-k="${i}">Add mine too</button></div>${it.title !== same.title ? `<small>You wrote: ${esc(it.title)}</small>` : ""}</div>`).join("");
 // When and how important, tapped before you save
 function addOpts() {
   const days = quickDays(), own = S.addDue && !days.some(d => d[1] === S.addDue), pr = S.addPrio || "medium";
@@ -378,13 +378,13 @@ function addOpts() {
 }
 const drawAddOpts = () => { const o = $("#addo"); if (o) o.outerHTML = addOpts(); };
 function addSheet() {
-  const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? "Added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
+  const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? S.added.length ? "Added" : "Not added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
   if (S.added) {
     const list = S.added.map(task).filter(Boolean);
-    return head + `<div class="pb newf"><p class="addok">✓ Added ${list.length} task${list.length > 1 ? "s" : ""}. Tap one to change it.</p>
+    return head + `<div class="pb newf">${sameBox()}${!list.length ? "" : `<p class="addok">✓ Added ${list.length} task${list.length > 1 ? "s" : ""}. Tap one to change it.</p>
       <div class="list">${list.map(t => `<div class="task" data-open="${t.id}"><span class="ring"></span><div class="body"><div class="t"><span class="tt">${esc(t.title)}</span></div>
-        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", isMine(t) ? "" : t.owner === NOBODY ? NOBODY : "Waiting on " + whoText(t), t.priority === "high" ? "High" : t.priority === "low" ? "Low" : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>
-      <div class="row2"><button class="link" data-act="undoadd">Undo</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
+        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", isMine(t) ? "" : t.owner === NOBODY ? NOBODY : "Waiting on " + whoText(t), t.priority === "high" ? "High" : t.priority === "low" ? "Low" : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>`}
+      <div class="row2">${list.length ? `<button class="link" data-act="undoadd">Undo</button>` : "<span></span>"}<button class="btn" data-act="x">Done</button></div></div></section></div>`;
   }
   return head + `<form class="pb newf" id="add">
       <div class="promptbox"><textarea id="nt" rows="3" placeholder="Type or say what needs doing…" enterkeyhint="send">${esc(S.nt || "")}</textarea>
@@ -774,7 +774,7 @@ document.addEventListener("touchend", () => {
   swiped = true; setTimeout(() => { swiped = false; }, 350);
   r.style.setProperty("--sx", "0px"); setTimeout(() => { r.classList.remove("swiping"); r.style.background = ""; if (bg) bg.remove(); }, 260);
   const t = task(r.dataset.open); if (!t) return;
-  if (dx > 80) { r.style.setProperty("--sx", "0px"); satisfy(r.querySelector(".ring"), r); setTimeout(() => update(t.id, { status: "done" }, cheer()), calm ? 0 : 950); }
+  if (dx > 80) { S.sure = t.id; setTimeout(render, calm ? 0 : 260); } // asks first; Yes marks it done (sureYes)
   else if (dx < -80) {
     if (navigator.vibrate) navigator.vibrate(12);
     if (t.status === "hold") reopen(t.id);
@@ -783,8 +783,14 @@ document.addEventListener("touchend", () => {
   }
 });
 
+function sureYes() {
+  const id = S.sure; S.sure = null; render();
+  const r = document.querySelector(`.main .task[data-open="${id}"]`); if (r) satisfy(r.querySelector(".ring"), r);
+  setTimeout(() => update(id, { status: "done" }, cheer()), calm || !r ? 0 : 950);
+}
+
 // Scrolling the search results hides the phone keyboard
-document.addEventListener("touchmove", e => { const q = $("#sq"); if (q && e.target.closest("#sres") && document.activeElement === q) q.blur(); }, { passive: true });
+document.addEventListener("touchmove", e => { const q = $("#sq"); if (q && e.target.closest("#sres") && document.activeElement === q) q.blur(); if (e.target.closest("#dres") && document.activeElement.id === "dq") document.activeElement.blur(); }, { passive: true });
 
 // ---------- actions ----------
 let toastTimer;
@@ -844,7 +850,7 @@ async function openTask(id) {
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.ask = null; S.share = null; S.tell = null; S.notes = false; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; render();
+  S.ask = null; S.share = null; S.tell = null; S.notes = false; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -863,7 +869,7 @@ function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
-  const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-tick],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
+  const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
   if (!el) return; const a0 = el.dataset.act;
   if (!el) return;
   if (el.dataset.ptab) { S.ptab = el.dataset.ptab; remember(); S.anim = "list"; return render(); }
@@ -875,16 +881,9 @@ document.addEventListener("click", async e => {
     merge(await api(`tasks/${t.id}/msg`, "POST", { text: `Nudge: please draft a short, polite follow-up message to ${whoText(t)} about “${t.title}”${t.due ? ` (due ${t.due})` : ""} for me to send. Don't send it.` }));
     render(); return toast(`Claude will draft a follow-up to ${whoText(t)} for you`, () => unsendTask(t.id, true));
   }
-  if (el.dataset.tick) {
-    e.stopPropagation(); const t = task(el.dataset.tick);
-    if (t.status === "done") { const r = el.closest(".task"); if (r && !calm) { r.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-6px)" }], { duration: 220, easing: "ease-in", fill: "forwards" }); } return setTimeout(() => update(t.id, { status: "todo" }, "Back on your list ↩"), calm ? 0 : 200); }
-    const rowEl = el.closest(".task");
-    satisfy(el, rowEl);
-    return setTimeout(() => { S.bump = true; update(t.id, { status: "done" }, cheer()); setTimeout(() => { S.bump = false; }, 50); }, calm ? 0 : 950);
-  }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
   if (el.dataset.view) {
-    S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
+    S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;
@@ -916,7 +915,6 @@ document.addEventListener("click", async e => {
   if (a === "src") { S.showSrc = !S.showSrc; return render(); }
   if (a === "allups") { S.allUps = S.allUps === S.open ? null : S.open; return render(); }
   if (a === "hold") { S.showHold = !S.showHold; return render(); }
-  if (a === "daydone") { S.dayDone = !S.dayDone; render(); }
   if (a === "hist") { S.showHist = !S.showHist; render(); }
   if (a === "search") return openSearch();
   if (a === "add") { S.nt = unsent.nt || ""; S.addDue = S.addPrio = ""; S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
@@ -937,11 +935,12 @@ document.addEventListener("change", e => {
   if (e.target.id === "adddate") { S.addDue = e.target.value; return drawAddOpts(); }
   if (e.target.id === "f-due") { S.dpick = false; if (e.target.value) { mem.lastDay = e.target.value; remember(); } } const f = e.target.dataset.f; if (f === "due" && S.open && e.target.value) setDay(S.open, e.target.value, "Due date changed"); else if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
+  if (e.target.id === "dq") { S.dq = e.target.value; $("#dres").innerHTML = doneResults(); return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.sure;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
@@ -974,15 +973,15 @@ document.addEventListener("submit", async e => {
     // What you tapped fills the tasks whose words say nothing about it. With 1 task, your tap always wins.
     const one = items.length === 1; for (const it of items) { if (S.addDue && (one || !it.due)) it.due = S.addDue; if (S.addPrio && (one || !it.priority)) it.priority = S.addPrio; }
     const btn = f.querySelector(".btn"); btn.disabled = true; btn.textContent = "Adding…"; clearToast();
-    const ids = [];
-    try { for (const { words, ...it } of items) { const t = await api("tasks", "POST", it); merge(t); ids.push(t.id); } }
+    const ids = [], twins = []; let n = 0;
+    try { for (const { words, ...it } of items) { try { const t = await api("tasks", "POST", it); merge(t); ids.push(t.id); } catch (err) { if (!err.same) throw err; twins.push({ it, same: err.same }); } n++; } }
     catch (err) {
       if (!S.authed) return;
-      const left = items.slice(ids.length).map(x => x.words).join("\n"); S.nt = left; keepWords("nt", left);
-      if (!ids.length) { btn.disabled = false; btn.textContent = "Add"; return toast(err.offline ? "No internet. Your words are still here." : `${err.message || "Not added"}. Your words are still here.`, () => { const x = $("#add"); if (x) x.requestSubmit(); else { const b = $(".addbtn"); if (b) b.click(); } }, "Try again", 12000); }
-      S.added = ids; S.fresh = "msg"; render(); return toast(`${items.length - ids.length} not added. Tap + to find the words again.`, null, "", 12000);
+      const left = items.slice(n).map(x => x.words).join("\n"); S.nt = left; keepWords("nt", left);
+      if (!n) { btn.disabled = false; btn.textContent = "Add"; return toast(err.offline ? "No internet. Your words are still here." : `${err.message || "Not added"}. Your words are still here.`, () => { const x = $("#add"); if (x) x.requestSubmit(); else { const b = $(".addbtn"); if (b) b.click(); } }, "Try again", 12000); }
+      S.added = ids; S.same = twins; S.fresh = "msg"; render(); return toast(`${items.length - n} not added. Tap + to find the words again.`, null, "", 12000);
     }
-    S.nt = S.addDue = S.addPrio = ""; keepWords("nt", ""); S.added = ids; S.fresh = "msg"; ding(); render();
+    S.nt = S.addDue = S.addPrio = ""; keepWords("nt", ""); S.added = ids; S.same = twins; S.fresh = "msg"; if (ids.length) ding(); render();
   }
   if (f.id === "psay") {
     stopRec();
@@ -1009,5 +1008,5 @@ document.addEventListener("submit", async e => {
   if (k) { history.replaceState(null, "", "/"); await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: k[1] }) }).catch(() => {}); }
   load();
 })();
-setInterval(() => { if (document.hidden || held || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
+setInterval(() => { if (document.hidden || held || S.sure || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });

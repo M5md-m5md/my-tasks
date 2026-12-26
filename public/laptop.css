@@ -88,3 +88,4 @@ body:has(.lp) .toast{bottom:14px}
 .orun button{min-height:32px;padding:0 10px;font-size:14px;font-weight:600;color:var(--ink);border-radius:10px}.orun button:hover{background:var(--chip)}
 
 .pr-high{color:var(--red)}.pfold:hover{background:var(--chip)}
+.wcol .pwtop{margin:0 0 12px}

@@ -56,7 +56,6 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 .due{font-size:13px;color:var(--dim);white-space:nowrap;padding-top:2px;font-variant-numeric:tabular-nums}
 .due.late{color:var(--red);font-weight:600}
 .ring{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid color-mix(in srgb,var(--dim) 70%,transparent);margin-top:1px;display:grid;place-items:center}
-.ring:hover{border-color:var(--green)}
 .ring.doing{border-color:var(--blue)}
 .ring.doing::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--blue)}
 .ring.hold::after{content:"";box-sizing:border-box;width:9px;height:10px;border-inline:3px solid var(--dim)}
@@ -257,7 +256,7 @@ html{background:var(--bg)}
 .main.enter .task:nth-child(1){animation-delay:.14s}.main.enter .task:nth-child(2){animation-delay:.18s}.main.enter .task:nth-child(3){animation-delay:.22s}.main.enter .task:nth-child(4){animation-delay:.26s}.main.enter .task:nth-child(5){animation-delay:.3s}.main.enter .task:nth-child(n+6){animation-delay:.34s}
 .main.enter .sec{animation-delay:.12s}
 .ring{transition:transform .15s,background .25s,border-color .25s}
-.ring:hover{transform:scale(1.08);border-color:var(--green)}
+.ring:hover{transform:scale(1.08)}
 .ring:active{transform:scale(.9)}
 .task.completing .ring,.ring.popdone{background:var(--green);border-color:var(--green);animation:springin .5s cubic-bezier(.34,1.8,.5,1)}
 .ring.popdone{box-shadow:0 0 0 0 rgba(47,168,100,.5);animation:springin .5s cubic-bezier(.34,1.8,.5,1),halo .7s ease-out}
@@ -298,7 +297,6 @@ html{background:var(--bg)}
 .dfold{display:flex;align-items:center;gap:8px;width:100%;margin:22px 0 8px;padding:10px 14px;border-radius:16px;background:var(--card);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--gline);font-size:14px;font-weight:600;color:var(--dim);text-align:start}
 .dfold .dck{width:22px;height:22px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;font-size:12px}
 .dfold .n{font-weight:500}.dfold i{margin-inline-start:auto;font-style:normal;color:var(--green);font-size:13px}
-.dfold.bump .dck{animation:springin .5s cubic-bezier(.34,1.8,.5,1)}
 .donelist .task .tt{color:var(--dim);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--green) 60%,transparent)}
 .donelist .ring.done{background:var(--green);border-color:var(--green)}
 .dhint{margin:6px 4px 0;font-size:12.5px;color:var(--dim)}
@@ -788,7 +786,6 @@ a.sitem{text-decoration:none}
 .face.un{background:transparent;border:1.5px dashed currentColor;color:inherit;opacity:.75}
 .faces{display:flex}.faces .face+.face{margin-inline-start:-3px}
 .lk{width:16px;height:16px}.shareb .pp{display:none;width:20px;height:20px}
-.ring.still{cursor:default;opacity:.7}.ring.still:hover{transform:none}
 .rmark{font-size:12.5px;color:var(--dim);font-variant-numeric:tabular-nums}
 /* on the dark list: solid buttons, dark words */
 .tg{flex:none;height:34px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:650;background:#E9EBED;color:#1B1E21;white-space:nowrap}.tg.take{background:#F2D04B}.tg:active{transform:scale(.95)}
@@ -909,3 +906,21 @@ button,.task,.sitem,.pill,a.owork,a.rowork{-webkit-user-select:none;user-select:
 /* a message that did not leave yet */
 .nosend{margin:0;padding:6px 18px 0;font-size:14px;font-weight:600;color:var(--red)}.composer.sending{opacity:.55;pointer-events:none}
 .pgrid.idle{margin-top:10px}.pgrid~.notesb{margin-top:18px}
+
+/* a task that looks like one you have */
+.twin{flex:none;display:grid;gap:4px;padding:14px 16px;border-radius:18px;background:light-dark(#fff,rgba(255,255,255,.07));box-shadow:inset 0 0 0 1.5px light-dark(#E3BE2E,rgba(242,208,75,.55));font-size:15px}
+.twin small{font-size:13.5px;color:var(--dim)}.twin>b,.twl b{font-size:16.5px;font-weight:600;line-height:1.3}.twin p{margin:0;font-size:14.5px;line-height:1.4;color:var(--dim)}
+.twl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:-6px 0;text-align:start}.twl svg{flex:none;width:16px!important;height:16px!important;opacity:.6}
+.tw2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 2px}.tw2 button{min-height:46px;border-radius:14px;font-size:15.5px;font-weight:600;background:var(--chip)}.tw2 .tw1{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}
+
+/* My Work: To do or Done, the search on Done, and the question after a swipe */
+.wseg{display:inline-flex;flex:none;padding:3px;border-radius:999px;background:var(--chip)}
+.wseg button{min-height:38px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:600;color:var(--dim)}
+.wseg button[aria-pressed=true]{background:light-dark(#1B1F22,#F2D04B);color:light-dark(#fff,#1B1F22)}
+.dfind{display:flex;align-items:center;gap:10px;margin:6px 0 4px;padding:0 6px 0 16px;height:48px;border-radius:999px;background:var(--card);border:1px solid var(--gline)}
+.dfind svg{width:18px;height:18px;flex:none;color:var(--dim)}
+.dfind input{flex:1;min-width:0;height:44px;border:0;background:none;outline:none;font-size:16px;color:var(--ink)}
+.dfind:focus-within{border-color:var(--dim)}
+.dfind button{width:40px;height:40px;font-size:22px;color:var(--dim);flex:none}.dfind input:placeholder-shown+button{visibility:hidden}
+.suret{margin:2px 0 6px;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.panel:has(.suret) .ph span{font-size:18px;font-weight:650;color:var(--ink)}
+#dres .donelist .task .tt{color:inherit;text-decoration:none}#dres mark{background:rgba(242,208,75,.32);color:inherit;border-radius:4px}

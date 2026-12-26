@@ -136,6 +136,28 @@ const c0=await inb({ask_code:true,project:'Majlis, Management',from:'New chat'})
 const nd=await t(M,'add_tasks',{tasks:[{project:'Third',title:'t'}]}); ok('third open before lock-all',!(await inb({project:'Third'})).err); await x(me,'locks','POST',{all:true}); ok('lock the rest',/^Refused/.test((await inb({project:'Third'})).err)&&!(await inb({code:cg.code})).err); await inb({ask_code:true,project:'Third',from:'No chat'}); const ln=(await pend()).find(z=>z.from==='No chat').id; await L(ln,{no:true}); ok('No removes it',!(await pend()).some(z=>z.id===ln));
 ok('colleagues see no locks',(await x(S,'all')).d.locks===null); await x(me,'locks','POST',{all:false});
 for(const z of [nm,nx,nd.added[0]]) await x(me,`tasks/${z.id}`,'PATCH',{archived:true});
+// no task twice
+{ const M='masterkey', add=async(o,k=M)=>t(k,'add_tasks',{tasks:[o]}), dt={project:'Twins'};
+const w1=(await add({...dt,title:'Send the budget report to Ebrahim',now:'Old now',notes:'Old notes',due:'2026-01-05'})).added[0]; ok('first one goes in',!!w1);
+let r=await add({project:'Other place',title:'Share budget report with Ebrahim',different:'x'}); ok('open repeat refused in another project',!r.added.length&&r.not_added[0].same_as.id===w1.id&&/update_task/.test(r.not_added[0].what_to_do),r);
+await x(me,`tasks/${w1.id}`,'PATCH',{status:'done'}); r=await add({...dt,title:'Send budget report to Ebrahim'}); ok('done repeat: reopen that one',!r.added.length&&r.not_added[0].same_as.status==='done'&&/reopen/.test(r.not_added[0].what_to_do),r);
+const ro=await t(M,'update_task',{id:w1.id,status:'todo',due:'2026-12-30'}); ok('reopened with its history',ro.status==='todo'&&ro.history.length>2&&ro.notes==='Old notes',ro);
+await x(me,`tasks/${w1.id}`,'PATCH',{archived:true}); r=await add({...dt,title:'Send the budget report to Ebrahim'}); ok('removed repeat found',r.not_added?.[0].same_as.status==='removed',r); await x(me,`tasks/${w1.id}`,'PATCH',{archived:false});
+ok('other month and phase go in',(await t(M,'add_tasks',{tasks:[{...dt,title:'Send the January invoice'},{...dt,title:'Send the February invoice'},{...dt,title:'Audit Phase 2: receipts'},{...dt,title:'Audit Phase 3: receipts'}]})).added.length===4);
+r=await t(M,'add_tasks',{tasks:[{...dt,title:'Paint the office door'},{...dt,title:'Paint office doors'},{...dt,title:'Order lunch boxes'}]}); ok('repeat inside 1 list, the rest goes on',r.added.length===2&&r.not_added.length===1,r);
+const both=await Promise.all([add({...dt,title:'Renew trade licence card'}),add({...dt,title:'Renew the trade licence card'})]); ok('2 chats in the same second',both.reduce((n,z)=>n+z.added.length,0)===1,both);
+r=await x(me,'tasks','POST',{...dt,title:'Send the budget report to Ebrahim'}); ok('site gets the match',r.s===409&&r.d.same.id===w1.id); ok('claude cannot force',!(await add({...dt,title:'Send the budget report to Ebrahim',force:true})).added.length);
+const w2=(await add({...dt,title:'Send the budget report to Ebrahim',due:'2026-12-31',now:'New now',notes:'New notes',priority:'high',steps:[{t:'One'}],different:'This is the report for the new company'})).added[0], see=async id=>(await x(me,'all')).d.tasks.find(z=>z.id===id);
+ok('different: added, waits for his choice',(await see(w2.id)).twin.id===w1.id); const wf=(await add({...dt,title:'Wrap gifts',after:w2.id})).added[0];
+ok('only he can merge',(await x(S,`tasks/${w2.id}/merge`,'POST',{})).s===403&&(await x('',`tasks/${w2.id}/merge`,'POST',{})).s===401);
+r=(await x(me,`tasks/${w2.id}/merge`,'POST',{})).d; ok('merge keeps the older with both',r.kept.id===w1.id&&r.kept.due==='2026-12-31'&&r.kept.now==='New now'&&/Old notes[^]*New notes/.test(r.kept.notes)&&r.kept.priority==='high'&&r.kept.steps.length===1&&!(await see(w2.id))&&(await see(wf.id)).after===w1.id,r);
+r=await add({...dt,title:'Send the budget report to Ebrahim'}); ok('a merged one leads to the kept one',r.not_added[0].same_as.id===w1.id);
+await x(me,`tasks/${w2.id}/merge`,'POST',{undo:true}); ok('undo merge',(await see(w2.id)).twin.id===w1.id&&(await see(w1.id)).notes==='Old notes'&&(await see(wf.id)).after===w2.id);
+await x(me,`tasks/${w2.id}/apart`,'POST',{}); ok('keep both',!(await see(w2.id)).twin); ok('night check respects that',(await t(M,'suggest_merge',{id:w1.id,same_as:w2.id,why:'They look the same to me'})).suggested===false);
+const w3=(await add({...dt,title:'Post money overview'})).added[0]; ok('night check suggests',(await t(M,'suggest_merge',{id:w1.id,same_as:w3.id,why:'Both send the same report'})).suggested&&(await see(w3.id)).twin.by==='check');
+r=await add({title:'Secret budget'},sal.key); ok('colleague is not told about hidden tasks',r.added?.length===1&&!r.not_added,r); await x(S,`tasks/${r.added[0].id}`,'PATCH',{archived:true}); r=await add({title:'My private thing'},sal.key); ok('colleague own repeat refused',r.not_added?.length===1,r); r=await add({title:'Login screen',project:'Majlis'},sal.key); ok('colleague shared repeat, no private parts',r.not_added?.[0].same_as.id===m2.id&&!JSON.stringify(r).includes('private'),r);
+ok('colleagues see no twin or inner parts',!/"(twin|before|dupOf|notDup)"/.test(JSON.stringify((await x(S,'all')).d)));
+for(const z of (await x(me,'all')).d.tasks.filter(z=>z.project==='Twins')) await x(me,`tasks/${z.id}`,'PATCH',{archived:true}); }
 // questions still work
 ok('question',(await t(sal.key,'add_question',{question:'How many people join the pilot group in January?'})).number===1); ok('questions list',(await t(sal.key,'list_questions')).count===1);
 ok('abey cannot see tasks',(await t(ab.key,'list_tasks')).count===0); ok('abey get refused',!!(await t(ab.key,'get_task',{id:m2.id})).err);

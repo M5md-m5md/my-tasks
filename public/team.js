@@ -108,6 +108,7 @@ const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</
 // ---------- small sheets: a list to pick from, and who sees a project ----------
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
+  if (S.sure && task(S.sure)) return wrap("Mark this task done?", `<p class="suret">${esc(task(S.sure).title)}</p>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="sureyes">Yes</button></div>`);
   if (S.notes) return wrap("Who reads your notes", notesSheet());
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
@@ -258,7 +259,8 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.notes = false; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.notes = false; S.sure = null; return render(); }
+  if (k === "sureyes") return sureYes();
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
   if (k === "person") { S.person = S.person === d.n ? "" : d.n; S.sel = null; return redraw(); }
   if (k === "wkone") { S.scope = d.n === NOBODY ? "none" : d.n === ME_NAME ? "mine" : "all"; S.person = S.scope === "all" ? d.n : ""; S.lay = "list"; return redraw(); }
@@ -304,8 +306,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.notes || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.tell) S.tell = null; else if (S.notes) S.notes = false; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.sure || S.notes || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.sure) S.sure = null; else if (S.tell) S.tell = null; else if (S.notes) S.notes = false; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
