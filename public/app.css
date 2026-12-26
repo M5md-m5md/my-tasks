@@ -559,7 +559,7 @@ a.sitem{text-decoration:none}
 @media (hover:hover){[data-theme=d] .list .task:hover{background:rgba(255,255,255,.05)}}
 [data-theme=d] .list .nudge{color:rgba(255,255,255,.82);border-color:rgba(255,255,255,.22)}
 @media (hover:hover){[data-theme=d] .list .nudge:hover{background:#F2D04B;border-color:#F2D04B;color:#1D2023}}
-@media (max-width:899px){.due.nod,.task:has(.nudge) .pill{display:none}}
+@media (max-width:899px){.due.nod{display:none}}
 /* ---------- shared questions ---------- */
 .ptabs{margin:2px -2px 6px}
 .main .dtabs.ptabs{display:flex!important}
@@ -856,7 +856,7 @@ a.sitem{text-decoration:none}
 .nlist>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.nlist p{flex:1;margin:0;min-width:0}.nlist b{display:block;font-size:15.5px}.nlist small{color:var(--dim);font-size:13.5px;line-height:1.35}.nlist button{flex:none;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
 .nd2{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--dim)}.nd2.ok{background:#3E9B62;border-color:#3E9B62}.nd2.shut{background:light-dark(#A23B2A,#F29C8C);border-color:light-dark(#A23B2A,#F29C8C)}.wide1{width:100%;min-height:48px;margin-top:6px}
 /* A long press on a button never selects its words or offers Copy. On a touch screen only real text can be copied: messages, notes, your part, and what you type. */
-button,.task,.sitem,.pill,a.owork,a.rowork{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,.task,.sitem,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (hover:none){
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   input,textarea,.bub,.oask p,.otext p,.psum p,.srcbox,.qtext,.qctx{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -914,3 +914,6 @@ a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}lab
 @media (hover:hover){.planb:hover{background:#F2D04B;color:#1D2023}}
 .moveb{margin-inline-start:auto;min-height:36px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1D2023)}
 .twin small+b{margin-bottom:2px}
+/* the project on a task row: on the right, across from the name. On a laptop it is the last thing in the row */
+.task .pn{flex:0 1 auto;max-width:36%;align-self:flex-start;padding-top:3px;text-align:end;font-size:14px;font-weight:450;line-height:1.3;color:var(--dim);overflow-wrap:anywhere}
+@media(min-width:900px){.task .pn{order:9;flex:none;max-width:120px;align-self:center;padding:0}.task .rowork{display:block;max-width:128px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}

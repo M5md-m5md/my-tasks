@@ -126,7 +126,7 @@ function head(title, sub, back, plus, extra = "") {
   return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}<button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
-  const late = t.due && t.due < addDays(0) && isOpen(t);
+  const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found);
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
   const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
@@ -142,13 +142,14 @@ function row(t, opts = {}) {
     t.status === "hold" && !opts.found && edit ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.card ? planBtn(t) : "",
     opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
-    !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
+    proj && S.search ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join(""));
+  const place = proj && !S.search ? `<span class="pn">${esc(t.project)}</span>` : ""; // the project sits on the right, across from the name
   const box = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : "";
   return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.ord ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}" tabindex="0"`}>
     ${box}
-    <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>
+    <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>${place}
     ${right ? `<div class="rt">${right}</div>` : ""}</div>`;
 }
 const short = s => new Date(s + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
