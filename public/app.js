@@ -79,6 +79,7 @@ function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.quer
 
 function render() {
   if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
+  document.body.classList.toggle("planning", !!S.plan && S.view === "work");
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
@@ -128,7 +129,7 @@ function head(title, sub, back, plus, extra = "") {
   return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}<button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
-  const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found);
+  const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found || S.plan);
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
   const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
@@ -136,8 +137,7 @@ function row(t, opts = {}) {
   const by = opts.by || (from && PHONE.matches) ? `<span class="by">From ${esc(opts.by || from)}</span>` : "";
   const work = !(opts.card && planOf(t)) && (opts.work || (chk && !PHONE.matches)) && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
   const label = chk || (opts.card === "work" && noDay(t)) ? `<span class="chk">Check</span>` : "";
-  const flag = isOpen(t) && t.priority === "high" ? `<span class="fl high">High</span>` : isOpen(t) && t.priority === "low" ? `<span class="fl low">Low</span>` : ""; // medium is normal, so it has no label
-  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + flag + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
@@ -150,7 +150,7 @@ function row(t, opts = {}) {
   const place = proj && !S.search ? `<span class="pn">${esc(t.project)}</span>` : ""; // the project sits on the right, across from the name
   const box = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : "";
   return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.ord ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}" tabindex="0"`}>
-    ${box}
+    ${box}${picking ? "" : prioMark(t)}
     <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>${place}
     ${right ? `<div class="rt">${right}</div>` : ""}${picking || PHONE.matches ? "" : quickBtns(t, opts)}</div>`;
 }
@@ -166,7 +166,7 @@ function bucketLabel(b) {
 function grouped(list, opts) {
   return BUCKETS.map(([b]) => {
     const own = b === "tomorrow" && list.every(t => isMine(t) || canApprove(t)), rows = own ? dueOn(addDays(1), list) : list.filter(t => bucket(t.due) === b); // tomorrow can be put in your own order, like today
-    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b), ord: own && rows.length > 1 })).join("")}</div>` : "";
+    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span>${own && S.view === "work" ? planBtnFor("Plan", 1) : ""}</div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b), ord: own && rows.length > 1 })).join("")}</div>` : "";
   }).join("");
 }
 const PICK = {};
@@ -211,6 +211,7 @@ function progress() {
   return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}${wins()}</div>`;
 }
 function workView() {
+  if (S.plan) return planView();
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
   return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
@@ -816,7 +817,10 @@ async function update(id, patch, msg) {
   const t = task(id), old = { ...t }; if (patch.owner != null) S.tell = null;
   Object.assign(t, patch); render();
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); if (e.offline) toast("No internet. This was not saved.", () => update(id, patch, msg), "Try again", 12000); return; }
-  if (patch.priority) S.order = { days: Object.fromEntries(Object.entries(S.order.days).map(([d, ids]) => [d, ids.filter(x => x !== t.id)])) }; // a new priority finds its new place in the day's order
+  if (patch.priority) for (const [day, ids] of Object.entries(S.order.days)) if (ids.includes(t.id)) { // a new priority finds its new place in the day's order
+    const left = ids.filter(x => x !== t.id); S.order = { days: { ...S.order.days, [day]: left } }; S.ordering = (S.ordering || 0) + 1;
+    api("order", "POST", { day, ids: left }).catch(() => {}).finally(() => { S.ordering--; }); render();
+  }
   if (patch.status && t.repeat) await load(); // the next copy of a repeating task comes or goes
   if (patch.status === "done" && msg) msg = doneNote(t) || msg;
   const back = Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]));
@@ -870,7 +874,7 @@ document.addEventListener("click", async e => {
   }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
   if (el.dataset.view) {
-    S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
+    S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; S.plan = null; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;

@@ -942,6 +942,36 @@ html,html[data-theme=d] body{background:var(--page)}body::before{display:none}
 .dscw{border-radius:18px;background:light-dark(#FAE58F,rgba(242,208,75,.17));padding:14px 17px;margin:0 0 16px;font-size:16px;line-height:1.4;max-width:680px}
 .dscw p{margin:0 0 8px}.dscw small{font-size:14px;opacity:.8}
 
+/* ---------- priority on a row, and the planner (plan.js) ---------- */
+.p3{flex:none;display:inline-flex;align-items:flex-end;gap:2.5px;height:15px}.p3 i{width:4px;border-radius:1.5px;background:light-dark(#B4BABF,#565C62)}.p3 i:nth-child(1){height:6px}.p3 i:nth-child(2){height:10.5px}.p3 i:nth-child(3){height:15px}
+.p3.high i{background:light-dark(#C8432B,#FF9C8A)}.p3.medium i:nth-child(-n+2),.p3.low i:first-child{background:light-dark(#4E565B,#C3C9CE)}
+.main .task>.p3{align-self:flex-start;margin-top:4px}
+.p3b{flex:none;align-self:flex-start;width:44px;height:44px;margin:-10px -12px -10px -14px;display:grid;place-items:center}
+.noday.withb{display:flex;align-items:center;justify-content:space-between;gap:12px}.noday .moveb{letter-spacing:0}
+/* the planner */
+body.planning .tabs{display:none}
+.pdays{position:sticky;top:0;z-index:5;display:flex;gap:4px;margin:0 -8px 14px;padding:6px 0 8px;background:var(--page,light-dark(#D3D7DA,#1D2023))}
+.pdays button{flex:1;display:grid;justify-items:center;gap:1px;padding:9px 0 8px;border-radius:18px;background:var(--card);transition:transform .15s,background .15s}
+.pdays small{font-size:13px;color:var(--dim)}.pdays b{font-size:19px;font-weight:550;line-height:1.25}.pdays em{font-style:normal;font-size:13px;color:var(--dim)}
+.pdays [aria-pressed=true]{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1D2023)}.pdays [aria-pressed=true] :is(small,em){color:inherit}
+.pdays .over{background:light-dark(#fff,#4A5057);transform:scale(1.12);box-shadow:0 0 0 2.5px #F2D04B}
+.pinfo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 12px;min-height:44px}.pinfo p{margin:0;font-size:15px;color:var(--dim)}.pinfo p b{display:block;font-size:19px;font-weight:550;color:var(--ink)}
+.phint{margin:14px 8px 0;font-size:14px;color:var(--dim)}
+.main:has(.pfoot){padding-bottom:120px}
+.pfoot{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:5}.pfoot::before{content:"";position:absolute;inset:-26px -16px -24px;background:linear-gradient(transparent,var(--page,light-dark(#D3D7DA,#1D2023)) 34%);pointer-events:none}.pfoot .omain{position:relative}
+.moving .lift.todrop{opacity:.75;scale:.72}
+@media(prefers-reduced-motion:reduce){.pdays button{transition:none}}
+/* the lists are dark cards in both themes */
+.list .p3 i{background:#565C62}.list .p3.high i{background:#FF9C8A}.list .p3.medium i:nth-child(-n+2),.list .p3.low i:first-child{background:#C3C9CE}
+.main .task:has(>.p3,>.p3b) .rt{padding-inline-start:30px}
+.planning .list.moving{overflow:visible;position:relative;z-index:6}
+.planning:has(.list.moving) .pfoot{visibility:hidden}
+.psort{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 16px 0 13px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card)}.psort svg{width:19px;height:19px}
+.pmenu{position:absolute;right:0;top:50px;z-index:7;width:252px;padding:5px 0;border-radius:22px;background:light-dark(#F7F9FA,#30343A);box-shadow:0 16px 40px -8px rgb(0 0 0/.45)}
+.pmenu button{display:block;width:100%;min-height:58px;padding:9px 18px;text-align:start}.pmenu button+button{border-top:1px solid var(--line)}.pmenu b{display:block;font-size:16px;font-weight:550}.pmenu small{font-size:14px;color:var(--dim)}
+@media(min-width:900px){.planp{max-width:820px}.planp .pdays{gap:8px;margin-inline:0}.planp .pfoot{position:static;margin-top:20px}.planp .pfoot::before{display:none}.planp .omain{max-width:220px;min-height:50px;border-radius:999px;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);font-weight:600}.pdays button:hover,.psort:hover{filter:brightness(1.12)}.pmenu button:hover{background:var(--chip)}.main .task:has(>.p3,>.p3b) .rt{padding-inline-start:0}.main .task>.p3{align-self:center;margin:0}.p3b{align-self:center;cursor:pointer}}
+.moveb+.moveb{margin-inline-start:0}
+
 @media(max-width:899px){
 /* The open task on the phone. Markup is in phone.js. Loaded only on screens up to 899px wide. */
 .op{--y:#F2D04B;--fill:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.06));--q:light-dark(#5C6267,#A9AFB4)}
@@ -2979,20 +3009,20 @@ const noDay = t => canApprove(t) && !placed(t);
 const onList = t => placed(t) || (isMine(t) && isOpen(t) && t.status !== "check"); // what My Work shows by day
 const needsDay = t => noDay(t) || (onList(t) && !t.due); // on hold is left out: it has no date on purpose
 const undated = () => S.tasks.filter(t => needsDay(t) && inPf(t)).sort((a, b) => noDay(b) - noDay(a) || todayRank(a) - todayRank(b) || a.id - b.id);
-// Only what is due today. A day starts with High on top, then started work; a task that waits for another one goes last.
+// What is due on 1 day: today, or a later day you plan ahead. A day starts with High on top, then started work; a task that waits for another one goes last.
 // Once you drag a task, your order wins until the day ends. A task that comes later takes its place after the last one that matters as much.
 const level = t => blocker(t) ? 3 : prioN(t), todayRank = t => level(t) * 2 + (t.status === "doing" ? 0 : 1);
-function dueToday(open) {
-  const list = open.filter(t => bucket(t.due) === "today").sort((a, b) => todayRank(a) - todayRank(b) || a.id - b.id), mine = S.order.day === addDays(0) ? S.order.ids : [];
+function dueOn(day, open) {
+  const list = open.filter(t => t.due === day).sort((a, b) => todayRank(a) - todayRank(b) || a.id - b.id), mine = S.order.days[day] || [];
   const out = mine.map(id => list.find(t => t.id === id)).filter(Boolean);
   for (const t of list) if (!out.includes(t)) out.splice(out.map(x => level(x) <= level(t)).lastIndexOf(true) + 1, 0, t);
   return out;
 }
 // ids = the tasks you see, in their new order. With a project filter on, the hidden ones keep their places.
 async function saveOrder(ids) {
-  const old = S.order, all = dueToday(S.tasks.filter(t => (onList(t) || noDay(t)) && !needsDay(t))).map(t => t.id), next = [...ids];
-  S.order = { day: addDays(0), ids: all.map(id => ids.includes(id) ? next.shift() : id) }; S.ordering = (S.ordering || 0) + 1; render();
-  try { await api("order", "POST", S.order); } catch (e) { S.order = old; render(); if (e.offline) toast("No internet. Your order was not saved.", () => saveOrder(ids), "Try again", 12000); }
+  const day = task(ids[0]).due, old = S.order, all = dueOn(day, S.tasks.filter(t => (onList(t) || noDay(t)) && !needsDay(t))).map(t => t.id), next = [...ids];
+  const mine = all.map(id => ids.includes(id) ? next.shift() : id); S.order = { days: { ...S.order.days, [day]: mine } }; S.ordering = (S.ordering || 0) + 1; render();
+  try { await api("order", "POST", { day, ids: mine }); } catch (e) { S.order = old; render(); if (e.offline) toast("No internet. Your order was not saved.", () => saveOrder(ids), "Try again", 12000); }
   S.ordering--;
 }
 
@@ -3049,16 +3079,16 @@ function doneResults() {
   return [...groups].map(([k, l]) => `<div class="sec">${k} <span class="n">${l.length}</span></div><div class="list donelist">${l.map(t => row(t, { showDue: false, [PHONE.matches ? "at" : "sub"]: line(t, k), ...(words.length ? { found: words } : {}) })).join("")}</div>`).join("");
 }
 function workParts() {
-  const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueToday(open);
+  const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueOn(addDays(0), open);
   return { todo, open, today, rest: open.filter(t => !today.includes(t)).sort(byDue) };
 }
-const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : ""}</div>` +
+const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${today.length || !PHONE.matches ? planBtnFor("Plan", evening() || !today.length ? 1 : 0) : ""}${today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : ""}</div>` +
     (today.length ? `<div class="list">${today.map(t => row(t, { showDue: false, ord: today.length > 1 })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.some(t => !isLate(t)) ? "Your other tasks are below." : rest.length ? "Your late tasks are above." : "Pick a day for the tasks above."}</span></div>`)
   : `<div class="empty"><b>All clear</b><span>Tap + to add a task.</span></div>`;
 // Nothing due today on a phone: 1 line, and your finished tasks as dots in the space under the folds (empty.js)
 function emptyLine(rest, ok) {
   const all = !rest.length && !ok.length;
-  return `<h3 class="noday" id="today">${all ? "All clear" : doneCounts().today && !rest.some(isLate) ? "All done for today" : "Nothing due today"}</h3>`;
+  return `<h3 class="noday withb" id="today">${all ? "All clear" : doneCounts().today && !rest.some(isLate) ? "All done for today" : "Nothing due today"}${rest.some(t => !isLate(t)) && !(S.folds || []).includes("soon") ? planBtnFor("Plan tomorrow", 1) : ""}</h3>`;
 }
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
@@ -3145,9 +3175,9 @@ function runCount(t) {
   const at = S.run.indexOf(t.id);
   return `<span class="orun">${at + 1} of ${S.run.length}${at < S.run.length - 1 ? `<button data-act="next">Skip</button>` : ""}</span>`;
 }
-// ---------- your order for today: hold a task, then drag it (with a mouse, just drag it) ----------
+// ---------- your order for today and tomorrow: hold a task, then drag it (with a mouse, just drag it) ----------
 let held = null; // the task in your hand
-let press = null; // a finger or the mouse is down on one of today's tasks, not moving it yet
+let press = null; // a finger or the mouse is down on one of the day's tasks, not moving it yet
 const HOLD = 380; // ms: shorter than this is a tap, a swipe or a scroll
 const letGo = () => { if (press) clearTimeout(press.wait); press = null; };
 document.addEventListener("pointerdown", e => {
@@ -3159,20 +3189,20 @@ document.addEventListener("pointerdown", e => {
 function lift() {
   const P = press; letGo(); if (!P || !P.r.isConnected || (sw && sw.go)) return;
   sw = null; const r = P.r, rows = [...r.parentElement.querySelectorAll(":scope>.task")], from = rows.indexOf(r);
-  const D = held = { r, rows, from, to: from, id: P.id, y: P.y, at: P.y, top0: scrollY, box: rows.map(x => [x.offsetTop, x.offsetHeight]) };
+  const D = held = { r, rows, from, to: from, id: P.id, y: P.y, at: P.y, ax: P.x, top0: scrollY, box: rows.map(x => [x.offsetTop, x.offsetHeight]) };
   r.classList.add("lift"); r.parentElement.classList.add("moving"); if (navigator.vibrate) navigator.vibrate(8);
   // Near the top or bottom edge the page moves along
-  const roll = () => { if (held !== D) return; const low = innerHeight - (PHONE.matches ? 130 : 60), dy = D.at < Math.min(90, D.y) ? D.at - 90 : D.at > Math.max(low, D.y) ? D.at - low : 0; if (dy) { scrollBy(0, dy / 8); dragTo(D); } requestAnimationFrame(roll); }; roll();
+  const roll = () => { if (held !== D) return; const low = innerHeight - (PHONE.matches ? 130 : 60), top = rollTop(), dy = S.plan && dayUnder(D.ax, D.at) ? 0 : D.at < Math.min(top, D.y) ? D.at - top : D.at > Math.max(low, D.y) ? D.at - low : 0; if (dy) { scrollBy(0, dy / 8); dragTo(D); } requestAnimationFrame(roll); }; roll();
 }
 function dragTo(D) {
-  const [t0, h] = D.box[D.from], last = D.box[D.box.length - 1], dy = Math.max(D.box[0][0] - t0, Math.min(last[0] + last[1] - t0 - h, D.at - D.y + scrollY - D.top0));
+  const [t0, h] = D.box[D.from], last = D.box[D.box.length - 1], dy = Math.max(S.plan ? -9999 : D.box[0][0] - t0, Math.min(last[0] + last[1] - t0 - h, D.at - D.y + scrollY - D.top0));
   D.to = D.box.filter(([t, x], i) => i !== D.from && (i < D.from ? t + x / 2 < t0 + dy : t + x / 2 < t0 + dy + h)).length;
   D.r.style.transform = `translateY(${dy}px)`;
   D.rows.forEach((x, i) => { const go = i === D.from ? 0 : i > D.from && i <= D.to ? -h : i < D.from && i >= D.to ? h : 0; if (i !== D.from) x.style.transform = go ? `translateY(${go}px)` : ""; });
 }
 document.addEventListener("pointermove", e => {
   if (press && e.pointerId === press.id) { const far = Math.hypot(e.clientX - press.x, e.clientY - press.y); if (press.mouse ? far > 5 : far > 9) press.mouse ? lift() : letGo(); }
-  const D = held; if (D && e.pointerId === D.id) { D.at = e.clientY; dragTo(D); }
+  const D = held; if (D && e.pointerId === D.id) { D.at = e.clientY; D.ax = e.clientX; dragTo(D); if (S.plan) overDay(D); }
 });
 // While a task is in your hand the page must not scroll under it
 document.addEventListener("touchmove", e => { if (held && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -3180,6 +3210,8 @@ document.addEventListener("contextmenu", e => { if (held || press) e.preventDefa
 function dropRow(e, keep) {
   letGo(); const D = held; if (!D || e.pointerId !== D.id) return; held = null;
   swiped = true; setTimeout(() => { swiped = false; }, 350); // letting go does not open the task
+  const over = keep && S.plan && overDay(D);
+  if (over) return update(+D.r.dataset.open, { due: over.dataset.k }, `Moved to ${dayWord(over.dataset.k)}`);
   const ids = D.rows.map(x => +x.dataset.open); ids.splice(D.to, 0, ids.splice(D.from, 1)[0]);
   if (keep && D.to !== D.from) saveOrder(ids); else render();
 }
@@ -3236,6 +3268,71 @@ document.addEventListener("click", async e => {
     }, calm ? 0 : 420);
   }
 });
+</script>
+<script>"use strict";
+// The planner: 7 days on top, 1 day below. Drag to put the day in order, drop a task on a day to move it there, tap the bars to change the priority, or sort the whole day.
+// S.plan is the open planner: { day, menu }. The order is saved by saveOrder and the dragging is in phone-lists.js; styles are at the end of app.css.
+const PWORD = { high: "High", medium: "Medium", low: "Low" };
+const levelOf = t => PWORD[t.priority] ? t.priority : "medium";
+const bars = t => `<span class="p3 ${levelOf(t)}" role="img" aria-label="${PWORD[levelOf(t)]} priority" title="${PWORD[levelOf(t)]} priority"><i></i><i></i><i></i></span>`;
+// The mark at the start of a row. In the planner you tap it to change the priority.
+const prioMark = t => !isOpen(t) ? "" : S.plan && canEdit(t) ? `<button class="p3b" data-pl="prio" data-k="${t.id}" aria-label="Priority: ${PWORD[levelOf(t)]}. Tap to change">${bars(t)}</button>` : bars(t);
+const planDay = d => dueOn(d, S.tasks.filter(t => onList(t) && !needsDay(t)));
+const dayWord = d => d === addDays(0) ? "Today" : d === addDays(1) ? "Tomorrow" : new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "short" });
+const planBtnFor = (label, n) => `<button class="moveb" data-pl="open" data-k="${n}">${label}</button>`;
+// How many tasks you finish on a normal day: the middle one of your last 10 days with work
+function usual() {
+  const n = new Map(); for (const t of S.tasks) if (isMine(t) && t.status === "done") { const k = iso(new Date(doneAt(t))); if (k < addDays(0)) n.set(k, (n.get(k) || 0) + 1); }
+  const l = [...n].sort().slice(-10).map(x => x[1]); return l.length < LEARN ? 0 : Math.round(midOf(l));
+}
+function closePlan() { S.plan = null; if (!(S.folds || []).includes("soon")) S.folds = [...(S.folds || []), "soon"]; S.anim = "list"; window.scrollTo(0, 0); render(); }
+
+// Sorting puts the whole day in a new order, and you can still drag after it. Tasks that match keep the order you had.
+const SORTS = {
+  priority: ["Priority", "High first", (a, b) => prioN(a) - prioN(b)],
+  project: ["Project", "A to Z, High first in each", (a, b) => a.project.localeCompare(b.project) || prioN(a) - prioN(b)],
+};
+function sortDay(k) {
+  const day = S.plan.day, was = planDay(day).map(t => t.id), ids = planDay(day).sort(SORTS[k][2]).map(t => t.id);
+  S.plan.menu = false; saveOrder(ids);
+  toast(`Sorted by ${SORTS[k][0].toLowerCase()}`, () => { const back = was.filter(id => task(id) && task(id).due === day); if (back.length) saveOrder(back); });
+}
+
+function planView() {
+  const P = S.plan; if (P.day < addDays(0)) P.day = addDays(0); // the page stayed open past midnight
+  const n = usual(), list = planDay(P.day);
+  const strip = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(i), l = planDay(d).length, D = new Date(d + "T12:00"); return `<button data-pl="day" data-k="${d}" aria-pressed="${P.day === d}" aria-label="${dayWord(d)}, ${manyTasks(l)}"><small>${i ? D.toLocaleDateString("en-GB", { weekday: "short" }) : "Today"}</small><b>${D.getDate()}</b><em>${l || "–"}</em></button>`; }).join("");
+  const sort = list.length > 1 ? `<button class="psort" data-pl="sort" aria-haspopup="true" aria-expanded="${!!P.menu}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></svg>Sort</button>${P.menu ? `<div class="pmenu" role="menu">${Object.entries(SORTS).map(([k, [name, how]]) => `<button role="menuitem" data-pl="sortby" data-k="${k}"><b>${name}</b><small>${how}</small></button>`).join("")}</div>` : ""}` : "";
+  return `<div class="planp"><header class="vh"><button class="back" data-pl="close" aria-label="Back">${ICON.back}</button><div class="vt"><h2>Plan</h2></div></header>
+    <div class="pdays" role="group" aria-label="Days">${strip}</div>
+    <div class="pinfo"><p><b>${dayWord(P.day)}</b>${list.length ? `${manyTasks(list.length)}.${n ? ` You usually finish ${n}.` : ""}` : "Nothing planned."}</p>${sort}</div>
+    ${list.length ? `<div class="list">${list.map(t => row(t, { showDue: false, ord: true })).join("")}</div><p class="phint">${PHONE.matches ? "Hold a task and drag it" : "Drag a task"} up or down. Drop it on a day above to move it there. Tap the bars to change the priority.</p>` : `<div class="empty"><b>A free day</b><span>Open another day and drag a task here.</span></div>`}
+    <div class="pfoot"><button class="omain" data-pl="close">Done</button></div></div>`;
+}
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-pl]"), P = S.plan;
+  if (P && P.menu && !(el && ["sort", "sortby"].includes(el.dataset.pl))) { P.menu = false; e.stopImmediatePropagation(); e.preventDefault(); return render(); } // a tap next to the menu only closes it
+  if (!el || swiped) return; e.stopImmediatePropagation();
+  const k = el.dataset.pl, v = el.dataset.k;
+  if (k === "open") { S.plan = { day: addDays(+v) }; S.anim = "list"; window.scrollTo(0, 0); return render(); }
+  if (k === "close") return closePlan();
+  if (k === "day") { P.day = v; S.anim = "list"; return render(); }
+  if (k === "sort") { P.menu = !P.menu; return render(); }
+  if (k === "sortby") return sortDay(v);
+  if (k === "prio") { const t = task(v), p = { high: "low", medium: "high", low: "medium" }[levelOf(t)]; return update(t.id, { priority: p }, `${PWORD[p]} priority`); }
+}, true);
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || !S.plan || S.open || S.search || S.adding) return; if (S.plan.menu) { S.plan.menu = false; render(); } else closePlan(); });
+
+// ---------- dropping a task on a day ----------
+const dayUnder = (x, y) => S.plan ? [...document.querySelectorAll(".pdays button")].find(b => { const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top - 6 && y <= r.bottom + 6; }) : null;
+function overDay(D) {
+  const b = dayUnder(D.ax, D.at), ok = b && b.dataset.k !== S.plan.day ? b : null;
+  document.querySelectorAll(".pdays .over").forEach(x => x !== ok && x.classList.remove("over")); if (ok) ok.classList.add("over");
+  D.r.classList.toggle("todrop", !!ok); return ok;
+}
+// Above this line the page moves along while you drag; in the planner the days are on top
+const rollTop = () => { const s = S.plan && document.querySelector(".pdays"); return s ? s.getBoundingClientRect().bottom + 34 : 90; };
 </script>
 <script>"use strict";
 // The day's score: how much you did today against your own normal day. A normal day is 70, double is 91, and 100 is almost never reached.
@@ -3342,7 +3439,7 @@ const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", d
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { day: "", ids: [] }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -3360,7 +3457,7 @@ let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || 
 function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering) S.order = d.order || S.order; S.authed = true; if (d.me) ME_NAME = d.me;
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me;
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -3416,6 +3513,7 @@ function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.quer
 
 function render() {
   if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
+  document.body.classList.toggle("planning", !!S.plan && S.view === "work");
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
@@ -3465,7 +3563,7 @@ function head(title, sub, back, plus, extra = "") {
   return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}<button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
-  const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found);
+  const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found || S.plan);
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
   const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
@@ -3473,8 +3571,7 @@ function row(t, opts = {}) {
   const by = opts.by || (from && PHONE.matches) ? `<span class="by">From ${esc(opts.by || from)}</span>` : "";
   const work = !(opts.card && planOf(t)) && (opts.work || (chk && !PHONE.matches)) && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
   const label = chk || (opts.card === "work" && noDay(t)) ? `<span class="chk">Check</span>` : "";
-  const flag = isOpen(t) && t.priority === "high" ? `<span class="fl high">High</span>` : isOpen(t) && t.priority === "low" ? `<span class="fl low">Low</span>` : ""; // medium is normal, so it has no label
-  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + flag + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
@@ -3487,7 +3584,7 @@ function row(t, opts = {}) {
   const place = proj && !S.search ? `<span class="pn">${esc(t.project)}</span>` : ""; // the project sits on the right, across from the name
   const box = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : "";
   return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.ord ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}" tabindex="0"`}>
-    ${box}
+    ${box}${picking ? "" : prioMark(t)}
     <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>${place}
     ${right ? `<div class="rt">${right}</div>` : ""}${picking || PHONE.matches ? "" : quickBtns(t, opts)}</div>`;
 }
@@ -3502,8 +3599,8 @@ function bucketLabel(b) {
 }
 function grouped(list, opts) {
   return BUCKETS.map(([b]) => {
-    const rows = list.filter(t => bucket(t.due) === b);
-    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b) })).join("")}</div>` : "";
+    const own = b === "tomorrow" && list.every(t => isMine(t) || canApprove(t)), rows = own ? dueOn(addDays(1), list) : list.filter(t => bucket(t.due) === b); // tomorrow can be put in your own order, like today
+    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span>${own && S.view === "work" ? planBtnFor("Plan", 1) : ""}</div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b), ord: own && rows.length > 1 })).join("")}</div>` : "";
   }).join("");
 }
 const PICK = {};
@@ -3548,6 +3645,7 @@ function progress() {
   return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}${wins()}</div>`;
 }
 function workView() {
+  if (S.plan) return planView();
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
   return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
@@ -4153,7 +4251,10 @@ async function update(id, patch, msg) {
   const t = task(id), old = { ...t }; if (patch.owner != null) S.tell = null;
   Object.assign(t, patch); render();
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); if (e.offline) toast("No internet. This was not saved.", () => update(id, patch, msg), "Try again", 12000); return; }
-  if (patch.priority) S.order = { ...S.order, ids: S.order.ids.filter(x => x !== t.id) }; // a new priority finds its new place in today's order
+  if (patch.priority) for (const [day, ids] of Object.entries(S.order.days)) if (ids.includes(t.id)) { // a new priority finds its new place in the day's order
+    const left = ids.filter(x => x !== t.id); S.order = { days: { ...S.order.days, [day]: left } }; S.ordering = (S.ordering || 0) + 1;
+    api("order", "POST", { day, ids: left }).catch(() => {}).finally(() => { S.ordering--; }); render();
+  }
   if (patch.status && t.repeat) await load(); // the next copy of a repeating task comes or goes
   if (patch.status === "done" && msg) msg = doneNote(t) || msg;
   const back = Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]));
@@ -4207,7 +4308,7 @@ document.addEventListener("click", async e => {
   }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
   if (el.dataset.view) {
-    S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
+    S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; S.plan = null; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;

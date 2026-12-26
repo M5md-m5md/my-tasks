@@ -105,13 +105,13 @@ function workParts() {
   const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueOn(addDays(0), open);
   return { todo, open, today, rest: open.filter(t => !today.includes(t)).sort(byDue) };
 }
-const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : ""}</div>` +
+const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${today.length || !PHONE.matches ? planBtnFor("Plan", evening() || !today.length ? 1 : 0) : ""}${today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : ""}</div>` +
     (today.length ? `<div class="list">${today.map(t => row(t, { showDue: false, ord: today.length > 1 })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.some(t => !isLate(t)) ? "Your other tasks are below." : rest.length ? "Your late tasks are above." : "Pick a day for the tasks above."}</span></div>`)
   : `<div class="empty"><b>All clear</b><span>Tap + to add a task.</span></div>`;
 // Nothing due today on a phone: 1 line, and your finished tasks as dots in the space under the folds (empty.js)
 function emptyLine(rest, ok) {
   const all = !rest.length && !ok.length;
-  return `<h3 class="noday" id="today">${all ? "All clear" : doneCounts().today && !rest.some(isLate) ? "All done for today" : "Nothing due today"}</h3>`;
+  return `<h3 class="noday withb" id="today">${all ? "All clear" : doneCounts().today && !rest.some(isLate) ? "All done for today" : "Nothing due today"}${rest.some(t => !isLate(t)) && !(S.folds || []).includes("soon") ? planBtnFor("Plan tomorrow", 1) : ""}</h3>`;
 }
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
@@ -212,20 +212,20 @@ document.addEventListener("pointerdown", e => {
 function lift() {
   const P = press; letGo(); if (!P || !P.r.isConnected || (sw && sw.go)) return;
   sw = null; const r = P.r, rows = [...r.parentElement.querySelectorAll(":scope>.task")], from = rows.indexOf(r);
-  const D = held = { r, rows, from, to: from, id: P.id, y: P.y, at: P.y, top0: scrollY, box: rows.map(x => [x.offsetTop, x.offsetHeight]) };
+  const D = held = { r, rows, from, to: from, id: P.id, y: P.y, at: P.y, ax: P.x, top0: scrollY, box: rows.map(x => [x.offsetTop, x.offsetHeight]) };
   r.classList.add("lift"); r.parentElement.classList.add("moving"); if (navigator.vibrate) navigator.vibrate(8);
   // Near the top or bottom edge the page moves along
-  const roll = () => { if (held !== D) return; const low = innerHeight - (PHONE.matches ? 130 : 60), dy = D.at < Math.min(90, D.y) ? D.at - 90 : D.at > Math.max(low, D.y) ? D.at - low : 0; if (dy) { scrollBy(0, dy / 8); dragTo(D); } requestAnimationFrame(roll); }; roll();
+  const roll = () => { if (held !== D) return; const low = innerHeight - (PHONE.matches ? 130 : 60), top = rollTop(), dy = S.plan && dayUnder(D.ax, D.at) ? 0 : D.at < Math.min(top, D.y) ? D.at - top : D.at > Math.max(low, D.y) ? D.at - low : 0; if (dy) { scrollBy(0, dy / 8); dragTo(D); } requestAnimationFrame(roll); }; roll();
 }
 function dragTo(D) {
-  const [t0, h] = D.box[D.from], last = D.box[D.box.length - 1], dy = Math.max(D.box[0][0] - t0, Math.min(last[0] + last[1] - t0 - h, D.at - D.y + scrollY - D.top0));
+  const [t0, h] = D.box[D.from], last = D.box[D.box.length - 1], dy = Math.max(S.plan ? -9999 : D.box[0][0] - t0, Math.min(last[0] + last[1] - t0 - h, D.at - D.y + scrollY - D.top0));
   D.to = D.box.filter(([t, x], i) => i !== D.from && (i < D.from ? t + x / 2 < t0 + dy : t + x / 2 < t0 + dy + h)).length;
   D.r.style.transform = `translateY(${dy}px)`;
   D.rows.forEach((x, i) => { const go = i === D.from ? 0 : i > D.from && i <= D.to ? -h : i < D.from && i >= D.to ? h : 0; if (i !== D.from) x.style.transform = go ? `translateY(${go}px)` : ""; });
 }
 document.addEventListener("pointermove", e => {
   if (press && e.pointerId === press.id) { const far = Math.hypot(e.clientX - press.x, e.clientY - press.y); if (press.mouse ? far > 5 : far > 9) press.mouse ? lift() : letGo(); }
-  const D = held; if (D && e.pointerId === D.id) { D.at = e.clientY; dragTo(D); }
+  const D = held; if (D && e.pointerId === D.id) { D.at = e.clientY; D.ax = e.clientX; dragTo(D); if (S.plan) overDay(D); }
 });
 // While a task is in your hand the page must not scroll under it
 document.addEventListener("touchmove", e => { if (held && e.cancelable) e.preventDefault(); }, { passive: false });
@@ -233,6 +233,8 @@ document.addEventListener("contextmenu", e => { if (held || press) e.preventDefa
 function dropRow(e, keep) {
   letGo(); const D = held; if (!D || e.pointerId !== D.id) return; held = null;
   swiped = true; setTimeout(() => { swiped = false; }, 350); // letting go does not open the task
+  const over = keep && S.plan && overDay(D);
+  if (over) return update(+D.r.dataset.open, { due: over.dataset.k }, `Moved to ${dayWord(over.dataset.k)}`);
   const ids = D.rows.map(x => +x.dataset.open); ids.splice(D.to, 0, ids.splice(D.from, 1)[0]);
   if (keep && D.to !== D.from) saveOrder(ids); else render();
 }

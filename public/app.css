@@ -937,3 +937,33 @@ html,html[data-theme=d] body{background:var(--page)}body::before{display:none}
 .dsc b{padding:2px 9px;border-radius:9px;background:#F2D04B;color:#1B1E21;font-weight:650;font-variant-numeric:tabular-nums}
 .dscw{border-radius:18px;background:light-dark(#FAE58F,rgba(242,208,75,.17));padding:14px 17px;margin:0 0 16px;font-size:16px;line-height:1.4;max-width:680px}
 .dscw p{margin:0 0 8px}.dscw small{font-size:14px;opacity:.8}
+
+/* ---------- priority on a row, and the planner (plan.js) ---------- */
+.p3{flex:none;display:inline-flex;align-items:flex-end;gap:2.5px;height:15px}.p3 i{width:4px;border-radius:1.5px;background:light-dark(#B4BABF,#565C62)}.p3 i:nth-child(1){height:6px}.p3 i:nth-child(2){height:10.5px}.p3 i:nth-child(3){height:15px}
+.p3.high i{background:light-dark(#C8432B,#FF9C8A)}.p3.medium i:nth-child(-n+2),.p3.low i:first-child{background:light-dark(#4E565B,#C3C9CE)}
+.main .task>.p3{align-self:flex-start;margin-top:4px}
+.p3b{flex:none;align-self:flex-start;width:44px;height:44px;margin:-10px -12px -10px -14px;display:grid;place-items:center}
+.noday.withb{display:flex;align-items:center;justify-content:space-between;gap:12px}.noday .moveb{letter-spacing:0}
+/* the planner */
+body.planning .tabs{display:none}
+.pdays{position:sticky;top:0;z-index:5;display:flex;gap:4px;margin:0 -8px 14px;padding:6px 0 8px;background:var(--page,light-dark(#D3D7DA,#1D2023))}
+.pdays button{flex:1;display:grid;justify-items:center;gap:1px;padding:9px 0 8px;border-radius:18px;background:var(--card);transition:transform .15s,background .15s}
+.pdays small{font-size:13px;color:var(--dim)}.pdays b{font-size:19px;font-weight:550;line-height:1.25}.pdays em{font-style:normal;font-size:13px;color:var(--dim)}
+.pdays [aria-pressed=true]{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1D2023)}.pdays [aria-pressed=true] :is(small,em){color:inherit}
+.pdays .over{background:light-dark(#fff,#4A5057);transform:scale(1.12);box-shadow:0 0 0 2.5px #F2D04B}
+.pinfo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 12px;min-height:44px}.pinfo p{margin:0;font-size:15px;color:var(--dim)}.pinfo p b{display:block;font-size:19px;font-weight:550;color:var(--ink)}
+.phint{margin:14px 8px 0;font-size:14px;color:var(--dim)}
+.main:has(.pfoot){padding-bottom:120px}
+.pfoot{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:5}.pfoot::before{content:"";position:absolute;inset:-26px -16px -24px;background:linear-gradient(transparent,var(--page,light-dark(#D3D7DA,#1D2023)) 34%);pointer-events:none}.pfoot .omain{position:relative}
+.moving .lift.todrop{opacity:.75;scale:.72}
+@media(prefers-reduced-motion:reduce){.pdays button{transition:none}}
+/* the lists are dark cards in both themes */
+.list .p3 i{background:#565C62}.list .p3.high i{background:#FF9C8A}.list .p3.medium i:nth-child(-n+2),.list .p3.low i:first-child{background:#C3C9CE}
+.main .task:has(>.p3,>.p3b) .rt{padding-inline-start:30px}
+.planning .list.moving{overflow:visible;position:relative;z-index:6}
+.planning:has(.list.moving) .pfoot{visibility:hidden}
+.psort{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 16px 0 13px;border-radius:999px;font-size:15px;font-weight:600;background:var(--card)}.psort svg{width:19px;height:19px}
+.pmenu{position:absolute;right:0;top:50px;z-index:7;width:252px;padding:5px 0;border-radius:22px;background:light-dark(#F7F9FA,#30343A);box-shadow:0 16px 40px -8px rgb(0 0 0/.45)}
+.pmenu button{display:block;width:100%;min-height:58px;padding:9px 18px;text-align:start}.pmenu button+button{border-top:1px solid var(--line)}.pmenu b{display:block;font-size:16px;font-weight:550}.pmenu small{font-size:14px;color:var(--dim)}
+@media(min-width:900px){.planp{max-width:820px}.planp .pdays{gap:8px;margin-inline:0}.planp .pfoot{position:static;margin-top:20px}.planp .pfoot::before{display:none}.planp .omain{max-width:220px;min-height:50px;border-radius:999px;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);font-weight:600}.pdays button:hover,.psort:hover{filter:brightness(1.12)}.pmenu button:hover{background:var(--chip)}.main .task:has(>.p3,>.p3b) .rt{padding-inline-start:0}.main .task>.p3{align-self:center;margin:0}.p3b{align-self:center;cursor:pointer}}
+.moveb+.moveb{margin-inline-start:0}
