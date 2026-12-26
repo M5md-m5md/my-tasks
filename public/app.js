@@ -220,7 +220,7 @@ function progress() {
 function workView() {
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
-  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(S.seeDone ? workSeg() + doneView() : backupCard() + askCards() + workSeg() + projFilter(todo) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+  return head("My Work", `${scoreLine()}${d.today} done today · ${d.week} this week`, "", true) + scoreWhy() + wide(S.seeDone ? workSeg() + doneView() : backupCard() + askCards() + workSeg() + projFilter(todo) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)

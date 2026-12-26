@@ -185,6 +185,8 @@ function normRepeat(v) {
   return r;
 }
 const normSteps = v => (Array.isArray(v) ? v : []).map(x => typeof x === "string" ? { t: clean(x, 200), done: false } : { t: clean(x && x.t, 200), done: !!(x && x.done) }).filter(x => x.t).slice(0, 40);
+// When a step was ticked, for the day's score. The time is set here, never taken from outside; a step that stays ticked keeps its time.
+const stampSteps = (next, old) => next.map(s => { if (!s.done) return s; const was = old.find(o => o.t === s.t && o.done); return was ? (was.at ? { ...s, at: was.at } : s) : { ...s, at: now() }; });
 // The next date of a repeating task, always after today. Monthly tasks keep their day (31 Jan, 28 Feb, 31 Mar).
 function nextDue(due, repeat, rday) {
   const today = dubaiDay(), d = new Date((due || today) + "T12:00:00Z"), day = rday || d.getUTCDate(), out = () => d.toISOString().slice(0, 10);
@@ -362,7 +364,7 @@ async function updateTask(person, id, a, who = person) {
   else a = oneDate(a, t);
   if (a.project != null) a = { ...a, project: await placeFor(person, a.project, map) };
   if (a.project != null && !same(a.project, t.project)) t.after = 0;
-  if (a.steps != null) { const v = normSteps(a.steps); if (JSON.stringify(v) !== JSON.stringify(t.steps || [])) { t.steps = v; said.push("changed the steps"); } }
+  if (a.steps != null) { const v = stampSteps(normSteps(a.steps), t.steps || []); if (JSON.stringify(v) !== JSON.stringify(t.steps || [])) { t.steps = v; said.push("changed the steps"); } }
   for (const k of ["now", "ask", "next"]) { if (a[k] == null) continue; const v = clean(a[k], 300); if (v !== (t[k] || "")) { t[k] = v; said.push({ now: "updated where it is", ask: "updated your part", next: "updated what's next" }[k]); } }
   for (const k of ["title", "about", "project", "source", "source_chat", "source_text"]) {
     if (a[k] == null) continue;
