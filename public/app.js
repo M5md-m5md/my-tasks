@@ -121,7 +121,7 @@ function render() {
   if ($("#sres")) $("#sres").scrollTop = S.sTop || 0;
   // A newly opened task, or one you just wrote on, shows the latest part of its story first
   if (sent || !keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
-  dots.mount();
+  dots.mount(); winDots.mount();
 }
 
 function head(title, sub, back, plus, extra = "") {

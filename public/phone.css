@@ -131,3 +131,10 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .abt .srcbox div,.abt .psum div{padding:0;border:0}.abt .srcbox{gap:12px}
 .abt .srcbox div+div{border:0}
 .abt .hist{margin-inline-start:6px}.abt .hist li::before{box-shadow:none}
+/* nothing due today: your finished tasks as dots (empty.js). The last 7 days are --new */
+.noday{margin:22px 4px 14px;font-size:21px;font-weight:500;letter-spacing:-.015em}
+.wdots{position:relative;margin:10px -16px -40px;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--dot:light-dark(#B4BCC1,#454C52);--old:light-dark(#8F999F,#808A91);--new:light-dark(#1B1E21,#F2D04B)}
+.wdots[hidden]{display:none}.wdots canvas{position:absolute;inset:0;width:100%;height:100%}
+.wdots>div{position:absolute;inset:14px 20px auto;display:grid;justify-items:start;pointer-events:none}
+.wdots b,.wdots button{max-width:100%;font-size:19px;line-height:28px;font-weight:600;letter-spacing:-.01em;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wdots button{pointer-events:auto;padding:8px 0;margin:-8px 0}
+.wdots small{font-size:15px;color:light-dark(#50585E,#A2A8AE)}

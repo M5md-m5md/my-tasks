@@ -108,11 +108,16 @@ function workParts() {
 const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : ""}</div>` +
     (today.length ? `<div class="list">${today.map(t => row(t, { showDue: false, ord: today.length > 1 })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.some(t => !isLate(t)) ? "Your other tasks are below." : rest.length ? "Your late tasks are above." : "Pick a day for the tasks above."}</span></div>`)
   : `<div class="empty"><b>All clear</b><span>Tap + to add a task.</span></div>`;
+// Nothing due today on a phone: 1 line, and your finished tasks as dots in the space under the folds (empty.js)
+function emptyLine(rest, ok) {
+  const all = !rest.length && !ok.length;
+  return `<h3 class="noday" id="today">${all ? "All clear" : doneCounts().today && !rest.some(isLate) ? "All done for today" : "Nothing due today"}</h3>`;
+}
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
   if (S.seeDone) return head("My Work", scoreLine(), "", true) + scoreWhy() + doneView();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
-    holdFold(S.tasks.filter(t => isMine(t) && inPf(t)));
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
+    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + (today.length ? "" : `<div class="wslot"></div>`);
 }
 // A task 2 people share shows under each of them, with the other name on it
 const withLine = (t, n) => { const l = ownersOf(t).filter(x => x !== n); return l.length ? `With ${esc(andList(l))}` : ""; };
