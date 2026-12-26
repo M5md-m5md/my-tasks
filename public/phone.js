@@ -16,7 +16,7 @@ const PI = {
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>' };
 const prioWord = (t, medium) => t.priority === "high" ? "High" : t.priority === "low" ? "Low" : medium;
 const pi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PI[n]}</svg>`;
-const M = { pg: "", steps: false, status: false, id: null, anim: "" }; // pg: "" (the task), "more" or "chat"
+const M = { pg: "", steps: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task), "more" or "chat"; words: a step you typed but did not add yet
 const mReset = id => Object.assign(M, { pg: "", steps: false, status: false, id });
 const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo="${k}" ${extra}>${inner}</button>`;
 const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
@@ -56,13 +56,14 @@ function mTask(t, edit) {
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
     <div class="pleft obody"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
+      ${open || (edit && isOpen(t) && !canApprove(t)) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
       ${planBox(t)}${twinBox(t)}
       ${workRow(t, edit)}
       ${tellLine(t)}
       ${wait && t.status !== "done" ? `<button class="olast" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}><span>${pi("clock")}</span><b>Waits for “${esc(wait.title)}”</b>${edit ? pi("go") : ""}</button>` : ""}
       ${mLast(t)}
       ${st.length ? open ? "" : mBtn("steps", `Steps<b>${st.filter(s => s.done).length} of ${st.length}</b>${pi("go")}`, "oline" + (M.steps ? " open" : ""), `aria-expanded="${M.steps}"`) : ""}
-      ${st.length && (open || M.steps) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
+      ${st.length && !open && M.steps ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
       ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}</div>
     <div class="ofoot">${mMain(t, edit)}
       <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i>${t.status === "todo" ? "Status" : WORD[t.status]}`, "", `aria-label="Status: ${WORD[t.status]}"`)}<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button><button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}">${pi("flag")}${prioWord(t, "Priority")}</button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More" + (edit && t.news ? '<u class="nd"></u>' : ""))}</div></div>`;
@@ -98,6 +99,36 @@ const mTalk = t => `<div class="pchat"><div class="thread">${story(t)}${mWaiting
   ${S.notSent === t.id && S.draft ? `<p class="nosend">Not sent yet. Your words are saved here.</p>` : ""}<form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
 const mChat = t => mHead("Claude") + mTalk(t);
 const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span>${s === "check" ? "<em>Waiting for your OK</em>" : ""}<i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
+
+// While you type a step on the task, only the list of steps is drawn again. The box stays where it is, so the keyboard never closes by itself.
+const stepBox = () => { const i = document.activeElement; return i && i.id === "stepi" && PHONE.matches && i.closest(".main1") ? i : null; };
+function typingStep() {
+  const i = stepBox(); if (!i || !S.authed || +i.dataset.id !== +S.open || !task(S.open) || M.pg || M.status || S.dpick || S.fresh) return false;
+  const box = i.closest(".steps2"), next = document.createElement("div"); next.innerHTML = stepsBox(task(S.open), true);
+  [...box.children].forEach(e => e.id === "stepf" || e.remove()); box.prepend(...[...next.firstChild.children].filter(e => e.id !== "stepf"));
+  dots.mount(); seeStep(); return true;
+}
+// Above the keyboard: the card takes the space that is left, and scrolls to the box
+function seeStep() {
+  const i = stepBox(), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
+  if (v) { h.setProperty("--vt", v.offsetTop + "px"); h.setProperty("--vh", v.height + "px"); }
+  const o = i.closest(".obody"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
+}
+if (window.visualViewport) for (const k of ["resize", "scroll"]) visualViewport.addEventListener(k, seeStep);
+let stepAt = 0; document.addEventListener("focusin", () => { stepAt = Date.now(); seeStep(); });
+document.addEventListener("input", e => { if (e.target.id === "stepi") M.words[e.target.dataset.id] = e.target.value; });
+document.addEventListener("focusout", e => {
+  if (e.target.id !== "stepi" || !PHONE.matches || !e.target.closest(".main1")) return;
+  const id = +e.target.dataset.id;
+  setTimeout(() => { // words you left in the box become a step, unless you only went to another app
+    if (stepBox() || document.hidden || !document.hasFocus()) return;
+    const v = (M.words[id] || "").trim(); delete M.words[id]; if (v && task(id)) addStep(id, v); else render();
+  }, 350);
+});
+// A tap anywhere else ends the typing first. The tap that opened the box does not count: the card moves under the finger then
+const endStep = e => { const i = stepBox(); if (i && Date.now() - stepAt > 400 && !e.target.closest("#stepf")) i.blur(); };
+document.addEventListener("click", endStep, true);
+document.addEventListener("pointerdown", e => { if (e.target.closest(".calm")) endStep(e); }, true);
 
 function phonePanel(t) {
   if (!t) return "";

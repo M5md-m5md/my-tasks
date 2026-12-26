@@ -99,9 +99,21 @@ function selBar() {
 }
 
 // ---------- inside a task ----------
+// New steps are saved one after the other, so typing fast never loses one
+const stepq = []; let stepBusy = false;
+async function addStep(id, text) {
+  stepq.push({ id, t: text }); render(); if (stepBusy) return;
+  stepBusy = true;
+  try {
+    while (stepq.length) {
+      const id = stepq[0].id, now = stepq.filter(q => q.id === id); for (const q of now) stepq.splice(stepq.indexOf(q), 1);
+      const t = task(id); if (t) await update(id, { steps: [...(t.steps || []), ...now.map(q => ({ t: q.t, done: false }))] }, now.length > 1 ? "Steps added" : "Step added");
+    }
+  } finally { stepBusy = false; }
+}
 function stepsBox(t, edit) {
   const st = t.steps || []; if (!st.length && !edit) return "";
-  return `<div class="steps2">${st.length ? `<small>Steps, ${st.filter(s => s.done).length} of ${st.length} done</small>` : ""}${st.map((s, i) => `<div class="stp ${s.done ? "on" : ""}"><button ${edit ? `data-tm="step" data-i="${i}"` : "disabled"}><span class="cbx ${s.done ? "on" : ""}"></span>${esc(s.t)}</button>${edit ? `<button class="sx" data-tm="stepx" data-i="${i}" aria-label="Remove this step">×</button>` : ""}</div>`).join("")}${edit ? `<form id="stepf"><input id="stepi" placeholder="+ Add a step" aria-label="Add a step" autocomplete="off" maxlength="200"></form>` : ""}</div>`;
+  return `<div class="steps2">${st.length ? `<small>Steps, ${st.filter(s => s.done).length} of ${st.length} done</small>` : ""}${st.map((s, i) => `<div class="stp ${s.done ? "on" : ""}"><button ${edit ? `data-tm="step" data-i="${i}"` : "disabled"}><span class="cbx ${s.done ? "on" : ""}"></span>${esc(s.t)}</button>${edit ? `<button class="sx" data-tm="stepx" data-i="${i}" aria-label="Remove this step">×</button>` : ""}</div>`).join("")}${stepq.filter(q => q.id === t.id).map(q => `<div class="stp"><button disabled><span class="cbx"></span>${esc(q.t)}</button></div>`).join("")}${edit ? `<form id="stepf"><input id="stepi" data-id="${t.id}" value="${esc(M.words[t.id] || "")}" placeholder="+ Add a step" aria-label="Add a step" autocomplete="off" enterkeyhint="next" maxlength="200"></form>` : ""}</div>`;
 }
 
 const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</button></div>`;
@@ -320,7 +332,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("input", e => { if (e.target.id === "tellt" && S.tell) S.tell.text = e.target.value; });
 document.addEventListener("submit", e => {
-  if (e.target.id === "stepf") { const v = $("#stepi").value.trim(), t = task(S.open); if (!v) return; $("#stepi").value = ""; update(t.id, { steps: [...(t.steps || []), { t: v, done: false }] }, "Step added"); const i = $("#stepi"); if (i) i.focus(); }
+  if (e.target.id === "stepf") { const v = $("#stepi").value.trim(); if (!v) return PHONE.matches && $("#stepi").blur(); $("#stepi").value = ""; delete M.words[S.open]; addStep(S.open, v); const i = $("#stepi"); if (i) i.focus(); }
   if (e.target.id === "otherf") {
     const v = $("#othern").value.replace(/\s*[,;&]\s*/g, " ").trim(), a = S.ask; if (!v) return;
     const n = [...a.list, ...S.tasks.flatMap(ownersOf)].find(x => x.toLowerCase() === v.toLowerCase()) || v; $("#othern").value = "";

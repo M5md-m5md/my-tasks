@@ -2,7 +2,6 @@
 .op{--y:#F2D04B;--fill:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.06));--q:light-dark(#5C6267,#A9AFB4)}
 .op .stack{height:100%;padding-bottom:26px}
 .op .opn{height:100%;max-height:none!important;display:flex;flex-direction:column;background:light-dark(#F1F3F4,#25282C)}
-.op .opn.sub{height:calc(100% + 26px)}
 .op button svg{width:21px;height:21px}
 .ohead{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 4px 20px;min-height:60px}
 .ohead>b{font-size:17px;font-weight:600;flex:1;text-align:center}
@@ -111,3 +110,9 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 /* the status button: the dot has the colour of the status */
 .o4b .sd{width:15px;height:15px;margin:3px}
 .op .panel.bare{box-shadow:0 18px 34px -16px rgb(0 0 0/.28)}
+/* a step typed on the task itself: 1 quiet line under your part. While you type, the card sits above the keyboard and the buttons step aside */
+.main1 #stepi::placeholder{color:var(--q);opacity:1}
+.veil.op:has(.main1 #stepi:focus){top:var(--vt,0);bottom:auto;height:var(--vh,100%)}
+.op .opn:has(.main1 #stepi:focus) .ofoot{display:none}
+/* no scroll bars in the pop-ups */
+.veil,.veil *{scrollbar-width:none}.veil::-webkit-scrollbar,.veil *::-webkit-scrollbar{display:none}

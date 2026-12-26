@@ -918,6 +918,7 @@ a.btn{text-decoration:none;display:grid;place-items:center;text-align:center}lab
 @media (display-mode:standalone) and (max-width:899px){
   body::after{content:"";position:fixed;inset:0 0 auto;z-index:50;height:12px;background-color:var(--page)}
   .main{padding-top:calc(26px + env(safe-area-inset-top))}
+  .veil,.veil:has(.panel.small){padding-top:calc(26px + env(safe-area-inset-top))} /* a soft haze stays on the first 26px */
 }
 /* a suggested date: 1 tap on the row, or OK in the open task. And the evening button next to Today */
 .planb{flex:none;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap;background:rgba(242,208,75,.18);color:#F2D04B}

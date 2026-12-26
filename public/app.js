@@ -78,7 +78,7 @@ function fitDraft(e) { e.style.height = "auto"; e.style.height = Math.min(e.scro
 function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll("#draft,#pdraft").forEach(fitDraft); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
 
 function render() {
-  if (held || dots.held()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
+  if (held || dots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
