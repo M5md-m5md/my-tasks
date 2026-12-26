@@ -876,3 +876,10 @@ a.sitem{text-decoration:none}
 .notesb{font-weight:600;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--gline);border-radius:999px;padding:0 16px;min-height:42px;margin-bottom:14px}.notesb em{font-style:normal;margin-inline-start:6px;color:light-dark(#7A5C00,#F2D04B)}
 .nlist>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.nlist p{flex:1;margin:0;min-width:0}.nlist b{display:block;font-size:15.5px}.nlist small{color:var(--dim);font-size:13.5px;line-height:1.35}.nlist button{flex:none;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
 .nd2{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--dim)}.nd2.ok{background:#3E9B62;border-color:#3E9B62}.nd2.shut{background:light-dark(#A23B2A,#F29C8C);border-color:light-dark(#A23B2A,#F29C8C)}.wide1{width:100%;min-height:48px;margin-top:6px}
+/* A long press on a button never selects its words or offers Copy. On a touch screen only real text can be copied: messages, notes, your part, and what you type. */
+button,.task,.sitem,.pill,a.owork,a.rowork{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+@media (hover:none){
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  input,textarea,.bub,.oask p,.otext p,.psum p,.srcbox,.qtext,.qctx{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+}
+.dfold.late{color:var(--red)}
