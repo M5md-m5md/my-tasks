@@ -93,3 +93,4 @@ body:has(.op,#tellt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top)
 
 /* Which project this task belongs to, right above its name */
 .oproj{margin:0 0 -11px;font-size:14px;font-weight:600;color:var(--q);overflow-wrap:anywhere}
+.main .list .task .chk{order:-4;font-size:13px}

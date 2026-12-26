@@ -4,7 +4,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
-const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay })); } catch (e) {} };
+const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
 const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, draft: "", voice: false, anim: true, dayDone: false, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
@@ -93,7 +93,7 @@ function render() {
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
       <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>/</kbd></button>
-      ${nav("work", "My Work", "work", mine.filter(t => !canApprove(t)).length)}${nav("waiting", "Waiting on others", "waiting", theirs.filter(t => !canApprove(t)).length)}
+      ${nav("work", "My Work", "work", S.tasks.filter(onList).length)}${nav("waiting", "Waiting on others", "waiting", theirs.filter(t => !canApprove(t)).length)}
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
@@ -122,10 +122,12 @@ function row(t, opts = {}) {
   const flag = "";
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
-  const sub = opts.sub || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : "");
-  const by = opts.by ? `<span class="by">From ${esc(opts.by)}</span>` : "";
-  const work = opts.work && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
-  const right = work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
+  const sub = opts.sub || (from && !PHONE.matches ? `From ${esc(from)}` : "") || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : "");
+  const by = opts.by || (from && PHONE.matches) ? `<span class="by">From ${esc(opts.by || from)}</span>` : "";
+  const work = (opts.work || (chk && !PHONE.matches)) && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
+  const label = chk ? `<span class="chk">Check</span>` : "", later = edit && !picking && !PHONE.matches && canWait(t) ? `<button class="nudge later" data-pw="later" data-k="${t.id}">Not today</button>` : "";
+  const right = label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
@@ -133,7 +135,7 @@ function row(t, opts = {}) {
     opts.nudge ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
     !opts.noProject && (!S.pf || opts.found) ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
-  ].join(""));
+  ].join("")) + later;
   const ring = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : edit ? `<button class="ring ${t.status}" data-tick="${t.id}" aria-label="${t.status === "done" ? "Mark not done" : "Mark done"}"></button>` : `<span class="ring ${t.status} still"></span>`;
   return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}"`}>
     ${ring}
@@ -199,23 +201,23 @@ function weekBars(mine) {
 function progress() {
   const mine = S.tasks.filter(t => isMine(t) && (!S.pf || t.project === S.pf));
   const done = mine.filter(t => t.status === "done" && isToday(t.doneAt || t.updated)).length;
-  const left = mine.filter(t => isOpen(t) && t.status !== "check" && ["late", "today"].includes(bucket(t.due))).length;
+  const left = S.tasks.filter(t => onList(t) && inPf(t) && ["late", "today"].includes(bucket(t.due))).length;
   const total = done + left, pct = total ? Math.round(done / total * 100) : 0;
   const msg = !total ? "Nothing due today." : !left ? "All clear today ✅" : !done ? `${left} left today.` : `${done} done. ${left} left.`;
   const st = streak();
   return `<div class="prog glass ${!left && total ? "win" : ""}"><div class="pnum"><b>${done}</b><small>done today</small></div><div class="pmid"><div class="pmsg">${msg}${st > 1 ? `<span class="streak">🔥 ${st} days</span>` : ""}</div><div class="pbar"><i data-w="${pct}" style="width:${S.anim === true ? 0 : pct}%"></i></div></div>${weekBars(mine)}${wins()}</div>`;
 }
-function workView(mine) {
-  if (PHONE.matches) return phoneWork(mine);
-  const { todo, open, today, rest } = workParts(mine), ok = approvals(), d = doneCounts();
-  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(askCards() + projFilter([...todo, ...S.tasks.filter(canApprove)]) + okCard(ok, "work") + todayList(today, open, ok) + restFolds(rest) +
+function workView() {
+  if (PHONE.matches) return phoneWork();
+  const { todo, open, today, rest } = workParts(), ok = approvals(), d = doneCounts();
+  return head("My Work", `${d.today} done today · ${d.week} this week`, "", true) + wide(askCards() + projFilter([...todo, ...S.tasks.filter(noDay)]) + okCard(ok, "work") + todayList(today, open, ok) + restFolds(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + doneFold(), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
 const wide = (main, side) => `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>`;
 // Today and tomorrow always show; the other days only when something is due. A click opens that part of My Work.
 function weekCard(list, clickable) {
-  const open = list.filter(t => isOpen(t) && t.status !== "check"), n = f => open.filter(f).length;
+  const open = list.filter(t => isOpen(t) && (t.status !== "check" || placed(t))), n = f => open.filter(f).length;
   const late = n(t => t.due && t.due < addDays(0)), days = [...Array(7)].map((_, k) => [addDays(k), n(t => t.due === addDays(k)), k]);
   const max = Math.max(1, late, ...days.map(x => x[1])), free = days.filter(([, c, k]) => k > 1 && !c).length;
   const dayRow = (label, c, key, cls = "") => { const go = clickable && c; return `<${go ? `button data-pw="goto" data-k="${key}"` : "div"} class="srow ${cls} ${c ? "" : "free"}"><span class="sl">${label}</span>${c ? `<span class="sbar"><i style="width:${Math.max(10, c / max * 100)}%"></i></span><em>${c}</em>` : `<span class="sfree">Free</span>`}</${go ? "button" : "div"}>`; };
@@ -631,8 +633,10 @@ function panel(t) {
   return PHONE.matches ? phonePanel(t) : laptopPanel(t);
 }
 function nextDow(dow, minAdd = 0) { const d = new Date(); d.setDate(d.getDate() + minAdd); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return iso(d); }
+// The last day picked on the calendar, for any task. It leaves the list once that day has passed.
+const recentDay = () => mem.lastDay >= addDays(0) ? [["Most recent", mem.lastDay]] : [];
 function datePick(t) {
-  const opts = [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)]];
+  const opts = [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ...recentDay()];
   return `<div class="dpick" data-act="dpclose"><div class="dsheet"><div class="dh">Due date</div>
     ${opts.map(([l, d]) => `<button class="pko ${t.due === d ? "on" : ""}" data-due="${d}"><span>${l}</span><em>${prettyDue(d)}</em><i>${t.due === d ? "✓" : ""}</i></button>`).join("")}
     <label class="pko custom"><span>Custom…</span><em>Pick on the calendar</em><i>›</i><input type="date" id="f-due" data-f="due" value="${esc(t.due)}" aria-label="Pick a date"></label>
@@ -903,7 +907,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
-  if (e.target.id === "f-due") S.dpick = false; const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
+  if (e.target.id === "f-due") { S.dpick = false; if (e.target.value) { mem.lastDay = e.target.value; remember(); } } const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });

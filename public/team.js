@@ -61,10 +61,10 @@ function projectView(name) {
 
   const o = { noProject: true, face: team && S.scope === "all" && !S.person };
   const sec = (label, l, x = {}, cls = "") => l.length ? `<div class="sec ${cls}">${label} <span class="n">${l.length}</span></div><div class="list">${l.map(t => row(t, { ...o, ...x })).join("")}</div>` : "";
-  const st = s => open.filter(t => t.status === s).sort(byDue), oks = PHONE.matches || S.sel ? [] : okFor("p:" + name).filter(t => open.includes(t)), check = okCard(oks, "p:" + name) + sec("Check", st("check").filter(t => !oks.includes(t)), {}, "check");
+  const st = s => open.filter(t => t.status === s).sort(byDue), oks = PHONE.matches || S.sel ? [] : okFor("p:" + name).filter(t => open.includes(t)), byDay = gby[0] === "date", check = okCard(oks, "p:" + name) + sec("Check", st("check").filter(t => !oks.includes(t) && !(byDay && placed(t))), { noCheck: true }, "check");
   const main = gby[0] === "person" ? [...ppl, NOBODY].map(x => sec(`${face(x, "s")}${esc(nameOf(x))}`, open.filter(t => hasOwner(t, x)).sort(byDue), { face: false }, "whos")).join("")
     : gby[0] === "status" ? check + sec("Doing", st("doing")) + sec("To do", st("todo"))
-    : check + grouped(open.filter(t => t.status !== "check"), o);
+    : check + grouped(open.filter(t => t.status !== "check" || placed(t)), o);
   const empty = S.scope === "none" ? `<div class="empty"><b>Every task has a person</b><span>Tasks with no person show here.</span></div>` : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`;
   return hd + wide(top + (main || empty) + holdFold(all, o) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
@@ -182,7 +182,7 @@ function tellLine(t, quiet) {
     : x.state === "failed" ? `<div class="tell bad"><span>${who} not told yet. ${esc(x.problem)}</span><button data-tm="tellagain" data-id="${id}">Try again</button></div>`
     : `<div class="tell"><span>Slack message to ${who} ${isShut(t.project) ? `waits. No Claude project reads notes for ${esc(t.project)} yet` : "goes out within 30 minutes"}</span><button data-tm="tellstop" data-id="${id}">Cancel</button></div>`;
 }
-const dayOpts = run => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ["No date", ""]].map(([l, d]) => ({ label: l, sub: d ? prettyDue(d) : "", run: () => run(d) }));
+const dayOpts = run => [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ...recentDay(), ["No date", ""]].map(([l, d]) => ({ label: l, sub: d ? prettyDue(d) : "", run: () => run(d) }));
 const gaveTo = (o, asked) => o === NOBODY ? "Moved to Unassigned" : o ? `Given to ${andList(o.split(", ").map(n => n === ME_NAME ? "you" : n))}${asked && !o.split(", ").includes(ME_NAME) ? ". It is off your list" : ""}` : "It is your task now";
 
 // ---------- who reads your notes: each project's lock ----------

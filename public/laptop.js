@@ -45,7 +45,7 @@ document.addEventListener("click", e => {
   if (S.dpick && e.target.closest("[data-act=dpick]")) { S.dpick = false; e.stopImmediatePropagation(); return render(); }
   if (!el) return;
   e.stopImmediatePropagation();
-  if (el.dataset.mo) { const d = $("#draft"); if (el.dataset.mo === "change" && canApprove(task(S.open))) d.placeholder = "What should change?"; return d.focus(); }
+  if (el.dataset.mo) { const d = $("#draft"); if (el.dataset.mo === "change") d.placeholder = changeHint(); return d.focus(); }
   if (el.dataset.lp === "status") { L.status = !L.status; render(); const on = $(".lmenu .on"); return on && on.focus({ focusVisible: false }); }
   L.more = !L.more; render();
   if (L.more) $(".lmore").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });

@@ -74,7 +74,7 @@
 .omain{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}.omain svg{stroke-width:2.4}
 .omain.soft,.osec{background:var(--chip);color:var(--ink)}.osec{font-weight:500}
 .omain:hover,.osec:hover{filter:brightness(light-dark(1.25,1.06))}
-.oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oyes:has([data-pw=later]){grid-template-columns:1.2fr 1.2fr 1fr}
 /* the chat, with the arrows and X on top */
 .lchead{flex:none;display:flex;align-items:center;gap:4px;padding:8px 8px 0 18px;min-height:48px}.lchead>b{flex:1;font-size:15px;font-weight:600}
 .lchead button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}.lchead button:not(:disabled):hover{background:var(--chip)}.lchead button:disabled{opacity:.3}
