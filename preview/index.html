@@ -1078,11 +1078,10 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .abt .hist{margin-inline-start:6px}.abt .hist li::before{box-shadow:none}
 /* nothing due today: your finished tasks as dots (empty.js). The last 7 days are --new */
 .noday{margin:22px 4px 14px;font-size:21px;font-weight:500;letter-spacing:-.015em}
-.wdots{position:relative;margin:10px -16px -40px;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--dot:light-dark(#B4BCC1,#454C52);--old:light-dark(#8F999F,#808A91);--new:light-dark(#1B1E21,#F2D04B)}
-.wdots[hidden]{display:none}.wdots canvas{position:absolute;inset:0;width:100%;height:100%}
-.wdots>div{position:absolute;inset:14px 20px auto;display:grid;justify-items:start;pointer-events:none}
-.wdots b,.wdots button{max-width:100%;font-size:19px;line-height:28px;font-weight:600;letter-spacing:-.01em;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wdots button{pointer-events:auto;padding:8px 0;margin:-8px 0}
-.wdots small{font-size:15px;color:light-dark(#50585E,#A2A8AE)}
+.wdots{position:relative;margin:10px -16px -40px;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--dot:light-dark(#B4BCC1,#454C52);--old:light-dark(#8F999F,#808A91);--new:light-dark(#1B1E21,#F2D04B);--ring:#F2D04B}
+.wdots.off{display:none}.wdots canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.wdots>div{position:absolute;inset:14px 20px auto;display:grid;pointer-events:none}
+.wdots b{font-size:19px;line-height:28px;font-weight:600;letter-spacing:-.01em}.wdots small{display:flex;align-items:center;gap:7px;font-size:15px;color:light-dark(#50585E,#A2A8AE)}.wdots small i{width:9px;height:9px;border-radius:50%;background:var(--new)}
 
 }
 @media(min-width:900px){
@@ -2599,33 +2598,30 @@ document.addEventListener("click", e => {
 // A quick tap makes a ring. Moving at once writes in ink, which stays 3 seconds after the last line and fades. Holding still first, then moving, pushes the dots around.
 // The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
 // One element is kept and put back after every render, so rings and ink go on when the page is drawn again. Loaded before app.js; styles are in phone.css.
-const dots = (() => {
-  const GAP = 22, FINE = GAP / 3, PEN = 9, STAY = 3, HOLD = .35, ROOM = 71, STILL = matchMedia("(prefers-reduced-motion: reduce)");
+// dotField is the play itself. It makes the dots here and the circle of finished tasks (empty.js). Each one says where its dots sit (layout) and how they look (look).
+const dotField = o => {
+  const FINE = 22 / 3, PEN = 9, STAY = 3, HOLD = .35, STILL = matchMedia("(prefers-reduced-motion: reduce)");
   const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
-  el.className = "calm"; el.setAttribute("aria-hidden", "true");
-  let W = 0, H = 0, x0 = 0, col = {}, grid = [], ink = new Map(), rings = [], f = null, late = false, taskId = null;
+  el.className = o.name; g.canvas.setAttribute("aria-hidden", "true");
+  let W = 0, H = 0, made = "", col = {}, grid = [], ink = new Map(), rings = [], f = null, late = false, lastId = null;
   let now = 0, was = 0, grip = 0, lastInk = -9, fadeAt = 0, frame = 0, dirty = true, lit = null, goal = 0; // lit moves softly to goal, the share of dots that are on
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
 
   // ---- size and colours ----
   function fit() {
     if (!el.isConnected) return;
-    el.classList.remove("off"); const w = el.clientWidth, h = el.clientHeight, room = h >= ROOM; el.classList.toggle("off", !room);
-    const css = getComputedStyle(el); col = {}; for (const k of ["dot", "ring", "ink"]) { el.style.color = `var(--${k})`; col[k] = css.color; } el.style.color = "";
-    dirty = true; if (!room || (w === W && h === H)) return;
-    W = w; H = h; const n = Math.floor((W - 44) / GAP), s = Math.min(3, devicePixelRatio || 1); x0 = (W - n * GAP) / 2;
+    el.classList.remove("off"); if (o.size) o.size(el); const w = el.clientWidth, h = el.clientHeight, room = h >= o.room, is = `${w} ${h} ${o.key ? o.key() : ""}`; el.classList.toggle("off", !room);
+    const css = getComputedStyle(el); col = {}; for (const k of ["dot", "ring", "ink", ...(o.colours || [])]) { el.style.color = `var(--${k})`; col[k] = css.color; } el.style.color = "";
+    dirty = true; if (!room || is === made) return;
+    made = is; W = w; H = h; const s = Math.min(3, devicePixelRatio || 1);
     g.canvas.width = W * s; g.canvas.height = H * s; g.setTransform(s, 0, 0, s, 0, 0);
-    grid = []; ink.clear(); fadeAt = 0;
-    for (let y = H - 12; y > 14; y -= GAP) for (let i = 0; i <= n; i++) grid.push({ x: x0 + i * GAP, y, dx: 0, dy: 0, vx: 0, vy: 0 });
-    // The order they light in: the bottom first, with a soft uneven edge
-    const order = d => (H - d.y) / H + Math.abs(Math.sin(d.x * 12.9 + d.y * 78.2) * 43758.5 % 1) * .16;
-    [...grid].sort((a, b) => order(a) - order(b)).forEach((d, i) => { d.at = i / grid.length; });
+    ink.clear(); fadeAt = 0; grid = o.layout(W, H).map(d => ({ ...d, dx: 0, dy: 0, vx: 0, vy: 0 }));
   }
   const seen = new ResizeObserver(fit);
 
   // ---- ink: fine dots between the others ----
   function mark(x, y) {
-    const left = x0 % FINE, top = (H - 12) % FINE;
+    const left = grid[0].x0 % FINE, top = (H - 12) % FINE;
     for (let i = Math.ceil((x - PEN - left) / FINE); i <= (x + PEN - left) / FINE; i++) for (let j = Math.ceil((y - PEN - top) / FINE); j <= (y + PEN - top) / FINE; j++) {
       const X = left + i * FINE, Y = top + j * FINE, d = Math.hypot(X - x, Y - y) / PEN; if (d > 1 || X < 6 || X > W - 6 || Y < 6 || Y > H - 4) continue;
       const v = Math.min(1, (1 - d) * 2.6), k = i + "," + j, q = ink.get(k); if (q) q.v = Math.max(q.v, v); else ink.set(k, { x: X, y: Y, v, t: now });
@@ -2660,23 +2656,23 @@ const dots = (() => {
   el.addEventListener("pointermove", e => { if (!f || e.pointerId !== f.id) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of all.length ? all : [e]) move(...spot(p)); });
   for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(k, e => { if (f && e.pointerId === f.id) end(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) end(); });
-  // Writing can slip onto the buttons just under the dots: a press there within half a second of the last line does nothing
-  document.addEventListener("click", e => { if (e.isTrusted && el.isConnected && now - lastInk < .5 && e.target.closest(".ofoot,.lfoot")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  // Writing can slip onto the buttons or the tabs just under the dots: a press there within half a second of the last line does nothing
+  document.addEventListener("click", e => { if (e.isTrusted && el.isConnected && now - lastInk < .5 && e.target.closest(".ofoot,.lfoot,.tabs")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   // Finishing or approving a task sends a ring from the button
   document.addEventListener("click", e => {
-    const b = e.target.closest('.op .ofoot [data-status="done"],.op .ofoot [data-pw="ok"]'); if (!b || !el.isConnected) return;
+    const b = e.target.closest('.op .ofoot [data-status="done"],.op .ofoot [data-pw="ok"]'); if (!b || !el.closest(".op")) return;
     const r = b.getBoundingClientRect(), [x, y] = spot({ clientX: r.left + r.width / 2, clientY: r.top }); rings.push({ x, y, t: now });
   }, true);
 
   // ---- drawing ----
   function dot(x, y, r, c, a = 1) { g.globalAlpha = Math.min(1, a); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
   function draw() {
-    g.clearRect(0, 0, W, H);
+    g.clearRect(0, 0, W, H); if (o.move) o.move(grid, now, STILL.matches);
     for (const d of grid) {
-      let r = STILL.matches ? 2.1 : 2.1 + Math.sin(d.x / 60 + now * .9) * Math.cos(d.y / 55 - now * .6) * 1.1, hot = clamp(Math.hypot(d.dx, d.dy) / 18, 0, 1); r += hot * 2.2;
+      const c = col[d.col || "dot"]; let r = o.look(d, now, STILL.matches), hot = clamp(Math.hypot(d.dx, d.dy) / 18, 0, 1); r += hot * 2.2;
       for (const q of rings) { const w = Math.hypot(d.x - q.x, d.y - q.y) - (now - q.t) * 260, k = Math.exp(-w * w / 900) * Math.max(0, 1 - (now - q.t) / 2); r += k * 5; hot = Math.max(hot, k); }
-      const on = clamp((lit - d.at) * 14, 0, 1), glow = Math.max(on, hot > .08 ? hot * 1.6 : 0); r = Math.max(.8, r + on * 1.2);
-      if (glow < 1) dot(d.x + d.dx, d.y + d.dy, r, col.dot); if (glow > 0) dot(d.x + d.dx, d.y + d.dy, r, col.ring, glow);
+      const on = d.at == null ? 0 : clamp((lit - d.at) * 14, 0, 1), glow = Math.max(on, hot > .08 ? hot * 1.6 : 0); r = Math.max(o.least, r + on * 1.2);
+      if (glow < 1) dot(d.x + d.dx, d.y + d.dy, r, c); if (glow > 0) dot(d.x + d.dx, d.y + d.dy, r, col.ring, glow);
     }
     for (const q of ink.values()) { const a = shown(q); if (a > .01) dot(q.x, q.y, q.v * 3.5 * (.5 + a * .5), col.ink, a); }
   }
@@ -2690,7 +2686,7 @@ const dots = (() => {
     return moving;
   }
   function tick(ms) {
-    if (!el.isConnected || document.hidden) { frame = 0; return; }
+    if (!el.isConnected || document.hidden || (o.rest && o.rest())) { frame = 0; return; }
     frame = requestAnimationFrame(tick); const t = ms / 1000; if (el.classList.contains("off")) { now = was = t; return; }
     const busy = f || rings.length || ink.size || dirty; if (!busy && t - was < .03) return; // the calm wave needs only half the frames
     const dt = Math.min(.05, t - was); now = was = t;
@@ -2702,77 +2698,65 @@ const dots = (() => {
   }
 
   return {
+    el,
     // Called at the end of every render
     mount() {
-      const box = document.querySelector(".op .opn:not(.sub) .obody,.lp .pleft"); seen.disconnect(); if (!box) { el.remove(); return; }
-      if (taskId !== S.open) { taskId = S.open; ink.clear(); fadeAt = 0; }
-      goal = dayScore().lit; if (lit == null || STILL.matches) lit = goal;
+      const box = document.querySelector(o.box); seen.disconnect(); if (!box) { el.remove(); return; }
+      if (lastId !== S.open && !o.rest) { lastId = S.open; ink.clear(); fadeAt = 0; }
+      goal = o.goal ? o.goal() : 0; if (lit == null || STILL.matches) lit = goal;
       box.append(el); fit(); seen.observe(box); if (!frame) frame = requestAnimationFrame(tick);
     },
     // True while a finger is on the dots: the page waits, and is drawn again when it lets go
     held() { if (f) late = true; return !!f; }
   };
-})();
+};
+
+const dots = dotField({
+  name: "calm", box: ".op .opn:not(.sub) .obody,.lp .pleft", room: 71, least: .8, goal: () => dayScore().lit,
+  layout(W, H) {
+    const GAP = 22, n = Math.floor((W - 44) / GAP), x0 = (W - n * GAP) / 2, grid = [];
+    for (let y = H - 12; y > 14; y -= GAP) for (let i = 0; i <= n; i++) grid.push({ x: x0 + i * GAP, y, x0 });
+    // The order they light in: the bottom first, with a soft uneven edge
+    const order = d => (H - d.y) / H + Math.abs(Math.sin(d.x * 12.9 + d.y * 78.2) * 43758.5 % 1) * .16;
+    [...grid].sort((a, b) => order(a) - order(b)).forEach((d, i) => { d.at = i / grid.length; });
+    return grid;
+  },
+  look: (d, now, still) => still ? 2.1 : 2.1 + Math.sin(d.x / 60 + now * .9) * Math.cos(d.y / 55 - now * .6) * 1.1
+});
 </script>
 <script>"use strict";
 // My Work on a phone when nothing is due today: every task you finished is a dot, the oldest in the middle and the newest on the outside.
-// The last 7 days stand out (yellow in dark, black in light). Tap a dot to see which task it was; tap its name to open it.
-// One element is kept and put back after every render, so the picture goes on. It hides when less than ROOM is free. Loaded before app.js; styles are in phone.css.
+// The last 7 days stand out (yellow in dark, black in light) and are counted above the circle.
+// You can play with it like the dots in the open task: tap = ring, move at once = write, hold and then move = grab and push (dotField in dots.js). It always springs back.
+// It hides when less than 220 px is free. Loaded after dots.js and before app.js; styles are in phone.css.
 const winDots = (() => {
-  const ROOM = 220, TURN = 2.39996, STILL = matchMedia("(prefers-reduced-motion: reduce)");
-  const el = document.createElement("div"), cv = el.appendChild(document.createElement("canvas")), top = el.appendChild(document.createElement("div")), g = cv.getContext("2d");
-  el.className = "wdots"; cv.setAttribute("aria-hidden", "true"); top.setAttribute("aria-live", "polite");
-  let W = 0, H = 0, col = {}, list = [], spots = [], sel = 0, wave = -9, now = 0, born = 0, was = 0, frame = 0, key = ""; // sel = id of the dot you tapped
-  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = k => 1 - (1 - clamp(k)) ** 3;
-  const dot = (x, y, r, c, a = 1) => { if (r <= 0 || a <= 0) return; g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
-
-  function words() {
-    const t = list.find(t => t.id === sel), n = list.length;
-    top.innerHTML = t ? `<button data-open="${t.id}">${esc(t.title)}</button><small>Finished ${prettyDue(iso(new Date(doneAt(t))))}</small>`
-      : `<b>${n ? `${manyTasks(n)} finished` : "No finished tasks yet"}</b><small>${n ? "Each dot is one. Tap it to see which." : "Your first one lands in the middle."}</small>`;
-  }
-  function fit() {
-    const tabs = document.querySelector(".tabs"), h = Math.floor(tabs.getBoundingClientRect().top - el.parentNode.getBoundingClientRect().top - scrollY - 14), w = el.parentNode.clientWidth + 32;
-    el.hidden = h < ROOM; if (el.hidden) return false;
-    if (w !== W || h !== H) { const s = Math.min(3, devicePixelRatio || 1); W = w; H = h; el.style.height = h + "px"; cv.width = W * s; cv.height = H * s; g.setTransform(s, 0, 0, s, 0, 0); }
-    const css = getComputedStyle(el); for (const k of ["dot", "old", "new", "ink"]) { el.style.color = `var(--${k})`; col[k] = css.color; } el.style.color = "";
-    return true;
-  }
-  function draw(t) {
-    const all = Math.max(130, Math.ceil(list.length * 1.25)), cx = W / 2, cy = 62 + (H - 66) / 2, R = Math.min(W / 2 - 10, (H - 66) / 2 - 8), c = R / Math.sqrt(all), turn = STILL.matches ? 0 : t * .02, week = addDays(-6);
-    g.clearRect(0, 0, W, H); spots = [];
-    for (let i = 0; i < all; i++) {
-      const r = c * Math.sqrt(i + .5), a = i * TURN + turn, x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, k = STILL.matches ? 1 : ease((t - .1 - r / 260) / .4), b = STILL.matches ? 0 : Math.sin(t * 1.2 - r / 26) * .5, q = list[i];
-      if (!q) { dot(x, y, 1.7 + b * .4, col.dot, k); continue; }
-      const on = q.id === sel, w = STILL.matches ? 0 : Math.exp(-(((r - (now - wave) * 260) / 26) ** 2)) * clamp(1.2 - (now - wave)); spots.push([x, y, q.id]); // w: a soft wave runs out from the middle after a tap
-      dot(x, y, (c * .4 + b * .6 + w * 1.6 + (on ? 4 : 0)) * k, q.day >= week ? col.new : col.old);
-      if (on) { g.strokeStyle = col.ink; g.lineWidth = 2; g.beginPath(); g.arc(x, y, c * .4 + 7.5, 0, 7); g.stroke(); }
-    }
-  }
-  function tick(ms) {
-    if (!el.isConnected || el.hidden || document.hidden || S.open) { frame = 0; return; }
-    frame = STILL.matches ? 0 : requestAnimationFrame(tick); const t = ms / 1000; if (!born) born = t;
-    if (t - was < .03 && !STILL.matches) return; // the calm movement needs only half the frames
-    was = now = t; draw(now - born);
-  }
-  const wake = () => { if (!frame) frame = requestAnimationFrame(tick); };
-  cv.addEventListener("click", e => {
-    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, old = sel; let d = 26; sel = 0;
-    for (const p of spots) { const l = Math.hypot(p[0] - x, p[1] - y); if (l < d) { d = l; sel = p[2]; } }
-    if (sel === old) sel = 0; wave = now; words(); wake();
+  const TURN = 2.39996, HEAD = 62, clamp = v => Math.max(0, Math.min(1, v)), ease = k => 1 - (1 - clamp(k)) ** 3; // TURN: the angle that packs dots like a sunflower
+  let days = [], cx = 0, cy = 0, c = 0, born = 0; // days = the day each task was finished, oldest first; c = the space for 1 dot
+  const recent = d => d >= addDays(-6);
+  const field = dotField({
+    name: "wdots", box: ".wslot", room: 220, least: 0, colours: ["old", "new"], rest: () => !!S.open, key: () => days.join() + addDays(0),
+    // From the top of the slot to the tabs
+    size(el) { const tabs = document.querySelector(".tabs"); el.style.height = Math.max(0, Math.floor(tabs.getBoundingClientRect().top - el.parentNode.getBoundingClientRect().top - scrollY - 14)) + "px"; },
+    layout(W, H) {
+      const all = Math.max(130, Math.ceil(days.length * 1.25)); cx = W / 2; cy = HEAD + (H - HEAD - 4) / 2; c = Math.min(W / 2 - 10, (H - HEAD - 4) / 2 - 8) / Math.sqrt(all);
+      return Array.from({ length: all }, (_, i) => { const r = c * Math.sqrt(i + .5), a = i * TURN; return { r, a, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, x0: 0, task: i < days.length, col: i >= days.length ? "dot" : recent(days[i]) ? "new" : "old" }; });
+    },
+    move(grid, now, still) { if (!born) born = now; if (!still) for (const d of grid) { const a = d.a + (now - born) * .02; d.x = cx + Math.cos(a) * d.r; d.y = cy + Math.sin(a) * d.r; } },
+    look(d, now, still) { const b = still ? 0 : Math.sin((now - born) * 1.2 - d.r / 26) * .5; return (d.task ? c * .4 + b * .6 : 1.7 + b * .4) * (still ? 1 : ease((now - born - .1 - d.r / 260) / .4)); }
   });
-  const again = () => { if (el.isConnected && fit()) wake(); };
-  addEventListener("resize", again); document.addEventListener("visibilitychange", again); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", again);
+  const top = field.el.appendChild(document.createElement("div"));
 
   return {
-    // Called at the end of every render
     mount() {
-      const box = document.querySelector(".wslot"); if (!box) { el.remove(); born = 0; sel = 0; return; }
-      box.append(el); if (!fit()) return;
-      list = S.tasks.filter(t => isMine(t) && t.status === "done" && inPf(t)).sort((a, b) => String(doneAt(a)).localeCompare(String(doneAt(b)))).map(t => ({ id: t.id, title: t.title, doneAt: t.doneAt, updated: t.updated, day: iso(new Date(doneAt(t))) }));
-      const is = sel + "|" + list.map(t => t.id + t.title + t.day).join("|"); if (is !== key || !top.innerHTML) { key = is; words(); }
-      wake();
-    }
+      if (!document.querySelector(".wslot")) born = 0;
+      else {
+        days = S.tasks.filter(t => isMine(t) && t.status === "done" && inPf(t)).map(t => iso(new Date(doneAt(t)))).sort(); const n = days.filter(recent).length;
+        const say = n ? `<b>${manyTasks(n)} finished</b><small><i></i>Last 7 days</small>` : days.length ? `<b>${manyTasks(days.length)} finished</b><small>So far</small>` : `<b>No finished tasks yet</b><small>Your first one lands in the middle.</small>`;
+        if (top.innerHTML !== say) top.innerHTML = say;
+      }
+      field.mount();
+    },
+    held: field.held
   };
 })();
 </script>
@@ -3341,7 +3325,7 @@ function fitDraft(e) { e.style.height = "auto"; e.style.height = Math.min(e.scro
 function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll("#draft,#pdraft").forEach(fitDraft); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
 
 function render() {
-  if (held || dots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
+  if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
