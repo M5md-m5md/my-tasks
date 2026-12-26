@@ -6,14 +6,22 @@ const LEARN = 5; // days with work before the first score
 const midOf = a => { const s = [...a].sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
 const fillOf = (points, goal) => 1 - .3 ** (points / goal); // fills fast at first, slower near the top
 const scoreWord = n => n >= 90 ? "Big day" : n >= 70 ? "Good day" : n >= 40 ? "Moving" : "Started";
-// Your points for each day: a finished task is 1 (High 2, Low half), a ticked step is half, your OK on work you gave someone is half
+// Your points for each day: a finished task is 1 (High 2, Low half), a ticked step is half, your OK on work you gave someone is half.
+// A quick clear-out is tidying more than work: when old tasks are closed within minutes of each other, the first 2 count in full and the rest a quarter.
+// Old = its day has passed, or it has no day and was not added that day. Tasks due that day always count in full, so someone with 30 small ones can tick them all in the evening.
+const RUN = 10 * 60e3; // the longest gap between 2 taps of the same clear-out
 function dayPoints() {
-  const days = new Map(), add = (at, p) => { const k = iso(new Date(at)); days.set(k, (days.get(k) || 0) + p); };
+  const days = new Map(), closed = [], add = (at, p) => { const k = iso(new Date(at)); days.set(k, (days.get(k) || 0) + p); };
   for (const t of S.tasks) {
     const mine = isMine(t), at = t.status === "done" && (t.doneAt || t.updated);
-    if (at && mine) add(at, t.priority === "high" ? 2 : t.priority === "low" ? .5 : 1);
-    else if (at && isGiven(t) && t.wasStatus === "check") add(at, .5);
+    if (at && (mine || (isGiven(t) && t.wasStatus === "check"))) { const day = iso(new Date(at)); closed.push({ at, p: !mine ? .5 : t.priority === "high" ? 2 : t.priority === "low" ? .5 : 1, old: t.due ? t.due < day : !t.created || iso(new Date(t.created)) < day }); }
     if (mine) for (const s of t.steps || []) if (s.done && s.at) add(s.at, .5);
+  }
+  let n = 0, last = 0;
+  for (const c of closed.sort((a, b) => new Date(a.at) - new Date(b.at))) {
+    if (!c.old) { add(c.at, c.p); continue; }
+    const time = +new Date(c.at); n = time - last <= RUN ? n + 1 : 1; last = time;
+    add(c.at, n > 2 ? c.p / 4 : c.p);
   }
   return days;
 }
@@ -41,6 +49,6 @@ function scoreLine() {
 }
 function scoreWhy() {
   const d = dayScore(); if (!S.showScore || d.n == null) return "";
-  return `<div class="dscw"><p><b>${pts(d.points)} today.</b> Your goal is ${pts(d.goal)}${d.big ? ", lighter because yesterday was a very big day" : ", your normal day"}.</p><p>Reaching your goal gives 70. A finished task is 1 point, High is 2 and Low is half. A step, or your OK on someone's work, is half.</p><small>Only you see this.</small></div>`;
+  return `<div class="dscw"><p><b>${pts(d.points)} today.</b> Your goal is ${pts(d.goal)}${d.big ? ", lighter because yesterday was a very big day" : ", your normal day"}.</p><p>Reaching your goal gives 70. A finished task is 1 point, High is 2 and Low is half. A step, or your OK on someone's work, is half. Old tasks closed in one quick go count less.</p><small>Only you see this.</small></div>`;
 }
 document.addEventListener("click", e => { if (!e.target.closest("[data-sc]") || swiped) return; e.stopImmediatePropagation(); S.showScore = !S.showScore; render(); });
