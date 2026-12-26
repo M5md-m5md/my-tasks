@@ -59,11 +59,11 @@ document.addEventListener("keydown", e => {
 
 // ---------- quick actions on a row: buttons under the mouse, a right-click, and keys ----------
 const rowsNow = () => [...document.querySelectorAll(".main .task[data-open]")];
-const actWords = t => t.status === "done" ? ["Bring back", "Back for tomorrow"] : [canApprove(t) ? "Approve" : "Mark done", t.status === "hold" ? "Reopen" : "Tomorrow"];
+const actWords = t => t.status === "done" ? ["Bring back", "Back for tomorrow"] : [canApprove(t) ? "Approve" : "Mark done", t.status === "hold" ? "Reopen" : asksDay(t) ? "Pick a date" : "Tomorrow"];
 function quickBtns(t, opts) {
   if (!canEdit(t) || t.owner === NOBODY || t.status === "hold" || S.search || (opts.card && planOf(t))) return "";
   const [a, b] = actWords(t), url = t.status !== "done" && workLink(t), btn = (k, label, key) => `<button data-ra="${k}" title="${label} (${key})" tabindex="-1">${label}</button>`;
-  return `<div class="rq">${url ? `<a class="rowork" data-pw="link" href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1">${esc(linkName(url))}</a>` : ""}${opts.nudge && !t.waiting ? `<button data-nudge="${t.id}" tabindex="-1">Nudge</button>` : ""}${btn("done", a, "D")}${isGiven(t) && !canApprove(t) || t.due === addDays(1) && t.status !== "done" ? "" : btn("tmr", b, "T")}</div>`;
+  return `<div class="rq">${url ? `<a class="rowork" data-pw="link" href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1">${esc(linkName(url))}</a>` : ""}${opts.nudge && !t.waiting ? `<button data-nudge="${t.id}" tabindex="-1">Nudge</button>` : ""}${btn("done", a, "D")}${isGiven(t) && !canApprove(t) ? "" : btn("tmr", b, "T")}</div>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ra]"); if (!b) return;
@@ -74,13 +74,13 @@ document.addEventListener("contextmenu", e => {
   e.preventDefault(); const open = f => { S.seq = rowsNow().map(x => +x.dataset.open); openTask(t.id); if (f) f(); }, [a, b] = actWords(t), edit = canEdit(t);
   popMenu({ left: e.clientX, top: e.clientY, bottom: e.clientY }, [["text", "Open", () => open()], ...(edit ? [
     ["check", a, () => rowAct(t, "done", r)], ["go", b, () => rowAct(t, "tmr", r)],
-    ...(t.status === "done" ? [] : [["cal", "Pick a date", () => open(() => { S.dpick = true; render(); })],
+    ...(t.status === "done" ? [] : [...(asksDay(t) && t.status !== "hold" ? [] : [["cal", "Pick a date", () => open(() => { S.dpick = true; render(); })]]),
       t.priority === "high" ? ["flag", "Normal priority", () => update(t.id, { priority: "medium" }, "Priority: Medium")] : ["flag", "High priority", () => update(t.id, { priority: "high" }, "Priority: High")],
       ...(t.status === "hold" ? [] : [["clock", "Put on hold", () => update(t.id, { status: "hold" }, "On hold. It's off your open list.")]])])] : [])], t.title);
 });
 // Up and down walk through the list, Enter opens, D marks done, T moves to tomorrow
 document.addEventListener("keydown", e => {
-  if (PHONE.matches || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.querySelector(".veil,.popv") || !S.tasks) return;
+  if (PHONE.matches || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.querySelector(".veil,.popv,.solo") || !S.tasks) return;
   const a = document.activeElement, r = a && a.closest && a.closest(".main .task[data-open]"), l = rowsNow(), d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
   if (d && l.length && (r || a === document.body)) { e.preventDefault(); const to = l[r ? Math.max(0, Math.min(l.length - 1, l.indexOf(r) + d)) : d > 0 ? 0 : l.length - 1]; to.focus({ preventScroll: true }); return to.scrollIntoView({ block: "nearest" }); }
   const k = e.key.toLowerCase(), t = r && task(r.dataset.open); if (!t || e.repeat || !canEdit(t) || t.owner === NOBODY || (k !== "d" && k !== "t")) return;

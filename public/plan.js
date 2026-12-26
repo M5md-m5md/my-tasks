@@ -51,7 +51,7 @@ document.addEventListener("click", e => {
   if (k === "sortby") return sortDay(v);
   if (k === "prio") { const t = task(v), p = { high: "low", medium: "high", low: "medium" }[levelOf(t)]; return update(t.id, { priority: p }, `${PWORD[p]} priority`); }
 }, true);
-document.addEventListener("keydown", e => { if (e.key !== "Escape" || !S.plan || S.open || S.search || S.adding) return; if (S.plan.menu) { S.plan.menu = false; render(); } else closePlan(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || !S.plan || S.dayFor || S.open || S.search || S.adding) return; if (S.plan.menu) { S.plan.menu = false; render(); } else closePlan(); });
 
 // ---------- dropping a task on a day ----------
 const dayUnder = (x, y) => S.plan ? [...document.querySelectorAll(".pdays button")].find(b => { const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top - 6 && y <= r.bottom + 6; }) : null;

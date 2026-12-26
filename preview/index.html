@@ -958,7 +958,7 @@ body.planning .tabs{display:none}
 .pinfo{position:relative;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 4px 12px;min-height:44px}.pinfo p{margin:0;font-size:15px;color:var(--dim)}.pinfo p b{display:block;font-size:19px;font-weight:550;color:var(--ink)}
 .phint{margin:14px 8px 0;font-size:14px;color:var(--dim)}
 .main:has(.pfoot){padding-bottom:120px}
-.pfoot{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:5}.pfoot::before{content:"";position:absolute;inset:-26px -16px -24px;background:linear-gradient(transparent,var(--page,light-dark(#D3D7DA,#1D2023)) 34%);pointer-events:none}.pfoot .omain{position:relative}
+.pfoot{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:5}.pfoot::before{content:"";position:absolute;inset:-26px -16px -90px;background:linear-gradient(transparent,var(--page,light-dark(#D3D7DA,#1D2023)) 34%);pointer-events:none}.pfoot .omain{position:relative}
 .moving .lift.todrop{opacity:.75;scale:.72}
 @media(prefers-reduced-motion:reduce){.pdays button{transition:none}}
 /* the lists are dark cards in both themes */
@@ -971,6 +971,9 @@ body.planning .tabs{display:none}
 .pmenu button{display:block;width:100%;min-height:58px;padding:9px 18px;text-align:start}.pmenu button+button{border-top:1px solid var(--line)}.pmenu b{display:block;font-size:16px;font-weight:550}.pmenu small{font-size:14px;color:var(--dim)}
 @media(min-width:900px){.planp{max-width:820px}.planp .pdays{gap:8px;margin-inline:0}.planp .pfoot{position:static;margin-top:20px}.planp .pfoot::before{display:none}.planp .omain{max-width:220px;min-height:50px;border-radius:999px;background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21);font-weight:600}.pdays button:hover,.psort:hover{filter:brightness(1.12)}.pmenu button:hover{background:var(--chip)}.main .task:has(>.p3,>.p3b) .rt{padding-inline-start:0}.main .task>.p3{align-self:center;margin:0}.p3b{align-self:center;cursor:pointer}}
 .moveb+.moveb{margin-inline-start:0}
+/* the date pop-up opened from a row */
+.dpick.solo{position:fixed;z-index:8}.solo .dsheet{padding-bottom:calc(16px + env(safe-area-inset-bottom))}.solo .dh{font-size:17px;font-weight:600;line-height:1.3;color:var(--ink);padding:14px 14px 8px}.dpick.solo.still,.solo.still .dsheet{animation:none}
+@media(min-width:900px){.solo .dsheet{padding-bottom:14px}}
 
 @media(max-width:899px){
 /* The open task on the phone. Markup is in phone.js. Loaded only on screens up to 899px wide. */
@@ -2941,11 +2944,11 @@ document.addEventListener("keydown", e => {
 
 // ---------- quick actions on a row: buttons under the mouse, a right-click, and keys ----------
 const rowsNow = () => [...document.querySelectorAll(".main .task[data-open]")];
-const actWords = t => t.status === "done" ? ["Bring back", "Back for tomorrow"] : [canApprove(t) ? "Approve" : "Mark done", t.status === "hold" ? "Reopen" : "Tomorrow"];
+const actWords = t => t.status === "done" ? ["Bring back", "Back for tomorrow"] : [canApprove(t) ? "Approve" : "Mark done", t.status === "hold" ? "Reopen" : asksDay(t) ? "Pick a date" : "Tomorrow"];
 function quickBtns(t, opts) {
   if (!canEdit(t) || t.owner === NOBODY || t.status === "hold" || S.search || (opts.card && planOf(t))) return "";
   const [a, b] = actWords(t), url = t.status !== "done" && workLink(t), btn = (k, label, key) => `<button data-ra="${k}" title="${label} (${key})" tabindex="-1">${label}</button>`;
-  return `<div class="rq">${url ? `<a class="rowork" data-pw="link" href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1">${esc(linkName(url))}</a>` : ""}${opts.nudge && !t.waiting ? `<button data-nudge="${t.id}" tabindex="-1">Nudge</button>` : ""}${btn("done", a, "D")}${isGiven(t) && !canApprove(t) || t.due === addDays(1) && t.status !== "done" ? "" : btn("tmr", b, "T")}</div>`;
+  return `<div class="rq">${url ? `<a class="rowork" data-pw="link" href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1">${esc(linkName(url))}</a>` : ""}${opts.nudge && !t.waiting ? `<button data-nudge="${t.id}" tabindex="-1">Nudge</button>` : ""}${btn("done", a, "D")}${isGiven(t) && !canApprove(t) ? "" : btn("tmr", b, "T")}</div>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ra]"); if (!b) return;
@@ -2956,13 +2959,13 @@ document.addEventListener("contextmenu", e => {
   e.preventDefault(); const open = f => { S.seq = rowsNow().map(x => +x.dataset.open); openTask(t.id); if (f) f(); }, [a, b] = actWords(t), edit = canEdit(t);
   popMenu({ left: e.clientX, top: e.clientY, bottom: e.clientY }, [["text", "Open", () => open()], ...(edit ? [
     ["check", a, () => rowAct(t, "done", r)], ["go", b, () => rowAct(t, "tmr", r)],
-    ...(t.status === "done" ? [] : [["cal", "Pick a date", () => open(() => { S.dpick = true; render(); })],
+    ...(t.status === "done" ? [] : [...(asksDay(t) && t.status !== "hold" ? [] : [["cal", "Pick a date", () => open(() => { S.dpick = true; render(); })]]),
       t.priority === "high" ? ["flag", "Normal priority", () => update(t.id, { priority: "medium" }, "Priority: Medium")] : ["flag", "High priority", () => update(t.id, { priority: "high" }, "Priority: High")],
       ...(t.status === "hold" ? [] : [["clock", "Put on hold", () => update(t.id, { status: "hold" }, "On hold. It's off your open list.")]])])] : [])], t.title);
 });
 // Up and down walk through the list, Enter opens, D marks done, T moves to tomorrow
 document.addEventListener("keydown", e => {
-  if (PHONE.matches || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.querySelector(".veil,.popv") || !S.tasks) return;
+  if (PHONE.matches || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.querySelector(".veil,.popv,.solo") || !S.tasks) return;
   const a = document.activeElement, r = a && a.closest && a.closest(".main .task[data-open]"), l = rowsNow(), d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
   if (d && l.length && (r || a === document.body)) { e.preventDefault(); const to = l[r ? Math.max(0, Math.min(l.length - 1, l.indexOf(r) + d)) : d > 0 ? 0 : l.length - 1]; to.focus({ preventScroll: true }); return to.scrollIntoView({ block: "nearest" }); }
   const k = e.key.toLowerCase(), t = r && task(r.dataset.open); if (!t || e.repeat || !canEdit(t) || t.owner === NOBODY || (k !== "d" && k !== "t")) return;
@@ -3322,7 +3325,7 @@ document.addEventListener("click", e => {
   if (k === "sortby") return sortDay(v);
   if (k === "prio") { const t = task(v), p = { high: "low", medium: "high", low: "medium" }[levelOf(t)]; return update(t.id, { priority: p }, `${PWORD[p]} priority`); }
 }, true);
-document.addEventListener("keydown", e => { if (e.key !== "Escape" || !S.plan || S.open || S.search || S.adding) return; if (S.plan.menu) { S.plan.menu = false; render(); } else closePlan(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || !S.plan || S.dayFor || S.open || S.search || S.adding) return; if (S.plan.menu) { S.plan.menu = false; render(); } else closePlan(); });
 
 // ---------- dropping a task on a day ----------
 const dayUnder = (x, y) => S.plan ? [...document.querySelectorAll(".pdays button")].find(b => { const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top - 6 && y <= r.bottom + 6; }) : null;
@@ -3515,7 +3518,7 @@ function render() {
   if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
   document.body.classList.toggle("planning", !!S.plan && S.view === "work");
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.dayFor));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
@@ -3542,7 +3545,8 @@ function render() {
       <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
-  </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}`;
+  </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
+  S.dayNew = false;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
   if (onRow && !S.open) { const l = rowsNow(), to = l.find(r => r.dataset.open === onRow[0]) || l[Math.min(onRow[1], l.length - 1)]; if (to) to.focus({ preventScroll: true }); }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
@@ -4082,9 +4086,10 @@ function panel(t) {
 function nextDow(dow, minAdd = 0) { const d = new Date(); d.setDate(d.getDate() + minAdd); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return iso(d); }
 // The last day picked on the calendar, for any task. It leaves the list once that day has passed.
 const recentDay = () => mem.lastDay >= addDays(0) ? [["Most recent", mem.lastDay]] : [];
-function datePick(t) {
+// solo = opened from a row, with no open task behind it
+function datePick(t, solo) {
   const opts = [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ...recentDay()];
-  return `<div class="dpick" data-act="dpclose"><div class="dsheet"><div class="dh">Due date</div>
+  return `<div class="dpick${solo ? ` solo${S.dayNew ? "" : " still"}` : ""}" data-act="dpclose"><div class="dsheet" role="dialog" aria-label="Pick a date"><div class="dh">${solo ? esc(t.title) : "Due date"}</div>
     ${opts.map(([l, d]) => `<button class="pko ${t.due === d ? "on" : ""}" data-due="${d}"><span>${l}</span><em>${prettyDue(d)}</em><i>${t.due === d ? "✓" : ""}</i></button>`).join("")}
     <label class="pko custom"><span>Custom…</span><em>Pick on the calendar</em><i>›</i><input type="date" id="f-due" data-f="due" value="${esc(t.due)}" aria-label="Pick a date"></label>
     ${t.due ? `<button class="pko" data-due=""><span>No date</span><em></em><i></i></button>` : ""}</div></div>`;
@@ -4171,6 +4176,9 @@ document.addEventListener("touchend", () => {
 // ---------- swipe (phone): right = done, left = tomorrow; on a done task: right = back to its place, left = back for tomorrow ----------
 let sw = null, swiped = false;
 // One action on a row, from a swipe, a button, a key or a right-click. "done" on a finished task brings it back to its place, "tmr" brings it back for tomorrow
+// In the planner, and on a task that is already due tomorrow, moving it asks for the day
+const asksDay = t => !!S.plan || t.due === addDays(1);
+function pickDay(due) { const t = task(S.dayFor); S.dayFor = 0; if (!t || t.due === due) return render(); update(t.id, { due }, due ? `Moved to ${prettyDue(due)}` : "Date removed"); }
 function rowAct(t, kind, r) {
   if (navigator.vibrate) navigator.vibrate(12);
   if (t.status === "done") {
@@ -4180,7 +4188,7 @@ function rowAct(t, kind, r) {
     if (r && r.classList.contains("completing")) return;
     const ok = canApprove(t); if (r) satisfy(r, r); setTimeout(() => update(t.id, { status: "done" }, ok ? "Approved ✓" : cheer()), calm || !r ? 0 : 950);
   } else if (t.status === "hold") reopen(t.id);
-  else if (t.due === addDays(1)) toast("Already due tomorrow");
+  else if (asksDay(t)) { S.dayFor = t.id; S.dayNew = true; render(); }
   else update(t.id, { due: addDays(1) }, "Moved to tomorrow →");
 }
 document.addEventListener("touchstart", e => {
@@ -4199,7 +4207,7 @@ document.addEventListener("touchmove", e => {
     r.style.background = col; r.classList.add("swiping");
   }
   const kind = dx > 0 ? "done" : "tmr";
-  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? "✓ Done" : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : "Tomorrow →";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? "✓ Done" : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : asksDay(task(sw.r.dataset.open) || {}) ? "Pick a date" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
 }, { passive: true });
 document.addEventListener("touchend", () => {
@@ -4314,7 +4322,8 @@ document.addEventListener("click", async e => {
     return;
   }
   if (a0 === "dpick") { S.dpick = true; render(); return; }
-  if (a0 === "dpclose" && e.target === el) { S.dpick = false; render(); return; }
+  if (a0 === "dpclose" && e.target === el) { S.dpick = false; S.dayFor = 0; render(); return; }
+  if (el.dataset.due !== undefined && S.dayFor) return pickDay(el.dataset.due);
   if (el.dataset.due !== undefined && S.open) { S.dpick = false; return setDay(S.open, el.dataset.due, el.dataset.due ? `Due ${prettyDue(el.dataset.due)}` : "Date removed"); }
   if (a0 === "pick") { S.pick = el.dataset.kind; S.fresh = true; render(); S.fresh = false; return; }
   if (el.dataset.pickv !== undefined) { const v = el.dataset.pickv; S.pick = null; S.pf = v; S.anim = "list"; return render(); }
@@ -4355,13 +4364,13 @@ document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
   if (e.target.id === "adddate") { S.addDue = e.target.value; return drawAddOpts(); }
-  if (e.target.id === "f-due") { S.dpick = false; if (e.target.value) { mem.lastDay = e.target.value; remember(); } } const f = e.target.dataset.f; if (f === "due" && S.open && e.target.value) setDay(S.open, e.target.value, "Due date changed"); else if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
+  if (e.target.id === "f-due") { S.dpick = false; if (e.target.value) { mem.lastDay = e.target.value; remember(); if (S.dayFor) return pickDay(e.target.value); } } const f = e.target.dataset.f; if (f === "due" && S.open && e.target.value) setDay(S.open, e.target.value, "Due date changed"); else if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
   if (e.target.id === "dq") { S.dq = e.target.value; $("#dres").innerHTML = doneResults(); return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
+  if (e.key === "Escape" && S.dayFor) { S.dayFor = 0; render(); } else if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
   const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.back;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
