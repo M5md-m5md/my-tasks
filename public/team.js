@@ -195,8 +195,9 @@ function teamSheets() {
 const ask = (title, opts) => { S.ask = { title, opts }; render(); };
 // Who does it: tick 1 person or several, then the button. "Nobody yet" stands alone.
 const inOrder = l => [...l].sort((a, b) => (b === ME_NAME) - (a === ME_NAME)); // your own name comes first
+// p = a project, or several when the tasks come from more than one
 function askWho(title, p, cur, run) {
-  const list = [...new Set([...peopleIn(p), ...cur])].filter(n => n !== NOBODY && (leadOf(p) === "Muhammad" || n === ME_NAME));
+  const ps = [].concat(p), list = [...new Set([...ps.flatMap(peopleIn), ...cur])].filter(n => n !== NOBODY && (ps.every(x => leadOf(x) === "Muhammad") || n === ME_NAME));
   S.ask = { title, who: true, list, cur, sel: [...cur], moved: false, run }; render();
 }
 const ownerFor = sel => sel.length === 1 && sel[0] === ME_NAME ? "" : inOrder(sel).join(", ");
@@ -338,7 +339,7 @@ const undoOwner = (old, t, patch) => ({ ...patch, ...Object.fromEntries(["status
 function changeSelected(patch, msg) {
   const n = S.sel.length, go = () => applySelected(patch, msg); // 1 task moves at once, like a swipe
   const q = patch.status ? `Move ${manyTasks(n)} to ${WORD[patch.status]}?` : patch.due ? `Move ${manyTasks(n)} to ${prettyDue(patch.due)}?` : patch.due === "" ? `Take the date off ${manyTasks(n)}?` : patch.owner === NOBODY ? `Move ${manyTasks(n)} to Unassigned?` : `Give ${manyTasks(n)} to ${patch.owner ? andList(patch.owner.split(", ").map(x => x === ME_NAME ? "you" : x)) : "you"}?`;
-  if (n > 1) sure(q, patch.owner != null && patch.owner !== NOBODY ? "Give" : patch.due === "" ? "Take off" : "Move", go); else go();
+  if (n > 1 && !(S.plan && patch.owner == null)) sure(q, patch.owner != null && patch.owner !== NOBODY ? "Give" : patch.due === "" ? "Take off" : "Move", go); else go();
 }
 async function applySelected(patch, msg) {
   const ids = S.sel.slice(), old = ids.map(id => { const t = task(id); return [id, Object.fromEntries(Object.keys(patch).map(k => [k, t[k] || ""]))]; });
@@ -346,9 +347,10 @@ async function applySelected(patch, msg) {
   const before = new Map(ids.map(id => [id, { ...task(id) }]));
   const run = l => Promise.all(l.map(([id, p]) => api("tasks/" + id, "PATCH", p).then(() => 1, () => 0))).then(async r => { await load(); return r.filter(Boolean).length; });
   const n = await run(ids.map(id => [id, patch])); if (!n) return;
+  const places = patch.priority ? newPlace(ids) : [];
   if (patch.owner != null) old.forEach(o => { o[1] = undoOwner(before.get(o[0]), task(o[0]), o[1]); });
   if (patch.owner) offerTell(ids.filter(id => !task(id) || (task(id).owner === patch.owner && before.get(id).owner !== patch.owner)));
-  toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, () => run(old));
+  toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, async () => { await run(old); if (places.length) { await Promise.all(places.map(x => putOrder(...x))); render(); } });
 }
 async function setShare(p, n, on) { await api(`projects/${encodeURIComponent(p)}/share`, "POST", { name: n, on }); await load(); }
 document.addEventListener("click", async e => {
@@ -367,9 +369,11 @@ document.addEventListener("click", async e => {
   if (k === "sel") { S.sel = S.sel ? null : []; return render(); }
   if (k === "pick") { if (!canEdit(t)) return toast(`Only ${whoText(t)} can change this task.`); S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; return render(); }
   if (k === "bulk") {
+    if (d.k === "done") return changeSelected({ status: "done" }, "done");
+    if (d.k === "priority") return ask("Priority", PRIOS.map(([x, l]) => ({ label: l, run: () => changeSelected({ priority: x }, `set to ${l}`) })));
     if (d.k === "status") return ask("Move to", Object.keys(WORD).map(s => ({ label: WORD[s], run: () => changeSelected({ status: s }, `moved to ${WORD[s]}`) })));
     if (d.k === "due") return ask("Due date", dayOpts(x => changeSelected({ due: x }, x ? `due ${prettyDue(x)}` : "with no date")));
-    return askWho("Give to", S.view.slice(2), [], n => changeSelected({ owner: n }, n === NOBODY ? "moved to Unassigned" : n ? `given to ${andList(n.split(", ").map(x => x === ME_NAME ? "you" : x))}` : "given to you"));
+    return askWho("Give to", S.plan ? [...new Set(S.sel.map(x => task(x).project))] : S.view.slice(2), [], n => changeSelected({ owner: n }, n === NOBODY ? "moved to Unassigned" : n ? `given to ${andList(n.split(", ").map(x => x === ME_NAME ? "you" : x))}` : "given to you"));
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
   if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));

@@ -974,6 +974,12 @@ body.planning .tabs{display:none}
 /* the date pop-up opened from a row */
 .dpick.solo{position:fixed;z-index:8}.solo .dsheet{padding-bottom:calc(16px + env(safe-area-inset-bottom))}.solo .dh{font-size:17px;font-weight:600;line-height:1.3;color:var(--ink);padding:14px 14px 8px}.dpick.solo.still,.solo.still .dsheet{animation:none}
 @media(min-width:900px){.solo .dsheet{padding-bottom:14px}}
+/* selecting several tasks in the planner */
+.pbtns{flex:none;display:flex;gap:6px}.pbtns .psort:not(:has(svg)){padding:0 16px}.picks .p3{margin-inline-start:-2px}
+.main .picks .task{align-items:flex-start}.main .task:has(>.cbx):has(>.p3) .rt{padding-inline-start:62px}
+.pacts{position:relative;display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px;border-radius:24px;background:light-dark(#fff,#34383E);box-shadow:0 14px 34px rgb(0 0 0/.3)}
+.pacts button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:54px;font-size:13.5px;font-weight:550;color:var(--ink)}.pacts button:disabled{opacity:.38}.pacts svg{width:22px;height:22px}.pacts .sd{width:16px;height:16px;margin:3px;background:#4A7BD0}
+@media(min-width:900px){.picks .pfoot{position:sticky;bottom:20px}.planp .pacts{max-width:460px}.pacts button{cursor:pointer;border-radius:18px}.pacts button:not(:disabled):hover{background:var(--chip)}.main .task:has(>.cbx):has(>.p3) .rt{padding-inline-start:0}.main .picks .task{align-items:center}}
 
 @media(max-width:899px){
 /* The open task on the phone. Markup is in phone.js. Loaded only on screens up to 899px wide. */
@@ -2224,8 +2230,9 @@ function teamSheets() {
 const ask = (title, opts) => { S.ask = { title, opts }; render(); };
 // Who does it: tick 1 person or several, then the button. "Nobody yet" stands alone.
 const inOrder = l => [...l].sort((a, b) => (b === ME_NAME) - (a === ME_NAME)); // your own name comes first
+// p = a project, or several when the tasks come from more than one
 function askWho(title, p, cur, run) {
-  const list = [...new Set([...peopleIn(p), ...cur])].filter(n => n !== NOBODY && (leadOf(p) === "Muhammad" || n === ME_NAME));
+  const ps = [].concat(p), list = [...new Set([...ps.flatMap(peopleIn), ...cur])].filter(n => n !== NOBODY && (ps.every(x => leadOf(x) === "Muhammad") || n === ME_NAME));
   S.ask = { title, who: true, list, cur, sel: [...cur], moved: false, run }; render();
 }
 const ownerFor = sel => sel.length === 1 && sel[0] === ME_NAME ? "" : inOrder(sel).join(", ");
@@ -2367,7 +2374,7 @@ const undoOwner = (old, t, patch) => ({ ...patch, ...Object.fromEntries(["status
 function changeSelected(patch, msg) {
   const n = S.sel.length, go = () => applySelected(patch, msg); // 1 task moves at once, like a swipe
   const q = patch.status ? `Move ${manyTasks(n)} to ${WORD[patch.status]}?` : patch.due ? `Move ${manyTasks(n)} to ${prettyDue(patch.due)}?` : patch.due === "" ? `Take the date off ${manyTasks(n)}?` : patch.owner === NOBODY ? `Move ${manyTasks(n)} to Unassigned?` : `Give ${manyTasks(n)} to ${patch.owner ? andList(patch.owner.split(", ").map(x => x === ME_NAME ? "you" : x)) : "you"}?`;
-  if (n > 1) sure(q, patch.owner != null && patch.owner !== NOBODY ? "Give" : patch.due === "" ? "Take off" : "Move", go); else go();
+  if (n > 1 && !(S.plan && patch.owner == null)) sure(q, patch.owner != null && patch.owner !== NOBODY ? "Give" : patch.due === "" ? "Take off" : "Move", go); else go();
 }
 async function applySelected(patch, msg) {
   const ids = S.sel.slice(), old = ids.map(id => { const t = task(id); return [id, Object.fromEntries(Object.keys(patch).map(k => [k, t[k] || ""]))]; });
@@ -2375,9 +2382,10 @@ async function applySelected(patch, msg) {
   const before = new Map(ids.map(id => [id, { ...task(id) }]));
   const run = l => Promise.all(l.map(([id, p]) => api("tasks/" + id, "PATCH", p).then(() => 1, () => 0))).then(async r => { await load(); return r.filter(Boolean).length; });
   const n = await run(ids.map(id => [id, patch])); if (!n) return;
+  const places = patch.priority ? newPlace(ids) : [];
   if (patch.owner != null) old.forEach(o => { o[1] = undoOwner(before.get(o[0]), task(o[0]), o[1]); });
   if (patch.owner) offerTell(ids.filter(id => !task(id) || (task(id).owner === patch.owner && before.get(id).owner !== patch.owner)));
-  toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, () => run(old));
+  toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, async () => { await run(old); if (places.length) { await Promise.all(places.map(x => putOrder(...x))); render(); } });
 }
 async function setShare(p, n, on) { await api(`projects/${encodeURIComponent(p)}/share`, "POST", { name: n, on }); await load(); }
 document.addEventListener("click", async e => {
@@ -2396,9 +2404,11 @@ document.addEventListener("click", async e => {
   if (k === "sel") { S.sel = S.sel ? null : []; return render(); }
   if (k === "pick") { if (!canEdit(t)) return toast(`Only ${whoText(t)} can change this task.`); S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; return render(); }
   if (k === "bulk") {
+    if (d.k === "done") return changeSelected({ status: "done" }, "done");
+    if (d.k === "priority") return ask("Priority", PRIOS.map(([x, l]) => ({ label: l, run: () => changeSelected({ priority: x }, `set to ${l}`) })));
     if (d.k === "status") return ask("Move to", Object.keys(WORD).map(s => ({ label: WORD[s], run: () => changeSelected({ status: s }, `moved to ${WORD[s]}`) })));
     if (d.k === "due") return ask("Due date", dayOpts(x => changeSelected({ due: x }, x ? `due ${prettyDue(x)}` : "with no date")));
-    return askWho("Give to", S.view.slice(2), [], n => changeSelected({ owner: n }, n === NOBODY ? "moved to Unassigned" : n ? `given to ${andList(n.split(", ").map(x => x === ME_NAME ? "you" : x))}` : "given to you"));
+    return askWho("Give to", S.plan ? [...new Set(S.sel.map(x => task(x).project))] : S.view.slice(2), [], n => changeSelected({ owner: n }, n === NOBODY ? "moved to Unassigned" : n ? `given to ${andList(n.split(", ").map(x => x === ME_NAME ? "you" : x))}` : "given to you"));
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
   if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));
@@ -3295,6 +3305,7 @@ document.addEventListener("click", async e => {
 </script>
 <script>"use strict";
 // The planner: 7 days on top, 1 day below. Drag to put the day in order, drop a task on a day to move it there, tap the bars to change the priority, or sort the whole day.
+// Select ticks several tasks (S.sel, shared with the project page) and shows the actions at the bottom.
 // S.plan is the open planner: { day, menu }. The order is saved by saveOrder and the dragging is in phone-lists.js; styles are at the end of app.css.
 const PWORD = { high: "High", medium: "Medium", low: "Low" };
 const levelOf = t => PWORD[t.priority] ? t.priority : "medium";
@@ -3309,7 +3320,7 @@ function usual() {
   const n = new Map(); for (const t of S.tasks) if (isMine(t) && t.status === "done") { const k = iso(new Date(doneAt(t))); if (k < addDays(0)) n.set(k, (n.get(k) || 0) + 1); }
   const l = [...n].sort().slice(-10).map(x => x[1]); return l.length < LEARN ? 0 : Math.round(midOf(l));
 }
-function closePlan() { S.plan = null; if (!(S.folds || []).includes("soon")) S.folds = [...(S.folds || []), "soon"]; S.anim = "list"; window.scrollTo(0, 0); render(); }
+function closePlan() { S.plan = null; S.sel = null; if (!(S.folds || []).includes("soon")) S.folds = [...(S.folds || []), "soon"]; S.anim = "list"; window.scrollTo(0, 0); render(); }
 
 // Sorting puts the whole day in a new order, and you can still drag after it. Tasks that match keep the order you had.
 const SORTS = {
@@ -3324,14 +3335,18 @@ function sortDay(k) {
 
 function planView() {
   const P = S.plan; if (P.day < addDays(0)) P.day = addDays(0); // the page stayed open past midnight
-  const n = usual(), list = planDay(P.day);
+  const n = usual(), list = planDay(P.day), sel = S.sel && list.length ? S.sel : null, can = list.filter(canEdit).length;
   const strip = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = addDays(i), l = planDay(d).length, D = new Date(d + "T12:00"); return `<button data-pl="day" data-k="${d}" aria-pressed="${P.day === d}" aria-label="${dayWord(d)}, ${manyTasks(l)}"><small>${i ? D.toLocaleDateString("en-GB", { weekday: "short" }) : "Today"}</small><b>${D.getDate()}</b><em>${l || "–"}</em></button>`; }).join("");
   const sort = list.length > 1 ? `<button class="psort" data-pl="sort" aria-haspopup="true" aria-expanded="${!!P.menu}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5"/></svg>Sort</button>${P.menu ? `<div class="pmenu" role="menu">${Object.entries(SORTS).map(([k, [name, how]]) => `<button role="menuitem" data-pl="sortby" data-k="${k}"><b>${name}</b><small>${how}</small></button>`).join("")}</div>` : ""}` : "";
-  return `<div class="planp"><header class="vh"><button class="back" data-pl="close" aria-label="Back">${ICON.back}</button><div class="vt"><h2>Plan</h2></div></header>
+  const info = sel ? `<p><b>${sel.length ? `${sel.length} selected` : "Tap the tasks"}</b>${dayWord(P.day)}</p><div class="pbtns">${can ? `<button class="psort" data-pl="all">${sel.length === can ? "None" : "All"}</button>` : ""}<button class="psort" data-tm="sel">Cancel</button></div>`
+    : `<p><b>${dayWord(P.day)}</b>${list.length ? `${manyTasks(list.length)}.${n ? ` You usually finish ${n}.` : ""}` : "Nothing planned."}</p><div class="pbtns">${list.length ? `<button class="psort" data-tm="sel">Select</button>` : ""}${sort}</div>`;
+  const acts = [["done", "check", "Done"], ["due", "cal", "Date"], ["priority", "flag", "Priority"], ["status", "status", "Status"], ["owner", "person", "Give"]];
+  const foot = sel ? `<div class="pacts" role="group" aria-label="Change the selected tasks">${acts.map(([k, icon, l]) => `<button ${sel.length ? "" : "disabled"} data-tm="bulk" data-k="${k}">${icon === "status" ? '<i class="sd"></i>' : pi(icon)}${l}</button>`).join("")}</div>` : `<button class="omain" data-pl="close">Done</button>`;
+  return `<div class="planp${sel ? " picks" : ""}"><header class="vh"><button class="back" data-pl="close" aria-label="Back">${ICON.back}</button><div class="vt"><h2>Plan</h2></div></header>
     <div class="pdays" role="group" aria-label="Days">${strip}</div>
-    <div class="pinfo"><p><b>${dayWord(P.day)}</b>${list.length ? `${manyTasks(list.length)}.${n ? ` You usually finish ${n}.` : ""}` : "Nothing planned."}</p>${sort}</div>
-    ${list.length ? `<div class="list">${list.map(t => row(t, { showDue: false, ord: true })).join("")}</div><p class="phint">${PHONE.matches ? "Hold a task and drag it" : "Drag a task"} up or down. Drop it on a day above to move it there. Tap the bars to change the priority.</p>` : `<div class="empty"><b>A free day</b><span>Open another day and drag a task here.</span></div>`}
-    <div class="pfoot"><button class="omain" data-pl="close">Done</button></div></div>`;
+    <div class="pinfo">${info}</div>
+    ${list.length ? `<div class="list">${list.map(t => row(t, { showDue: false, ord: !sel })).join("")}</div>${sel ? "" : `<p class="phint">${PHONE.matches ? "Hold a task and drag it" : "Drag a task"} up or down. Drop it on a day above to move it there. Tap the bars to change the priority.</p>`}` : `<div class="empty"><b>A free day</b><span>Open another day and drag a task here.</span></div>`}
+    <div class="pfoot">${foot}</div></div>`;
 }
 
 document.addEventListener("click", e => {
@@ -3339,14 +3354,15 @@ document.addEventListener("click", e => {
   if (P && P.menu && !(el && ["sort", "sortby"].includes(el.dataset.pl))) { P.menu = false; e.stopImmediatePropagation(); e.preventDefault(); return render(); } // a tap next to the menu only closes it
   if (!el || swiped) return; e.stopImmediatePropagation();
   const k = el.dataset.pl, v = el.dataset.k;
-  if (k === "open") { S.plan = { day: addDays(+v) }; S.anim = "list"; window.scrollTo(0, 0); return render(); }
+  if (k === "open") { S.plan = { day: addDays(+v) }; S.sel = null; S.anim = "list"; window.scrollTo(0, 0); return render(); }
   if (k === "close") return closePlan();
-  if (k === "day") { P.day = v; S.anim = "list"; return render(); }
+  if (k === "day") { P.day = v; if (S.sel) S.sel = []; S.anim = "list"; return render(); }
+  if (k === "all") { const l = planDay(P.day).filter(canEdit).map(t => t.id); S.sel = S.sel.length === l.length ? [] : l; return render(); }
   if (k === "sort") { P.menu = !P.menu; return render(); }
   if (k === "sortby") return sortDay(v);
   if (k === "prio") { const t = task(v), p = { high: "low", medium: "high", low: "medium" }[levelOf(t)]; return update(t.id, { priority: p }, `${PWORD[p]} priority`); }
 }, true);
-document.addEventListener("keydown", e => { if (e.key !== "Escape" || !S.plan || S.dayFor || S.open || S.search || S.adding) return; if (S.plan.menu) { S.plan.menu = false; render(); } else closePlan(); });
+document.addEventListener("keydown", e => { if (e.key !== "Escape" || !S.plan || S.dayFor || S.open || S.search || S.adding || S.sel || S.ask) return; if (S.plan.menu) { S.plan.menu = false; render(); } else closePlan(); });
 
 // ---------- dropping a task on a day ----------
 const dayUnder = (x, y) => S.plan ? [...document.querySelectorAll(".pdays button")].find(b => { const r = b.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top - 6 && y <= r.bottom + 6; }) : null;
@@ -3590,13 +3606,13 @@ function head(title, sub, back, plus, extra = "") {
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found || S.plan);
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
-  const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && S.view.startsWith("p:") && !S.search;
+  const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && (!!S.plan || S.view.startsWith("p:")) && !S.search;
   const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
   const sub = opts.sub || (from && !PHONE.matches ? `From ${esc(from)}` : "") || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : twinOf(t) ? `Looks like “${esc(twinOf(t).title)}”` : "");
   const by = opts.by || (from && PHONE.matches) ? `<span class="by">From ${esc(opts.by || from)}</span>` : "";
   const work = !(opts.card && planOf(t)) && (opts.work || (chk && !PHONE.matches)) && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
   const label = chk || (opts.card === "work" && noDay(t)) ? `<span class="chk">Check</span>` : "";
-  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
@@ -3609,7 +3625,7 @@ function row(t, opts = {}) {
   const place = proj && !S.search ? `<span class="pn">${esc(t.project)}</span>` : ""; // the project sits on the right, across from the name
   const box = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : "";
   return `<div class="task ${t.status}${edit && !picking ? "" : " fixed"}${picking && !edit ? " nosel" : ""}${opts.ord ? " ord" : ""}" ${picking ? `data-tm="pick" data-id="${t.id}"` : `data-open="${t.id}" tabindex="0"`}>
-    ${box}${picking ? "" : prioMark(t)}
+    ${box}${picking ? (S.plan ? bars(t) : "") : prioMark(t)}
     <div class="body"><div class="t"><span class="tt">${opts.found ? mark(t.title, opts.found) : esc(t.title)}</span></div>${sub ? `<div class="fsub">${sub}</div>` : ""}${tag ? `<div class="mline">${tag}</div>` : ""}</div>${place}
     ${right ? `<div class="rt">${right}</div>` : ""}${picking || PHONE.matches ? "" : quickBtns(t, opts)}</div>`;
 }
@@ -4276,14 +4292,20 @@ function removeTasks(ids) {
   Promise.all(ids.map(id => api("tasks/" + id, "PATCH", { archived: true }).catch(() => {})));
   toast(`Removed ${ids.length} task${ids.length > 1 ? "s" : ""}`, async () => { for (const id of ids) merge(await api("tasks/" + id, "PATCH", { archived: false })); render(); });
 }
+// A task with a new priority finds its new place in the day's order. Gives back the orders it changed, so Undo can restore them
+function newPlace(ids) {
+  const was = Object.entries(S.order.days).filter(([, l]) => l.some(x => ids.includes(x)));
+  was.forEach(([day, l]) => putOrder(day, l.filter(x => !ids.includes(x)))); if (was.length) render(); return was;
+}
+function putOrder(day, ids) {
+  S.order = { days: { ...S.order.days, [day]: ids } }; S.ordering = (S.ordering || 0) + 1;
+  return api("order", "POST", { day, ids }).catch(() => {}).finally(() => { S.ordering--; });
+}
 async function update(id, patch, msg) {
   const t = task(id), old = { ...t }; if (patch.owner != null) S.tell = null;
   Object.assign(t, patch); render();
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); if (e.offline) toast("No internet. This was not saved.", () => update(id, patch, msg), "Try again", 12000); return; }
-  if (patch.priority) for (const [day, ids] of Object.entries(S.order.days)) if (ids.includes(t.id)) { // a new priority finds its new place in the day's order
-    const left = ids.filter(x => x !== t.id); S.order = { days: { ...S.order.days, [day]: left } }; S.ordering = (S.ordering || 0) + 1;
-    api("order", "POST", { day, ids: left }).catch(() => {}).finally(() => { S.ordering--; }); render();
-  }
+  if (patch.priority) newPlace([t.id]);
   if (patch.status && t.repeat) await load(); // the next copy of a repeating task comes or goes
   if (patch.status === "done" && msg) msg = doneNote(t) || msg;
   const back = Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]));
