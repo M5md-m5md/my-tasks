@@ -32,20 +32,20 @@ const noDay = t => canApprove(t) && !placed(t);
 const onList = t => placed(t) || (isMine(t) && isOpen(t) && t.status !== "check"); // what My Work shows by day
 const needsDay = t => noDay(t) || (onList(t) && !t.due); // on hold is left out: it has no date on purpose
 const undated = () => S.tasks.filter(t => needsDay(t) && inPf(t)).sort((a, b) => noDay(b) - noDay(a) || todayRank(a) - todayRank(b) || a.id - b.id);
-// Only what is due today. A day starts with High on top, then started work; a task that waits for another one goes last.
+// What is due on 1 day: today, or a later day you plan ahead. A day starts with High on top, then started work; a task that waits for another one goes last.
 // Once you drag a task, your order wins until the day ends. A task that comes later takes its place after the last one that matters as much.
 const level = t => blocker(t) ? 3 : prioN(t), todayRank = t => level(t) * 2 + (t.status === "doing" ? 0 : 1);
-function dueToday(open) {
-  const list = open.filter(t => bucket(t.due) === "today").sort((a, b) => todayRank(a) - todayRank(b) || a.id - b.id), mine = S.order.day === addDays(0) ? S.order.ids : [];
+function dueOn(day, open) {
+  const list = open.filter(t => t.due === day).sort((a, b) => todayRank(a) - todayRank(b) || a.id - b.id), mine = S.order.days[day] || [];
   const out = mine.map(id => list.find(t => t.id === id)).filter(Boolean);
   for (const t of list) if (!out.includes(t)) out.splice(out.map(x => level(x) <= level(t)).lastIndexOf(true) + 1, 0, t);
   return out;
 }
 // ids = the tasks you see, in their new order. With a project filter on, the hidden ones keep their places.
 async function saveOrder(ids) {
-  const old = S.order, all = dueToday(S.tasks.filter(t => (onList(t) || noDay(t)) && !needsDay(t))).map(t => t.id), next = [...ids];
-  S.order = { day: addDays(0), ids: all.map(id => ids.includes(id) ? next.shift() : id) }; S.ordering = (S.ordering || 0) + 1; render();
-  try { await api("order", "POST", S.order); } catch (e) { S.order = old; render(); if (e.offline) toast("No internet. Your order was not saved.", () => saveOrder(ids), "Try again", 12000); }
+  const day = task(ids[0]).due, old = S.order, all = dueOn(day, S.tasks.filter(t => (onList(t) || noDay(t)) && !needsDay(t))).map(t => t.id), next = [...ids];
+  const mine = all.map(id => ids.includes(id) ? next.shift() : id); S.order = { days: { ...S.order.days, [day]: mine } }; S.ordering = (S.ordering || 0) + 1; render();
+  try { await api("order", "POST", { day, ids: mine }); } catch (e) { S.order = old; render(); if (e.offline) toast("No internet. Your order was not saved.", () => saveOrder(ids), "Try again", 12000); }
   S.ordering--;
 }
 
@@ -102,7 +102,7 @@ function doneResults() {
   return [...groups].map(([k, l]) => `<div class="sec">${k} <span class="n">${l.length}</span></div><div class="list donelist">${l.map(t => row(t, { showDue: false, [PHONE.matches ? "at" : "sub"]: line(t, k), ...(words.length ? { found: words } : {}) })).join("")}</div>`).join("");
 }
 function workParts() {
-  const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueToday(open);
+  const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueOn(addDays(0), open);
   return { todo, open, today, rest: open.filter(t => !today.includes(t)).sort(byDue) };
 }
 const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : ""}</div>` +
@@ -198,9 +198,9 @@ function runCount(t) {
   const at = S.run.indexOf(t.id);
   return `<span class="orun">${at + 1} of ${S.run.length}${at < S.run.length - 1 ? `<button data-act="next">Skip</button>` : ""}</span>`;
 }
-// ---------- your order for today: hold a task, then drag it (with a mouse, just drag it) ----------
+// ---------- your order for today and tomorrow: hold a task, then drag it (with a mouse, just drag it) ----------
 let held = null; // the task in your hand
-let press = null; // a finger or the mouse is down on one of today's tasks, not moving it yet
+let press = null; // a finger or the mouse is down on one of the day's tasks, not moving it yet
 const HOLD = 380; // ms: shorter than this is a tap, a swipe or a scroll
 const letGo = () => { if (press) clearTimeout(press.wait); press = null; };
 document.addEventListener("pointerdown", e => {

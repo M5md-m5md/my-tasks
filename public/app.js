@@ -5,7 +5,7 @@ const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", d
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { day: "", ids: [] }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -23,7 +23,7 @@ let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || 
 function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering) S.order = d.order || S.order; S.authed = true; if (d.me) ME_NAME = d.me;
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me;
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -165,8 +165,8 @@ function bucketLabel(b) {
 }
 function grouped(list, opts) {
   return BUCKETS.map(([b]) => {
-    const rows = list.filter(t => bucket(t.due) === b);
-    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b) })).join("")}</div>` : "";
+    const own = b === "tomorrow" && list.every(t => isMine(t) || canApprove(t)), rows = own ? dueOn(addDays(1), list) : list.filter(t => bucket(t.due) === b); // tomorrow can be put in your own order, like today
+    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span></div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b), ord: own && rows.length > 1 })).join("")}</div>` : "";
   }).join("");
 }
 const PICK = {};
@@ -816,7 +816,7 @@ async function update(id, patch, msg) {
   const t = task(id), old = { ...t }; if (patch.owner != null) S.tell = null;
   Object.assign(t, patch); render();
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); if (e.offline) toast("No internet. This was not saved.", () => update(id, patch, msg), "Try again", 12000); return; }
-  if (patch.priority) S.order = { ...S.order, ids: S.order.ids.filter(x => x !== t.id) }; // a new priority finds its new place in today's order
+  if (patch.priority) S.order = { days: Object.fromEntries(Object.entries(S.order.days).map(([d, ids]) => [d, ids.filter(x => x !== t.id)])) }; // a new priority finds its new place in the day's order
   if (patch.status && t.repeat) await load(); // the next copy of a repeating task comes or goes
   if (patch.status === "done" && msg) msg = doneNote(t) || msg;
   const back = Object.fromEntries(Object.keys(patch).map(k => [k, old[k]]));

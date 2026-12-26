@@ -42,7 +42,9 @@ ok('wrong priority refused',(await x(me,`tasks/${pr.id}`,'PATCH',{priority:'asap
 ok('no change shows no private parts',!('notes' in (await x(S,`tasks/${m2.id}`,'PATCH',{status:'doing'})).d)||!(await x(S,`tasks/${m2.id}`,'PATCH',{status:'doing'})).d.notes);
 const oo={day:pr.due,ids:[his.id,pr.id,pr.id]}; ok('order saved once each',JSON.stringify((await x(me,'order','POST',oo)).d.ids)===JSON.stringify([his.id,pr.id])&&(await x(me,'all')).d.order.ids.length===2);
 ok('order is personal',!(await x(S,'all')).d.order.ids.length&&(await x('','order','POST',oo)).s===401); ok('his claude sees the place',(await t('masterkey','list_tasks',{search:'Prio'})).tasks.find(z=>z.id===pr.id).place_today===2);
-await x(me,'order','POST',{day:'2020-01-01',ids:[pr.id]}); ok('yesterday order does not count',!('place_today' in (await t('masterkey','list_tasks',{search:'Prio'})).tasks.find(z=>z.id===pr.id))); await x(me,`tasks/${pr.id}`,'PATCH',{archived:true});
+await x(me,'order','POST',{day:'2020-01-01',ids:[pr.id]}); { const od=(await x(me,'all')).d.order; ok('an old day is not kept, and today stays',!od.days['2020-01-01']&&od.ids.length===2); }
+{ const next=new Date(Date.parse(pr.due+'T12:00Z')+864e5).toISOString().slice(0,10); await x(me,'order','POST',{day:next,ids:[pr.id,his.id]}); const od=(await x(me,'all')).d.order; ok('tomorrow has its own order, next to today',od.days[next][0]===pr.id&&od.days[pr.due][0]===his.id);
+  await x(me,`tasks/${pr.id}`,'PATCH',{due:next}); const z=(await t('masterkey','list_tasks',{search:'Prio'})).tasks.find(z=>z.id===pr.id); ok('his claude sees the place on a later day',z.place_that_day===1&&!('place_today' in z)); } await x(me,`tasks/${pr.id}`,'PATCH',{archived:true});
 // chat separate
 await x(S,`tasks/${m2.id}/msg`,'POST',{text:'salem note'});
 ok('salem chat private',!JSON.stringify((await x(me,'all')).d).includes('salem note')&&!JSON.stringify(await t('masterkey','inbox',{project:'Majlis'})).includes('salem note'));
