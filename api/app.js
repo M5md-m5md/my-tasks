@@ -887,7 +887,7 @@ async function makeBackup() {
 }
 const backupName = at => `my-tasks-backup-${new Date(Date.parse(at) + 4 * 3600e3).toISOString().slice(0, 16).replace("T", "-").replace(":", "")}.json`;
 const asFile = f => new Response(JSON.stringify(f), { headers: { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="${backupName(f.at)}"`, "Cache-Control": "no-store" } });
-// The link works once, for 10 minutes. The file behind it is locked.
+// The link works once, for 40 minutes. The file behind it is locked.
 async function backupByTicket(t) {
   const key = `mt:ticket:${await sha(t)}`; if (!(await redis("GET", key))) return Response.json({ error: "This link is used or too old." }, { status: 404 });
   await redis("DEL", key); return asFile(await makeBackup());
@@ -904,10 +904,10 @@ async function restore(b) {
 async function nightly(a) {
   if (a.saved) { const b = { at: now(), file: clean(a.saved, 120) }; await redis("HSET", "mt:meta", "backup", JSON.stringify(b)); await log("Claude", "saved the daily copy"); return b; }
   const t = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url"), last = await lastBackup(), since = last ? last.at : "";
-  await redis("SET", `mt:ticket:${await sha(t)}`, "1", "EX", 600);
+  await redis("SET", `mt:ticket:${await sha(t)}`, "1", "EX", 2400);
   const all = await listTasks({}), fresh = all.filter(x => x.created > since && x.status !== "done" && !x.repeat);
   return { backup: { link: `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "localhost:3000"}/x/backup/${t}`, name: backupName(now()), tasks_visible: all.length, last_saved: last }, new_tasks: fresh.map(x => ({ id: x.id, title: x.title, project: x.project, about: x.about, owner: x.owner })), all_tasks: all.map(x => `${x.id} · ${x.title} · ${x.project} · ${x.status}`),
-    what_to_do: "1. Download the link once and save the file, unchanged, in the private Drive folder My Tasks backups. 2. Compare new_tasks with all_tasks. For a real repeat in other words (same work, same result), call suggest_merge. 3. Only after the file is in Drive, call this again with saved: the file name." };
+    what_to_do: "1. Download the link and save the file, unchanged, in the private Drive folder My Tasks backups. 2. Compare new_tasks with all_tasks. For a real repeat in other words (same work, same result), call suggest_merge. 3. Only after the file is in Drive, call this again with saved: the file name." };
 }
 
 // ---------- website API ----------

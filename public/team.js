@@ -209,7 +209,7 @@ function backupBlock() {
     <p class="meta">${S.backup ? `Last copy: ${dayTime(S.backup.at)}, in your Google Drive. ` : ""}Every night a locked copy goes to the folder “My Tasks backups”. Only your My Tasks password opens it.</p>
     <div class="row2"><label class="btn soft">Restore a copy<input type="file" id="bfile" accept=".json,application/json" hidden></label><a class="btn" href="/x/backup" download>Save a copy</a></div></div>`;
 }
-const backSheet = b => [b.info ? `Go back to ${esc(dayTime(b.info.at))}?` : "Which password locked it?", b.info ? `<p class="suret">This copy has ${b.info.tasks} tasks in ${b.info.projects} projects. Everything you changed after that goes away. You can undo it.</p>` : `<p class="suret">It was locked with an older My Tasks password.</p><input class="in" id="bpass" type="password" aria-label="Old password" autocomplete="off">`,
+const backSheet = b => [b.info ? `Go back to ${esc(dayTime(b.info.at))}?` : "Which password locked it?", b.info ? `<p class="suret">This copy has ${b.info.tasks} tasks. Everything you changed after that goes away. You can undo it.</p>` : `<p class="suret">It was locked with an older My Tasks password.</p><input class="in" id="bpass" type="password" aria-label="Old password" autocomplete="off">`,
   `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="${b.info ? "backgo" : "backcheck"}">${b.info ? "Go back" : "Open"}</button></div>`];
 async function openCopy() {
   const first = !S.back.password;
