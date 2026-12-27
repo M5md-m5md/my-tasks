@@ -82,7 +82,7 @@ function render() {
   document.body.classList.toggle("planning", !!S.plan && S.view === "work");
   if (!S.dpick && !S.dayFor && !S.adding) S.cal = "";
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.dayFor));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
@@ -106,7 +106,7 @@ function render() {
       <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>/</kbd></button>
       ${nav("work", "My Work", "work", S.tasks.filter(t => onList(t) || noDay(t)).length)}${nav("waiting", "Waiting on others", "waiting", theirs.filter(t => !canApprove(t)).length)}
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
-      <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
+      <button class="connect" data-act="menu"><span class="cdot${ME_NAME === "Muhammad" && (connCount().ask || connCount().broken) ? " warn" : ""}"></span>Connect Claude${ME_NAME === "Muhammad" && connCount().all ? `<em>${connCount().on} of ${connCount().all}</em>` : ""}</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
@@ -266,7 +266,7 @@ function waitingView(theirs) {
   return PHONE.matches ? top + filter + main : top + wide(filter + main, weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
-  const asked = locks().filter(l => l.state === "asked").length, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-tm="notes">Who reads your notes${asked ? ` <em>${asked} waiting for you</em>` : ""}</button>` : "";
+  const cc = connCount(), top = cc.ask || cc.broken, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-act="menu">${cc.on} of ${cc.all} connected to Claude${cc.ask ? ` <em>${cc.ask} waiting for you</em>` : ""}</button>` : "";
   const card = p => {
     const open = S.tasks.filter(t => t.project === p.name && isOpen(t));
     const qo = projQs(p.name).filter(q => q.status === "open").length;
@@ -280,8 +280,8 @@ function projectsView() {
   // Projects with nothing open are folded at the end. A question from a chat that waits for you stays on top.
   const busy = p => p.news || S.tasks.some(t => t.project === p.name && isOpen(t)) || projQs(p.name).some(q => q.status === "open");
   const live = S.projects.filter(busy), idle = S.projects.filter(p => !busy(p)), open = (S.folds || []).includes("idle") || !live.length;
-  return head("Projects") + (asked ? notes : "") + (live.length ? `<div class="list projs">${live.map(card).join("")}</div>` : "") +
-    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="list projs">${idle.map(card).join("")}</div>` : "") : "") + (asked ? "" : notes);
+  return head("Projects") + (top ? notes : "") + (live.length ? `<div class="list projs">${live.map(card).join("")}</div>` : "") +
+    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="list projs">${idle.map(card).join("")}</div>` : "") : "") + (top ? "" : notes);
 }
 function roadmap(p) {
   const r = p.roadmap || [];
@@ -672,8 +672,8 @@ function menu() {
   if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>Signed in as ${esc(ME_NAME)}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
     <p class="meta">To connect your Claude, use the address in the message Muhammad sent you. In Claude: Settings → Connectors → Add custom connector.</p>
     <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
-  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
-    <p class="meta">In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p>
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">${connBlock()}
+    <div class="tblock"><div class="sec">Connector address</div><p class="meta">You need this only once per Claude account. In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p></div>
     <div class="in mono" id="curl">${esc(S.curl || "…")}</div>
     <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div>${backupBlock()}${teamBlock()}</div></section></div>`;
 }
@@ -863,7 +863,7 @@ async function openTask(id) {
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.ask = null; S.share = null; S.tell = null; S.notes = false; S.back = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
+  S.ask = null; S.share = null; S.tell = null; S.back = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -952,7 +952,7 @@ document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.t
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dayFor) { S.dayFor = 0; render(); } else if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.back;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.back;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }

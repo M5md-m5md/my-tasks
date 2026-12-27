@@ -136,6 +136,17 @@ await x(me,`tasks/${nx.id}`,'PATCH',{owner:'Pheba'}); await x(me,`tasks/${nx.id}
 await L(lj,{off:true}); ok('taken back: shut, not open',/^Refused/.test((await inb({project:'Majlis',code:cj.code})).err)&&/^Refused/.test((await inb({project:'Majlis'})).err)); await L(lj,{}); ok('allowed again',!(await inb({project:'Majlis',code:cj.code})).err);
 const c0=await inb({ask_code:true,project:'Majlis, Management',from:'New chat'}); const c3=await inb({ask_code:true,project:'Majlis',from:'New chat'}); ok('a new request replaces the old one',(await pend()).filter(z=>z.from==='New chat').length===1&&/^Refused/.test((await inb({project:'Majlis',code:c0.code})).err)); await L((await pend()).find(z=>z.from==='New chat').id,{}); ok('1 reader per project',!!(await inb({project:'Majlis',code:cj.code})).err&&!(await inb({project:'Majlis',code:c3.code})).err);
 const nd=await t(M,'add_tasks',{tasks:[{project:'Third',title:'t'}]}); ok('third open before lock-all',!(await inb({project:'Third'})).err); await x(me,'locks','POST',{all:true}); ok('lock the rest',/^Refused/.test((await inb({project:'Third'})).err)&&!(await inb({code:cg.code})).err); await inb({ask_code:true,project:'Third',from:'No chat'}); const ln=(await pend()).find(z=>z.from==='No chat').id; await L(ln,{no:true}); ok('No removes it',!(await pend()).some(z=>z.id===ln));
+{ // connected or not: yes needs an allowed code and a fresh check with it
+const conn=async n=>(await x(me,'all')).d.locks.conn[n.toLowerCase()], raw=globalThis.Date.now;
+await x(me,'locks','POST',{all:false}); await t(M,'add_tasks',{tasks:[{project:'Conn',title:'conn t'}]});
+ok('new project: not set up',(await conn('Conn')).state==='none'); await inb({project:'Conn'}); let c=await conn('Conn'); ok('reads with no code: not connected',c.state==='nocode'&&!c.on,c);
+const cc=await inb({ask_code:true,project:'Conn',from:'Conn chat'}); ok('waits for Allow',(await conn('Conn')).state==='ask');
+await new Promise(r=>setTimeout(r,5)); await L((await pend()).find(z=>z.from==='Conn chat').id,{}); ok('allowed, no check yet',(await conn('Conn')).state==='fresh');
+await inb({project:'Conn'}); c=await conn('Conn'); ok('refused check is named',c.state==='refused'&&!!c.refused,c);
+await new Promise(r=>setTimeout(r,5)); await inb({project:'Conn',code:cc.code}); c=await conn('Conn'); ok('check with the code: connected',c.on&&!c.why&&c.from==='Conn chat',c);
+const lp=(await t(M,'list_projects')).items.find(p=>p.name==='Conn'); ok('claude sees it too',lp.connected===true&&!!lp.last_check,lp);
+Date.now=()=>raw()+4*3600e3; c=await conn('Conn'); Date.now=raw; ok('no check for 4 hours: not connected',c.state==='stale'&&!c.on,c);
+await L((await pend()).find(z=>z.from==='Conn chat').id,{off:true}); ok('code taken back',(await conn('Conn')).state==='off'); }
 ok('colleagues see no locks',(await x(S,'all')).d.locks===null); await x(me,'locks','POST',{all:false});
 for(const z of [nm,nx,nd.added[0]]) await x(me,`tasks/${z.id}`,'PATCH',{archived:true});
 // no task twice

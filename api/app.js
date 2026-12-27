@@ -638,7 +638,7 @@ const teamPublic = m => ({ name: m.name, projects: m.projects, created: m.create
 // its own code. A note, a whole-project update or an approved Slack message is only given to, and only answered by, a caller with
 // the code for that project. A chat asks for a code; it works only after Muhammad taps Allow on the site (no Claude tool can allow).
 // mt:locks: id -> { id, projects, from, word, hash, state: "asked" | "open" | "off" }. The code itself is never stored.
-// A project without a lock can still be read by name until he taps "Lock the rest"; nothing opens every project at once.
+// A project without a lock can still be read by name until he taps "Lock projects with no code"; nothing opens every project at once.
 const lcp = s => String(s || "").trim().toLowerCase();
 const WORDS = ["amber", "cedar", "coral", "falcon", "harbor", "indigo", "jasmine", "lemon", "maple", "olive", "pearl", "quartz", "river", "saffron", "silver", "violet"];
 const lockList = () => hall("mt:locks");
@@ -674,9 +674,21 @@ async function setLock(id, a) {
   }
   return locksPublic();
 }
-async function locksPublic() {
-  const reg = await redis("HGETALL", "mt:postmen") || [], last = {}; for (let i = 0; i < reg.length; i += 2) last[reg[i]] = reg[i + 1];
-  return { all: await allLocked(), last, list: (await lockList()).map(({ hash, ...l }) => l) };
+const times = async key => { const reg = await redis("HGETALL", key) || [], out = {}; for (let i = 0; i < reg.length; i += 2) out[reg[i]] = reg[i + 1]; return out; };
+async function locksPublic(projects) {
+  const names = (projects || await listProjects()).map(p => p.name), last = await times("mt:postmen"), refused = await times("mt:refused"), all = await allLocked(), list = (await lockList()).map(({ hash, ...l }) => l);
+  return { all, last, list, conn: Object.fromEntries(names.map(n => [lcp(n), connOf(n, list, last[lcp(n)], refused[lcp(n)])])) };
+}
+// Is a project connected? Yes or no, never maybe. Yes = he allowed its code, and the project checked its notes with that code in the
+// last 3 hours (projects check every 30 to 60 minutes). Everything else is "not connected", with the reason in plain words.
+const CONN_FRESH = 3 * 3600e3;
+const CONN_WHY = { on: "", ask: "Waiting for you to tap Allow", fresh: "Allowed. Waiting for its first check", never: "Allowed, but it has not checked since", stale: "It stopped checking", refused: "Its checks are refused: the code is missing or wrong", nocode: "It reads your notes, but has no code yet", off: "You took its code back", none: "Not set up yet" };
+function connOf(name, list, last, refused) {
+  const l = list.find(x => holds(x, name)), asked = list.some(x => x.state === "asked" && x.projects.some(p => same(p, name))), t = i => i ? Date.parse(i) : 0, recent = Date.now() - t(last) < CONN_FRESH;
+  let state = !l ? (recent ? "nocode" : "none") : l.state !== "open" ? "off" : t(last) < t(l.allowedAt) ? (Date.now() - t(l.allowedAt) < 3600e3 ? "fresh" : "never") : recent ? "on" : "stale";
+  if (["fresh", "never", "stale"].includes(state) && t(refused) > Math.max(t(last), t(l.allowedAt))) state = "refused";
+  if (state !== "on" && asked) state = "ask";
+  return { state, on: state === "on", why: CONN_WHY[state], from: l ? l.from : "", last: last || "", refused: state === "refused" ? refused : "" };
 }
 // Without the code, a task or project shows that a note is waiting, but not what it says
 function hideNote(o, ring) {
@@ -794,6 +806,7 @@ async function runTool(name, a = {}) {
     if (ring.mine && ring.mine.state === "asked") throw new UserError(`Muhammad has not tapped Allow yet. Ask him to open My Tasks and tap Allow next to the word ${ring.mine.word}.`);
     if (a.others || !mine.length) throw new UserError(`Refused. No call can open every project's notes any more. Call inbox with project: the My Tasks project this chat looks after, and its code. ${ASK_HOW}`);
     const shut = mine.filter(n => !ring.opens(n));
+    if (shut.length) await redis("HSET", "mt:refused", ...shut.filter(n => ring.locked(n)).flatMap(n => [n, now()])); // the site says why a project is not connected
     if (shut.length) throw new UserError(`Refused. The notes for ${shut.join(", ")} are locked, and ${ring.given ? "this code does not open them" : "no code was given"}. Nothing was read. Tell Muhammad in this chat, so no note is missed. ${ASK_HOW}`);
     const all = await listTasks(), want = name => mine.includes(lcp(name)), bare = mine.filter(n => !ring.locked(n));
     await redis("HSET", "mt:postmen", ...mine.flatMap(n => [n, now()])); // the site shows when each project was last checked
@@ -809,7 +822,7 @@ async function runTool(name, a = {}) {
   if (name === "reply_on_task" && /^(sent on slack|not sent on slack)\b/i.test(clean(a.text))) { const t = await tellResult(a.id, /^not/i.test(clean(a.text)) ? { problem: clean(a.text).replace(/^not sent on slack[\s:.,]*/i, "") || "Slack did not take it." } : {}, who); return { id: t.id, slack_message: t.tell.state }; } // for chats that don't have told_on_slack yet
   if (name === "reply_on_task") { const o = await seeTask(ME, a.id); if (o.waiting) await guardNote(o, o.project, await keyRing(a.code), "Muhammad's note on this task"); }
   if (name === "reply_on_task") { let t = await postMessage(ME, a.id, a.text, {}, who); if (a.status || a.note || a.now != null || a.ask != null || a.next != null || a.link != null) t = await updateTask(ME, a.id, { ...(a.status ? { status: a.status } : {}), ...(a.note ? { add_note: a.note } : {}), ...(a.now != null ? { now: a.now } : {}), ...(a.ask != null ? { ask: a.ask } : {}), ...(a.next != null ? { next: a.next } : {}), ...(a.link != null ? { link: a.link } : {}) }, who); return { id: t.id, status: t.status, messages: t.msgs.length }; }
-  if (name === "list_projects") { const ring = await keyRing(a.code); return (await listProjects()).map(p => hideNote(p, ring)); }
+  if (name === "list_projects") { const ring = await keyRing(a.code), ps = await listProjects(), { conn } = await locksPublic(ps); return ps.map(p => { const c = conn[lcp(p.name)]; return { ...hideNote(p, ring), connected: c.on, ...(c.on ? {} : { not_connected_because: c.why }), last_check: c.last }; }); }
   if (name === "set_brief") { const b = { text: clean(a.text, 400), day: dubaiDay(), at: now() }; await redis("HSET", "mt:meta", "brief", JSON.stringify(b)); return b; }
   if (name === "set_roadmap") {
     const p = await hisProject(a.project);
@@ -961,7 +974,8 @@ async function site(req, url, path) {
     let m;
     if (path === "all" && req.method === "GET") {
       const mine = who === ME, team = mine ? await teamList() : [];
-      return Response.json({ me: who, tasks: await listTasks({}, who), projects: await listProjects(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic() : null, order: await dayOrder(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
+      const projects = await listProjects(who);
+      return Response.json({ me: who, tasks: await listTasks({}, who), projects, questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, order: await dayOrder(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
     }
     if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
     // Moves several tasks at once: today's leftovers to tomorrow, and back with Undo

@@ -179,7 +179,6 @@ const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
   if (S.back) return wrap(...backSheet(S.back));
-  if (S.notes) return wrap("Who reads your notes", notesSheet());
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
   if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`);
@@ -297,11 +296,29 @@ function askCards() {
   return l.map(x => { const now = x.projects.map(lockFor).filter(o => o && o.state === "open" && o.from !== x.from)[0];
     return `<div class="askc"><p><b>${esc(x.from)}</b> asks to read and answer your notes in <b>${esc(andList(x.projects))}</b>.</p><small>Its word is <b>${esc(x.word)}</b>. Allow it only if that chat shows the same word.${now ? ` ${esc(now.from)} reads them today and will stop.` : ""}</small><div><button class="btn soft" data-tm="lockno" data-id="${x.id}">No</button><button class="btn" data-tm="lockyes" data-id="${x.id}">Allow</button></div></div>`; }).join("");
 }
-function notesSheet() {
-  const names = S.projects.map(p => p.name).filter(n => leadOf(n) === "Muhammad"), free = names.filter(n => !lockFor(n));
-  return `<p class="meta">Each project's notes have their own lock. Only the Claude project with the right code can read and answer them.</p>${askCards()}<div class="nlist">${names.map(n => { const l = lockFor(n), last = lastRead(n), shut = isShut(n);
-    return `<div><span class="nd2 ${shut ? "shut" : l ? "ok" : ""}"></span><p><b>${esc(n)}</b><small>${l && l.state === "open" ? `Locked. Read by ${esc(l.from)}` : shut ? "Shut. No Claude project reads these notes" : "No lock yet"}${last ? `, last read ${ago(last)}` : ""}</small></p>${l ? `<button data-tm="${l.state === "open" ? "lockoff" : "lockyes"}" data-id="${l.id}">${l.state === "open" ? "Take back" : "Allow again"}</button>` : ""}</div>`; }).join("")}</div>
-    ${free.length ? `<p class="meta">${S.locks && S.locks.all ? `Projects with no code are shut. Undo this only if a project must read notes before it has a code.` : `${free.length} project${free.length > 1 ? "s have" : " has"} no lock yet. Lock the rest once every project you use has its code.`}</p><button class="btn soft wide1" data-tm="lockall" data-k="${S.locks && S.locks.all ? "" : "1"}">${S.locks && S.locks.all ? "Unlock projects with no code" : "Lock the rest"}</button>` : ""}`;
+// ---------- connected projects: 1 list, in Connect Claude. The server says yes or no, and why (connOf in api/app.js) ----------
+const connFor = name => ((S.locks && S.locks.conn) || {})[name.toLowerCase()] || { state: "none", on: false, why: "Not set up yet", from: "", last: "" };
+const connNames = () => S.projects.map(p => p.name).filter(n => leadOf(n) === "Muhammad");
+function connCount() {
+  const names = connNames(), c = names.map(connFor);
+  return { on: c.filter(x => x.on).length, all: names.length, ask: locks().filter(l => l.state === "asked").length, broken: c.some(x => ["never", "stale", "refused"].includes(x.state)) };
+}
+// What he pastes in the chat of a project that is not connected. It holds no code.
+const fixText = name => `Connect this Claude project to My Tasks. It looks after the My Tasks project "${name}" and no other. Do every step, then tell me in 1 line if it works.
+1. Look in this project's private memory for its My Tasks code. If there is one, call the My Tasks inbox tool with project: "${name}" and that code.
+2. If there is no code, or the site refuses it, call inbox with ask_code: true, project: "${name}" and from: the name of this Claude project. Save the code in this project's private memory. Then tell me the word, so I can tap Allow on My Tasks. Never write the code in a chat, a task or a file.
+3. Make sure 2 scheduled tasks check the notes, at minute 17 and minute 47 of every hour, in this project's main chat. Each one reads the code from private memory and passes it to inbox. If they exist, correct them. Do not add more.
+4. After I tap Allow, do 1 check with the code right away.
+If this Claude project cannot run scheduled tasks, tell me.`;
+function connBlock() {
+  const names = connNames(), yes = names.filter(n => connFor(n).on), no = names.filter(n => !connFor(n).on), free = names.filter(n => !lockFor(n));
+  const row = n => { const c = connFor(n), l = lockFor(n), who = c.from && c.from.toLowerCase() !== n.toLowerCase() ? `Claude project: ${esc(c.from)}. ` : "", when = c.refused ? `. Last try ${ago(c.refused)}` : c.last ? `. Last check ${ago(c.last)}` : "";
+    const b = c.on ? `<button class="quiet" data-tm="lockoff" data-id="${l.id}" aria-label="Take back the code of ${esc(n)}">Take back</button>` : c.state === "off" ? `<button data-tm="lockyes" data-id="${l.id}">Allow again</button>` : ["ask", "fresh"].includes(c.state) ? "" : `<button data-tm="connfix" data-p="${esc(n)}" aria-label="Copy the fix for ${esc(n)}">Copy fix</button>`;
+    return `<div><span class="nd2 ${c.on ? "ok" : "shut"}"></span><p><b>${esc(n)}</b><small>${who}${c.on ? `Last check ${ago(c.last)}` : esc(c.why) + when}</small></p>${b}</div>`; };
+  const part = (title, list) => list.length ? `<div class="sec">${title} <span class="n">${list.length}</span></div><div class="nlist">${list.map(row).join("")}</div>` : "";
+  return `<div class="tblock conn">${askCards()}${part("Connected", yes)}${part("Not connected", no)}
+    <p class="meta">Connected = you allowed its code, and it checked your notes in the last 3 hours.${no.some(n => !["ask", "fresh", "off"].includes(connFor(n).state)) ? " To connect one, tap Copy fix and paste it in the chat of that Claude project." : ""}</p>
+    ${free.length ? `<button class="btn soft wide1" data-tm="lockall" data-k="${S.locks && S.locks.all ? "" : "1"}">${S.locks && S.locks.all ? "Unlock projects with no code" : "Lock projects with no code"}</button>` : ""}</div>`;
 }
 async function setLocks(path, body, msg, undo) {
   try { S.locks = await api(path, "POST", body); } catch (e) { return; }
@@ -358,7 +375,7 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.notes = false; S.back = null; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; return render(); }
   if (k === "backcheck") { S.back.password = $("#bpass").value; return openCopy(); }
   if (k === "backgo") { const b = S.back; el.disabled = true; try { await api("restore", "POST", { file: b.file, password: b.password, go: true }); } catch (x) { el.disabled = false; return; } S.back = null; render(); await load(); return toast(`You are back at ${dayTime(b.info.at)}`, async () => { await api("restore", "POST", { undo: true }); await load(); }, "Undo", 20000); }
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
@@ -377,7 +394,7 @@ document.addEventListener("click", async e => {
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
   if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));
-  if (k === "notes") { S.notes = true; return render(); }
+  if (k === "connfix") return navigator.clipboard.writeText(fixText(d.p)).then(() => toast(`Copied. Paste it in the Claude project for ${d.p}`), () => toast("Could not copy. Try again."));
   if (k === "lockyes") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, {}, `${l.from} can now read notes in ${andList(l.projects)}`, () => setLocks(`locks/${id}`, { off: true }, "Taken back. Its code no longer works")); }
   if (k === "lockno") return setLocks(`locks/${id}`, { no: true }, "Not allowed. Its code will never work");
   if (k === "lockoff") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, { off: true }, `${l.from} can no longer read these notes`, () => setLocks(`locks/${id}`, {}, "Allowed again")); }
@@ -415,8 +432,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.back || S.notes || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.back) S.back = null; else if (S.tell) S.tell = null; else if (S.notes) S.notes = false; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.back || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.back) S.back = null; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
