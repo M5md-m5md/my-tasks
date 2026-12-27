@@ -534,7 +534,7 @@ function briefOf(t) {
   const own = isMine(t), free = t.owner === NOBODY, given = isGiven(t), written = !!(t.now && t.now.trim());
   const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${whoText(t)} ${does(t, "is", "are")} working on it.`) : own || free ? "Not started yet." : `With ${whoText(t)}. Not started yet.`;
   const ask = written ? (t.ask || (own && t.giver && t.giver !== ME_NAME && isOpen(t) && due ? `Finish it by ${due}.` : "")) : t.status === "hold" ? "" : t.status === "check" && (own || given) ? "Check the work. Tap Approve if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
-  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? "The task closes when you tap Approve." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${whoText(t)} ${does(t, "delivers", "deliver")}${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
+  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? staysOpen(t) ? "After your OK, the task stays open for the steps that are left." : "The task closes when you tap Approve." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${whoText(t)} ${does(t, "delivers", "deliver")}${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
   return { ask, now, next, what };
 }
@@ -760,6 +760,7 @@ function rowAct(t, kind, r) {
     setTimeout(() => update(t.id, back ? { status: wasStatus(t), doneAt: "" } : { status: "todo", due: addDays(1), doneAt: "" }, back ? `Back in its place${who}, ${t.due ? `due ${prettyDue(t.due)}` : "no date"}` : `Back${who} for tomorrow`), calm ? 0 : 200);
   } else if (kind === "done") {
     if (r && r.classList.contains("completing")) return;
+    if (staysOpen(t)) return update(t.id, { status: "done" }, "Approved ✓"); // the row stays, so it doesn't fold away
     const ok = canApprove(t); if (r) satisfy(r, r); setTimeout(() => update(t.id, { status: "done" }, ok ? "Approved ✓" : cheer()), calm || !r ? 0 : 950);
   } else if (t.status === "hold") reopen(t.id);
   else if (asksDay(t)) { S.dayFor = t.id; S.dayNew = true; render(); }
@@ -781,7 +782,7 @@ document.addEventListener("touchmove", e => {
     r.style.background = col; r.classList.add("swiping");
   }
   const kind = dx > 0 ? "done" : "tmr";
-  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? "✓ Done" : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : asksDay(task(sw.r.dataset.open) || {}) ? "Pick a date" : "Tomorrow →";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? (canApprove(task(sw.r.dataset.open) || {}) ? "✓ Approve" : "✓ Done") : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : asksDay(task(sw.r.dataset.open) || {}) ? "Pick a date" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
 }, { passive: true });
 document.addEventListener("touchend", () => {
@@ -840,6 +841,8 @@ function putOrder(day, ids) {
 }
 async function update(id, patch, msg) {
   const t = task(id), old = { ...t }; if (patch.owner != null) S.tell = null;
+  const part = patch.status === "done" && msg && approvePart(t); // no msg = an Undo, which puts things back as they were
+  if (part) { patch = { ...patch, ...part }; if (part.status !== "done") { const s = part.steps.find(x => !x.done).t; msg = `Approved ✓ Next: ${s.length > 70 ? s.slice(0, 68).trim() + "…" : s}`; }; }
   Object.assign(t, patch); render();
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); if (e.offline) toast("No internet. This was not saved.", () => update(id, patch, msg), "Try again", 12000); return; }
   if (patch.priority) newPlace([t.id]);

@@ -342,15 +342,16 @@ function changeSelected(patch, msg) {
   if (n > 1 && !(S.plan && patch.owner == null)) sure(q, patch.owner != null && patch.owner !== NOBODY ? "Give" : patch.due === "" ? "Take off" : "Move", go); else go();
 }
 async function applySelected(patch, msg) {
-  const ids = S.sel.slice(), old = ids.map(id => { const t = task(id); return [id, Object.fromEntries(Object.keys(patch).map(k => [k, t[k] || ""]))]; });
+  const ids = S.sel.slice(), to = ids.map(id => [id, (patch.status === "done" && approvePart(task(id))) || patch]), stay = patch.status === "done" ? to.filter(x => x[1].status !== "done").length : 0;
+  const old = to.map(([id, p]) => { const t = task(id); return [id, Object.fromEntries(Object.keys(p).map(k => [k, t[k] || ""]))]; });
   S.sel = null; render();
   const before = new Map(ids.map(id => [id, { ...task(id) }]));
   const run = l => Promise.all(l.map(([id, p]) => api("tasks/" + id, "PATCH", p).then(() => 1, () => 0))).then(async r => { await load(); return r.filter(Boolean).length; });
-  const n = await run(ids.map(id => [id, patch])); if (!n) return;
+  const n = await run(to); if (!n) return;
   const places = patch.priority ? newPlace(ids) : [];
   if (patch.owner != null) old.forEach(o => { o[1] = undoOwner(before.get(o[0]), task(o[0]), o[1]); });
   if (patch.owner) offerTell(ids.filter(id => !task(id) || (task(id).owner === patch.owner && before.get(id).owner !== patch.owner)));
-  toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, async () => { await run(old); if (places.length) { await Promise.all(places.map(x => putOrder(...x))); render(); } });
+  toast(`${stay ? `${n > stay ? `${n - stay} done. ` : ""}${stay} approved, still open for the next step` : `${n} task${n > 1 ? "s" : ""} ${msg}`}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, async () => { await run(old); if (places.length) { await Promise.all(places.map(x => putOrder(...x))); render(); } });
 }
 async function setShare(p, n, on) { await api(`projects/${encodeURIComponent(p)}/share`, "POST", { name: n, on }); await load(); }
 document.addEventListener("click", async e => {

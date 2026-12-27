@@ -31,6 +31,16 @@ const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1)
 const mTitle = (t, edit) => `<textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task" ${edit ? "" : "readonly"}>${esc(t.title)}</textarea>`;
 const mWaiting = t => t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? esc(noteLine(t.project)) : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : "";
 const canApprove = t => t.status === "check" && canEdit(t) && (isMine(t) || isGiven(t));
+// Approving a task that still has open steps accepts only what was shown. The step about checking it is ticked, and the task stays open with the next step.
+// Returns what to save, or null when no step is open. The task closes only when nothing is left.
+const CHECKING = /^(you |muhammad )?(read|check|review|approve|look|see|watch|listen|confirm)s?\b/i;
+function approvePart(t) {
+  const st = t.steps || [], at = st.findIndex(s => !s.done); if (!canApprove(t) || at < 0) return null;
+  const steps = CHECKING.test(st[at].t) ? st.map((s, i) => i === at ? { ...s, done: true } : s) : st, left = steps.filter(s => !s.done);
+  if (!left.length) return { status: "done", steps };
+  return { status: "doing", steps, now: `Approved. Next step: ${left[0].t}`, ask: "", next: left[1] ? `After that: ${left[1].t}` : "That is the last step." };
+}
+const staysOpen = t => (approvePart(t) || {}).status === "doing";
 
 function mMain(t, edit) {
   const b = (attr, inner, cls = "omain") => `<button class="${cls}" ${attr}>${inner}</button>`;
