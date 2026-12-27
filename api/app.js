@@ -368,7 +368,7 @@ async function markRelated(t, said, ticked) {
   if (!looksAt(t.project)) return;
   const mark = await redis("HGET", "mt:look", t.id), was = mark && JSON.parse(mark), moved = ticked.length || said.some(s => /^(moved to|removed|restored)/.test(s));
   if (mark && (moved || said.some(s => /^(updated (where|your part|what's next)|title)/.test(s)))) await redis("HDEL", "mt:look", t.id);
-  if (!moved && (was || !said.includes("updated where it is"))) return; // fixing a marked task is the answer, not new news
+  if (!moved && (was || t.status === "done" || !said.includes("updated where it is"))) return; // fixing a marked task is the answer, not new news
   const open = (await hall("mt:tasks")).filter(x => x.id === t.id || (!x.archived && x.status !== "done" && same(x.project, t.project) && !(was && was.id === x.id)));
   const what = clean([...ticked.map(s => `Step done: ${s}.`), ...said.filter(s => /^(moved to|removed|restored)/.test(s)).map(s => `Task ${s}.`), t.now].filter(Boolean).join(" "), 400);
   for (const { id } of findRelated(t, what, open)) await redis("HSET", "mt:look", id, JSON.stringify({ id: t.id, title: t.title, what, at: t.updated }));
@@ -386,6 +386,7 @@ async function stillRight(list) {
 }
 // Every open task of a project with its lines, for the nightly check: marked ones first, then late ones
 async function lookAgain(a) {
+  if (typeof a.still_right === "string") { try { a.still_right = JSON.parse(a.still_right); } catch { throw new UserError("Send still_right as a list of { id, why }."); } } // chats that reach this through an older tool send text
   const right = a.still_right ? await stillRight([].concat(a.still_right).slice(0, 60)) : null;
   if (right && !a.project) return { still_right: right };
   const p = await hisProject(a.project); if (!looksAt(p.name)) throw new UserError(`This check is on trial in Majlis only. ${p.name} doesn't have it yet.`);

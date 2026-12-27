@@ -227,6 +227,7 @@ ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400)
   await up(w,{add_note:'A note is no answer'}); ok('a note is no answer',await on(w));
   ok('still right needs a reason',!!(await t('masterkey','look_again',{still_right:[{id:w,why:'ok'}]})).err&&await on(w));
   await t('masterkey','update_task',{id:w,still_right:'The questions still wait for the replies.'}); ok('still right clears it',!(await on(w)));
+  await up(g,{now:'The gardeners have the blueprint and started reading.'}); ok('marked again by new news',await on(w)); await t('masterkey','recent_changes',{look_again:true,project:'Majlis',still_right:JSON.stringify([{id:w,why:'The questions still wait for the replies.'}])}); ok('an older chat can answer too',!(await on(w)));
   await x(me,`tasks/${g}`,'PATCH',{status:'done'}); ok('his own tap marks too',await on(w)); ok('done task leaves the list',!(await list()).some(q=>q.id===g));
   await up(w,{status:'hold'}); ok('one that moved is answered',!(await on(w)));
   ok('other projects not yet',!(await up(o,{status:'check'})).related&&!!(await t('masterkey','look_again',{project:'Other place'})).err); const om=(await x(me,'team','POST',{name:'Omar'})).d, O=(await x('','login','POST',{password:om.key})).c; await x(me,'projects/Majlis/share','POST',{name:'Omar',on:true}); await up(w,{status:'todo'}); await x(me,`tasks/${g}`,'PATCH',{status:'doing'});
