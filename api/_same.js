@@ -8,7 +8,7 @@ const stem = w => { if (w.length > 4) { for (const [a, b] of [["ies", "y"], ["ss
 // Numbers and months tell tasks apart: Phase 2 is not Phase 3, and the May invoice is not the June one
 const MON = "january february march april may june july august september october november december".split(" ");
 const mon = w => MON.findIndex(m => w === m || m.slice(0, 3) === w);
-function words(s) {
+export function words(s) {
   const raw = String(s || "").toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/['’]s\b/g, "").replace(/['’]/g, "").match(/[\p{L}]+|\d+/gu) || [], w = [], tag = [];
   for (const x of raw) { if (/^\d/.test(x) || mon(x) >= 0) tag.push(mon(x) >= 0 ? "m" + mon(x) : String(+x)); else if (!STOP.has(x) && x.length > 1) w.push(kin[x] ? "~" + kin[x] : kin[stem(x)] ? "~" + kin[stem(x)] : KIN[x] ? "~" + x : stem(x)); }
   return { w: [...new Set(w)], tag };
