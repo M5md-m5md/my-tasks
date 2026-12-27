@@ -179,6 +179,8 @@ const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
   if (S.back) return wrap(...backSheet(S.back));
+  const off = S.offAsk && locks().find(l => l.id === S.offAsk);
+  if (off) return wrap(`Disconnect ${esc(andList(off.projects))}?`, `<p class="suret">Claude stops reading and answering your notes there. You can allow it again later.</p>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="lockoffgo" data-id="${off.id}">Take back</button></div>`);
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
   if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`);
@@ -274,7 +276,7 @@ const backupOld = () => ME_NAME === "Muhammad" && S.backup !== undefined && !(S.
 const dayTime = i => new Date(i).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).replace(/,/g, "").replace(/ (\d+:\d+) (am|pm)/i, (_, t, m) => `, ${t} ${m.toUpperCase()}`);
 const backupCard = () => backupOld() ? `<div class="askc"><p><b>${S.backup ? `The last backup was ${dayTime(S.backup.at)}` : "There is no backup yet"}</b></p><small>The nightly copy did not arrive. Save one yourself, or ask Claude to run it.</small><div><a class="btn" href="/x/backup" download>Save a copy</a></div></div>` : "";
 function backupBlock() {
-  return `<div class="tblock"><div class="sec">Backup</div>
+  return `<div class="tblock">
     <p class="meta">${S.backup ? `Last copy: ${dayTime(S.backup.at)}, in your Google Drive. ` : ""}Every night a locked copy goes to the folder “My Tasks backups”. Only your My Tasks password opens it.</p>
     <div class="row2"><label class="btn soft">Restore a copy<input type="file" id="bfile" accept=".json,application/json" hidden></label><a class="btn" href="/x/backup" download>Save a copy</a></div></div>`;
 }
@@ -310,16 +312,23 @@ const fixText = name => `Connect this Claude project to My Tasks. It looks after
 3. Make sure 2 scheduled tasks check the notes, at minute 17 and minute 47 of every hour, in this project's main chat. Each one reads the code from private memory and passes it to inbox. If they exist, correct them. Do not add more.
 4. After I tap Allow, do 1 check with the code right away.
 If this Claude project cannot run scheduled tasks, tell me.`;
-function connBlock() {
-  const names = connNames(), yes = names.filter(n => connFor(n).on), no = names.filter(n => !connFor(n).on), free = names.filter(n => !lockFor(n));
-  const row = n => { const c = connFor(n), l = lockFor(n), who = c.from && c.from.toLowerCase() !== n.toLowerCase() ? `Claude project: ${esc(c.from)}. ` : "", when = c.refused ? `. Last try ${ago(c.refused)}` : c.last ? `. Last check ${ago(c.last)}` : "";
-    const b = c.on ? `<button class="quiet" data-tm="lockoff" data-id="${l.id}" aria-label="Take back the code of ${esc(n)}">Take back</button>` : c.state === "off" ? `<button data-tm="lockyes" data-id="${l.id}">Allow again</button>` : ["ask", "fresh"].includes(c.state) ? "" : `<button data-tm="connfix" data-p="${esc(n)}" aria-label="Copy the fix for ${esc(n)}">Copy fix</button>`;
-    return `<div><span class="nd2 ${c.on ? "ok" : "shut"}"></span><p><b>${esc(n)}</b><small>${who}${c.on ? `Last check ${ago(c.last)}` : esc(c.why) + when}</small></p>${b}</div>`; };
-  const part = (title, list) => list.length ? `<div class="sec">${title} <span class="n">${list.length}</span></div><div class="nlist">${list.map(row).join("")}</div>` : "";
-  return `<div class="tblock conn">${askCards()}${part("Connected", yes)}${part("Not connected", no)}
-    <p class="meta">Connected = you allowed its code, and it checked your notes in the last 3 hours.${no.some(n => !["ask", "fresh", "off"].includes(connFor(n).state)) ? " To connect one, tap Copy fix and paste it in the chat of that Claude project." : ""}</p>
-    ${free.length ? `<button class="btn soft wide1" data-tm="lockall" data-k="${S.locks && S.locks.all ? "" : "1"}">${S.locks && S.locks.all ? "Unlock projects with no code" : "Lock projects with no code"}</button>` : ""}</div>`;
+// Connect Claude is 1 short page: what needs him, then 1 line for each other part. A line opens its own page (S.cp), with a way back.
+const connSoon = c => c.state === "fresh" || c.state === "ask"; // nothing is wrong, it only has to start
+const cpLine = (page, label, side = "", dot = "") => `<button class="cpl" data-tm="cp" data-p="${page}">${dot}<b>${label}</b><em>${side}</em><i aria-hidden="true">›</i></button>`;
+function connHome() {
+  const cc = connCount(), no = connNames().filter(n => !connFor(n).on).sort((a, b) => connSoon(connFor(a)) - connSoon(connFor(b)));
+  const row = n => { const c = connFor(n), l = lockFor(n), soon = connSoon(c);
+    return `<div><span class="nd2 ${soon ? "" : "shut"}"></span><p><b>${esc(n)}</b><small>${esc(c.why)}</small></p>${soon ? "" : c.state === "off" ? `<button data-tm="lockyes" data-id="${l.id}">Allow again</button>` : `<button data-tm="connfix" data-p="${esc(n)}" aria-label="Copy the fix for ${esc(n)}">Copy fix</button>`}</div>`; };
+  return `${askCards()}${no.length ? `<div class="nlist">${no.map(row).join("")}</div>` : ""}${no.some(n => !connSoon(connFor(n)) && connFor(n).state !== "off") ? `<p class="meta cph">Copy fix, then paste it in that project's Claude chat.</p>` : ""}
+    <div class="cpls">${cpLine("on", `${cc.on} connected`, "", `<span class="nd2 ${cc.on ? "ok" : ""}"></span>`)}${cpLine("backup", "Backup", S.backup ? dayTime(S.backup.at) : "None yet", backupOld() ? `<span class="nd2 shut"></span>` : "")}${cpLine("team", "Your team", (S.team || []).length || "")}${cpLine("address", "Connector address")}</div>${OUT}`;
 }
+function connPage() {
+  const yes = connNames().filter(n => connFor(n).on), free = connNames().filter(n => !lockFor(n)), all = S.locks && S.locks.all;
+  return `<p class="meta">These projects checked your notes in the last 3 hours.</p><div class="nlist">${yes.map(n => { const c = connFor(n); return `<div><span class="nd2 ok"></span><p><b>${esc(n)}</b><small>${ago(c.last)}${c.from && c.from.toLowerCase() !== n.toLowerCase() ? ` · ${esc(c.from)}` : ""}</small></p><button class="quiet" data-tm="lockoff" data-id="${lockFor(n).id}" aria-label="Take back the code of ${esc(n)}">Take back</button></div>`; }).join("")}</div>
+    ${free.length ? `<button class="btn soft wide1" data-tm="lockall" data-k="${all ? "" : "1"}">${all ? "Unlock" : "Lock"} projects with no code</button>` : ""}`;
+}
+const addressPage = () => `<p class="meta">You need this once per Claude account. In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p><div class="in mono" id="curl">${esc(S.curl || "…")}</div><button class="btn wide1" data-act="copy">Copy address</button>`;
+const CP = { on: ["Connected projects", connPage], backup: ["Backup", () => backupBlock()], team: ["Your team", () => teamBlock()], address: ["Connector address", addressPage] };
 async function setLocks(path, body, msg, undo) {
   try { S.locks = await api(path, "POST", body); } catch (e) { return; }
   render(); if (msg) toast(msg, undo);
@@ -328,7 +337,7 @@ async function setLocks(path, body, msg, undo) {
 // ---------- team keys ----------
 function teamBlock() {
   const t = S.team || [], sees = n => S.projects.filter(p => (p.members || []).includes(n)).map(p => p.name).join(", ");
-  return `<div class="tblock"><div class="sec">Your team <span class="n">${t.length || ""}</span></div>
+  return `<div class="tblock">
     <p class="meta">Each person gets 1 private key. It opens their own list and the projects you share with them. It also lets their Claude add tasks and ask you questions.</p>
     ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}">${face(m.name)}<span><b>${esc(m.name)}</b><small>${m.off ? "Can't sign in" : sees(m.name) ? `Sees ${esc(sees(m.name))}` : "No shared projects yet"}</small></span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
     ${S.newKey ? keyBox() : `<form class="tadd one" id="tadd"><input class="in" id="tname" name="n" placeholder="Name, e.g. Salem" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Make key</button></form><p class="meta">A new key for the same name replaces the old one.</p>`}</div>`;
@@ -376,7 +385,7 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; S.offAsk = 0; return render(); }
   if (k === "backcheck") { S.back.password = $("#bpass").value; return openCopy(); }
   if (k === "backgo") { const b = S.back; el.disabled = true; try { await api("restore", "POST", { file: b.file, password: b.password, go: true }); } catch (x) { el.disabled = false; return; } S.back = null; render(); await load(); return toast(`You are back at ${dayTime(b.info.at)}`, async () => { await api("restore", "POST", { undo: true }); await load(); }, "Undo", 20000); }
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
@@ -395,10 +404,12 @@ document.addEventListener("click", async e => {
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
   if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));
-  if (k === "connfix") return navigator.clipboard.writeText(fixText(d.p)).then(() => toast(`Copied. Paste it in the Claude project for ${d.p}`), () => toast("Could not copy. Try again."));
+  if (k === "cp") { S.cp = d.p || ""; render(); const f = $(".cphead button, .cpls button"); if (f) f.focus({ preventScroll: true }); return; }
+  if (k === "connfix") return navigator.clipboard.writeText(fixText(d.p)).then(() => toast(`Copied. Paste it in the chat of ${connFor(d.p).from || d.p}`), () => toast("Could not copy. Try again."));
   if (k === "lockyes") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, {}, `${l.from} can now read notes in ${andList(l.projects)}`, () => setLocks(`locks/${id}`, { off: true }, "Taken back. Its code no longer works")); }
   if (k === "lockno") return setLocks(`locks/${id}`, { no: true }, "Not allowed. Its code will never work");
-  if (k === "lockoff") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, { off: true }, `${l.from} can no longer read these notes`, () => setLocks(`locks/${id}`, {}, "Allowed again")); }
+  if (k === "lockoff") { S.offAsk = id; render(); const c = $(".pick .btn.soft"); if (c) c.focus({ preventScroll: true }); return; }
+  if (k === "lockoffgo") { S.offAsk = 0; const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, { off: true }, `${l.from} can no longer read these notes`, () => setLocks(`locks/${id}`, {}, "Allowed again")); }
   if (k === "lockall") { const on = !!d.k; return setLocks("locks", { all: on }, on ? "Every project is locked" : "Projects with no code are unlocked", () => setLocks("locks", { all: !on })); }
   if (k === "tellgo") { const x = S.tell; x.text = $("#tellt").value.trim(); if (!x.text) return $("#tellt").focus(); S.tell = null; render(); if (!await sendTell(x)) { S.tell = x; render(); } return; }
   if (k === "tellnew") return offerTell([id]);
@@ -433,8 +444,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.back || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.back) S.back = null; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.back || S.offAsk || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.back) S.back = null; else if (S.offAsk) S.offAsk = 0; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";

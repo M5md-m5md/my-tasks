@@ -335,7 +335,7 @@ function qPeopleCard(qs) {
 function qHowCard(p) {
   const team = (S.team || []).filter(m => m.projects.some(x => x.toLowerCase() === p.name.toLowerCase()));
   return `<section class="scard"><div class="sh">How it works</div><div class="qhow"><p>1. The team asks through their own Claude.</p><p>2. You answer with Claude, by number.</p><p>3. Answers go into the master plan.</p>
-    <p class="dim">${team.length ? `Shared with ${team.map(m => esc(m.name) + (m.off ? " (off)" : "")).join(", ")}.` : "Not shared with anyone yet."} <button class="lnk" data-act="menu">Team keys</button></p></div></section>`;
+    <p class="dim">${team.length ? `Shared with ${team.map(m => esc(m.name) + (m.off ? " (off)" : "")).join(", ")}.` : "Not shared with anyone yet."} <button class="lnk" data-act="menu" data-cp="team">Team keys</button></p></div></section>`;
 }
 function qPanel(q) {
   if (!q) return "";
@@ -672,10 +672,8 @@ function menu() {
   if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>Signed in as ${esc(ME_NAME)}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
     <p class="meta">To connect your Claude, use the address in the message Muhammad sent you. In Claude: Settings → Connectors → Add custom connector.</p>
     <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
-  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">${connBlock()}
-    <div class="tblock"><div class="sec">Connector address</div><p class="meta">You need this only once per Claude account. In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p></div>
-    <div class="in mono" id="curl">${esc(S.curl || "…")}</div>
-    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div>${backupBlock()}${teamBlock()}</div></section></div>`;
+  const pg = CP[S.cp];
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph${pg ? " cphead" : ""}">${pg ? `<button class="cpb" data-tm="cp" data-p="" aria-label="Back to Connect Claude"><i aria-hidden="true">‹</i>${pg[0]}</button>` : "<span>Connect Claude</span>"}<button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb conn">${pg ? pg[1]() : connHome()}</div></section></div>`;
 }
 
 // ---------- delight ----------
@@ -866,7 +864,7 @@ async function openTask(id) {
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.ask = null; S.share = null; S.tell = null; S.back = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
+  S.ask = null; S.share = null; S.tell = null; S.back = null; S.offAsk = 0; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -934,7 +932,7 @@ document.addEventListener("click", async e => {
   if (a === "hold") { S.showHold = !S.showHold; return render(); }
   if (a === "search") return openSearch();
   if (a === "add") { S.nt = unsent.nt || ""; S.addDue = S.addPrio = ""; S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
-  if (a === "menu") { S.oq = null; S.menu = true; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
+  if (a === "menu") { S.oq = null; S.menu = true; S.cp = el.dataset.cp || ""; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "saved") { S.showSaved = !S.showSaved; render(); }
   if (a === "qsave") { const v = S.qdraft; S.qdraft = null; return qUpdate(S.oq, { answer: v }, v ? "Answer saved" : "Answer cleared"); }

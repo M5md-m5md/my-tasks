@@ -682,7 +682,7 @@ async function locksPublic(projects) {
 // Is a project connected? Yes or no, never maybe. Yes = he allowed its code, and the project checked its notes with that code in the
 // last 3 hours (projects check every 30 to 60 minutes). Everything else is "not connected", with the reason in plain words.
 const CONN_FRESH = 3 * 3600e3;
-const CONN_WHY = { on: "", ask: "Waiting for you to tap Allow", fresh: "Allowed. Waiting for its first check", never: "Allowed, but it has not checked since", stale: "It stopped checking", refused: "Its checks are refused: the code is missing or wrong", nocode: "It reads your notes, but has no code yet", off: "You took its code back", none: "Not set up yet" };
+const CONN_WHY = { on: "", ask: "Waiting for you to tap Allow", fresh: "Its first check is on the way", never: "Allowed, but not checking your notes", stale: "It stopped checking", refused: "Its code is missing or wrong", nocode: "Checking, but it has no code yet", off: "You took its code back", none: "Not set up yet" };
 function connOf(name, list, last, refused) {
   const l = list.find(x => holds(x, name)), asked = list.some(x => x.state === "asked" && x.projects.some(p => same(p, name))), t = i => i ? Date.parse(i) : 0, recent = Date.now() - t(last) < CONN_FRESH;
   let state = !l ? (recent ? "nocode" : "none") : l.state !== "open" ? "off" : t(last) < t(l.allowedAt) ? (Date.now() - t(l.allowedAt) < 3600e3 ? "fresh" : "never") : recent ? "on" : "stale";
