@@ -1,11 +1,11 @@
 "use strict";
-// The big play on the circle of finished tasks (empty.js):
+// The big play on the circle of finished tasks (empty.js) and on the dots in the open task (dots.js):
 // - 2 or more fingers that close squeeze the dots together, until they are 1 big dot. It stays when you let go, and opens by itself after a while.
 // - Pull the big dot with 1 finger, or pull it apart with 2: it stretches and bursts. Keep squeezing it and it bursts too. Pulling the circle itself far apart also bursts it.
-// - Each burst adds small dots that fill the space from the bottom up, never more than LIMIT. They leave when nobody touches them.
-// Loaded before empty.js. dotField (dots.js) calls step before each frame and over after the dots are drawn.
-const squeeze = () => {
-  const LIMIT = 220, ADD = 110, STAY = 6, OPEN = 8, TIGHT = .9; // STAY, OPEN: quiet seconds before the small dots leave and the big dot opens. TIGHT: seconds of squeezing the big dot before it bursts
+// - Each burst adds small dots that fill the space from the bottom up, never more than limit. They leave when nobody touches them.
+// Loaded before dots.js and empty.js. dotField (dots.js) calls step before each frame and over after the dots are drawn.
+const squeeze = ({ limit = 220, add = 110 } = {}) => {
+  const STAY = 6, OPEN = 8, TIGHT = .9; // STAY, OPEN: quiet seconds before the small dots leave and the big dot opens. TIGHT: seconds of squeezing the big dot before it bursts
   const clamp = v => Math.max(0, Math.min(1, v)), mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
   let ball = null, spots = [], size = 5, roof = 5, touch = { n: 0 }, quiet = 0, loose = 0, bursts = 0; // touch = how the fingers stood when the last one came or went; loose = 1 right after a burst, then back to 0
 
@@ -13,7 +13,7 @@ const squeeze = () => {
   function fresh(W, H, circle) {
     ball = null; loose = bursts = 0; size = circle.size; roof = circle.top; spots = []; const gap = 21;
     for (let y = H - 10; y > circle.top; y -= gap) for (let x = 12; x < W - 6; x += gap) { const s = { x: x + rnd(-9, 9), y: y + rnd(-11, 5) }; if (Math.hypot(s.x - circle.x, s.y - circle.y) > circle.r) spots.push({ ...s, at: H - s.y + rnd(0, 90) }); }
-    spots.sort((a, b) => a.at - b.at); spots.length = Math.min(LIMIT, spots.length);
+    spots.sort((a, b) => a.at - b.at); spots.length = Math.min(limit, spots.length);
   }
   const stop = () => { ball = null; loose = bursts = 0; quiet = STAY; };
 
@@ -21,7 +21,7 @@ const squeeze = () => {
     const have = all.filter(d => d.bit).length, reach = Math.hypot(F.W, F.H), from = ball ? ball.r * .6 : 0;
     const fly = d => { const px = d.x + d.dx - x, py = d.y + d.dy - y, a = ball || Math.hypot(px, py) < 4 ? rnd(0, 6.283) : Math.atan2(py, px) + rnd(-.3, .3), v = reach * rnd(.7, 2.6); if (ball) { const r = rnd(0, from); d.dx = x + Math.cos(a) * r - d.x; d.dy = y + Math.sin(a) * r - d.y; } d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v; d.s = 1; };
     all.forEach(fly);
-    for (const s of spots.slice(have, have + ADD)) { const d = { x: s.x, y: s.y, bit: true, size: rnd(1.9, 4.2), col: ["ring", "ring", "new", "old"][Math.floor(Math.random() * 4)], dx: x - s.x, dy: y - s.y, vx: 0, vy: 0 }; fly(d); F.grid.push(d); }
+    for (const s of spots.slice(have, have + add)) { const d = { x: s.x, y: s.y, bit: true, size: rnd(1.9, 4.2), col: ["ring", "ring", "new", "old"][Math.floor(Math.random() * 4)], dx: x - s.x, dy: y - s.y, vx: 0, vy: 0 }; fly(d); F.grid.push(d); }
     ball = null; loose = 1; bursts++; Object.assign(touch, { R0: R, least: R, grab: null }); F.ring(x, y); if (navigator.vibrate) navigator.vibrate(18);
   }
 

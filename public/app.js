@@ -78,7 +78,7 @@ function fitDraft(e) { e.style.height = "auto"; e.style.height = Math.min(e.scro
 function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll("#draft,#pdraft").forEach(fitDraft); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
 
 function render() {
-  if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
+  if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you play with the dots; the page is drawn again when you let go
   document.body.classList.toggle("planning", !!S.plan && S.view === "work");
   if (!S.dpick && !S.dayFor && !S.adding) S.cal = "";
   const app = $("#app"); S.day = addDays(0); S.eve = evening();

@@ -2,7 +2,7 @@
 // My Work on a phone when nothing is due today: every task you finished is a dot, the oldest in the middle and the newest on the outside.
 // The last 7 days stand out (yellow in dark, black in light) and are counted above the circle.
 // Tap a dot to see the name of its task, in the circle or after a burst.
-// You can play with it like the dots in the open task: tap next to them = ring, move = grab and push, with as many fingers as you like, but no writing here (dotField in dots.js). It always springs back.
+// You can play with it like the dots in the open task: tap next to them = ring, move = grab and push, with as many fingers as you like (dotField in dots.js). It always springs back.
 // Squeeze the dots together and they become 1 big dot (squeeze.js): pull it, or keep squeezing, and it bursts into more dots.
 // Squeeze and burst 2 times in a row and it becomes a ball game with your tasks as the targets (game.js).
 // It hides when less than 220 px is free. Loaded after dots.js, squeeze.js and game.js, before app.js; styles are in phone.css.
@@ -18,7 +18,7 @@ const winDots = (() => {
     size(el) { const tabs = document.querySelector(".tabs"), h = Math.max(0, Math.floor(tabs.getBoundingClientRect().top - el.parentNode.getBoundingClientRect().top - scrollY - 14)); if (Math.abs(h - parseFloat(el.style.height || 0)) > 8) el.style.height = h + "px"; },
     layout(W, H) {
       const all = Math.max(130, Math.ceil(list.length * 1.25)); cx = W / 2; cy = HEAD + (H - HEAD - 4) / 2; c = Math.min(W / 2 - 10, (H - HEAD - 4) / 2 - 8) / Math.sqrt(all);
-      const grid = Array.from({ length: all }, (_, i) => { const r = c * Math.sqrt(i + .5), a = i * TURN; return { r, a, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, x0: 0, task: list[i] && list[i].id, col: !list[i] ? "dot" : recent(list[i].day) ? "new" : "old" }; });
+      const grid = Array.from({ length: all }, (_, i) => { const r = c * Math.sqrt(i + .5), a = i * TURN; return { r, a, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, task: list[i] && list[i].id, col: !list[i] ? "dot" : recent(list[i].day) ? "new" : "old" }; });
       hide(); game.stop(); play.fresh(W, H, { x: cx, y: cy, r: c * Math.sqrt(list.length) + 14, top: HEAD, size: c * .4 }); return grid;
     },
     move(grid, now, still) { if (!born) born = now; if (!still) for (const d of grid) if (!d.bit || d.goal) { const a = d.a + (now - born) * .02, [x, y] = d.goal || [cx + Math.cos(a) * d.r, cy + Math.sin(a) * d.r]; if (d.hop) { d.dx += d.x - x; d.dy += d.y - y; d.hop = false; } d.x = x; d.y = y; } }, // hop: to a new place, but it travels there
