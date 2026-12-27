@@ -215,4 +215,21 @@ ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400)
   await t('masterkey','recent_changes',{nightly:true,saved:'copy.json'}); const st=(await x(me,'all')).d.backup; ok('site knows the last copy',st&&st.file==='copy.json'&&(await x(S,'all')).d.backup===undefined,st);
   ok('next round has only new tasks',(await t('masterkey','nightly')).new_tasks.length===0);
 }
+// no old news: a big change names the other tasks it touches, until each one is answered
+{ const add=async(title,o={})=>{const d=await t('masterkey','add_tasks',{tasks:[{title,project:'Majlis',different:'Only for this test, not real work',...o}]});return d.added[0].id}, up=(id,o)=>t('masterkey','update_task',{id,...o}), rel=d=>(d.related?.tasks||[]).map(z=>z.id);
+  const g=await add('Finish the garden blueprint',{steps:[{t:'Send the gardeners the blueprint files'},{t:'Collect replies'}]}), w=await add('Answer the gardener questionnaire',{after:g,now:'Waiting.'}), n=await add('Planting timetable from Omar',{owner:'Omar',now:'Waiting for the garden blueprint.'}), z=await add('Renew the parking permit'), o=await add('Finish the garden blueprint in Oman',{project:'Other place'});
+  ok('small change names nothing',!(await up(g,{priority:'high'})).related&&!(await up(g,{add_note:'Small note'})).related);
+  let d=await up(g,{steps:[{t:'Send the gardeners the blueprint files',done:true},{t:'Collect replies'}],now:'The blueprint is with the gardeners.'}); ok('big change names what it touches',rel(d).includes(w)&&rel(d).includes(n)&&!rel(d).includes(z)&&!rel(d).includes(o)&&!rel(d).includes(g),rel(d));
+  ok('it says why',/Step done: Send the gardeners/.test(d.related.tasks.find(q=>q.id===n).look_again_because));
+  ok('fixing it is the answer, with no new round',!(await up(n,{now:'Omar has the blueprint. No timetable yet.'})).related);
+  const list=async()=>(await t('masterkey','look_again',{project:'Majlis'})).tasks, on=async id=>!!(await list()).find(q=>q.id===id)?.look_again_because;
+  ok('fixed one is off, the other stays on',!(await on(n))&&await on(w)); ok('marked ones first',!!(await list())[0].look_again_because);
+  await up(w,{add_note:'A note is no answer'}); ok('a note is no answer',await on(w));
+  ok('still right needs a reason',!!(await t('masterkey','look_again',{still_right:[{id:w,why:'ok'}]})).err&&await on(w));
+  await t('masterkey','update_task',{id:w,still_right:'The questions still wait for the replies.'}); ok('still right clears it',!(await on(w)));
+  await x(me,`tasks/${g}`,'PATCH',{status:'done'}); ok('his own tap marks too',await on(w)); ok('done task leaves the list',!(await list()).some(q=>q.id===g));
+  await up(w,{status:'hold'}); ok('one that moved is answered',!(await on(w)));
+  ok('other projects not yet',!(await up(o,{status:'check'})).related&&!!(await t('masterkey','look_again',{project:'Other place'})).err); const om=(await x(me,'team','POST',{name:'Omar'})).d, O=(await x('','login','POST',{password:om.key})).c; await x(me,'projects/Majlis/share','POST',{name:'Omar',on:true}); await up(w,{status:'todo'}); await x(me,`tasks/${g}`,'PATCH',{status:'doing'});
+  const seen=await x(O,'all'), his2=await t(om.key,'update_task',{id:n,status:'doing',now:'Omar started on the blueprint.'}); ok('colleagues get none of it',await on(w)&&seen.s===200&&seen.d.tasks.some(q=>q.id===n)&&!/look_again|related/.test(JSON.stringify(seen.d)+JSON.stringify(his2))&&his2.status==='doing'&&!!(await t(om.key,'look_again',{project:'Majlis'})).err,his2);
+}
 console.log(fails ? `${fails} failed` : 'All passed'); process.exit(fails ? 1 : 0);
