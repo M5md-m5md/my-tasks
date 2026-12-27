@@ -717,8 +717,6 @@ a.sitem{text-decoration:none}
 .panel.bare .pchip input,.panel.bare button.pchip span{height:20px;line-height:20px;margin:0;padding:0;display:block}
 
 /* Search */
-.findbtn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--ink);background:var(--card);border:1px solid var(--gline)}
-.findbtn svg{width:20px;height:20px}
 .veil.sveil{align-items:flex-start}
 .panel.spanel{align-self:flex-start;width:min(680px,100%);max-height:100%}
 .sbox{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 18px;border-bottom:1px solid var(--line);flex:none}
@@ -740,7 +738,6 @@ a.sitem{text-decoration:none}
   .sres .task:not(.fhit) .rt{flex-basis:100%}
 }
 @media (min-width:900px){
-  .findbtn{display:none}
   .veil.sveil{padding-top:9vh;padding-bottom:9vh}
   .side .sfind{background:var(--chip);margin-bottom:10px}
   .side .sfind kbd{font:inherit;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 7px}
@@ -3224,8 +3221,8 @@ document.addEventListener("click", e => {
 });
 </script>
 <script>"use strict";
-// The lists: My Work (cards on top for what is late or has no date, then today in your order, the rest folded) and Waiting (late first, then people).
-// The phone page of My Work is here; workView() in app.js lays out the same parts on a laptop, and waitingView() does both sizes.
+// The lists: My Work (cards on top for what is late or has no date, then today in your order, the rest folded) and, on a laptop, Waiting (late first, then people).
+// The phone page of My Work is here; workView() in app.js lays out the same parts on a laptop, and waitingView() is there too. A phone has no Waiting page: Search finds other people's tasks.
 // Loaded before app.js; styles are in phone.css and laptop.css.
 const inPf = t => !S.pf || t.project === S.pf;
 // Finished work that waits for your OK sits under its day, like any other task. With no day, it goes in the yellow card on top, with every other task of yours that has no date.
@@ -3274,14 +3271,16 @@ async function saveOrder(ids) {
   S.ordering--;
 }
 
-// What a card on top holds: "late" and "work" (no date) are yours, "waiting" (finished) and "nodate" are other people's, "p:Name" = what one project has for your OK
+// What a card on top holds: "late" and "work" (no date) are yours, "waiting" (finished) and "nodate" are other people's, "reply" = an answer for you on their task, "p:Name" = what one project has for your OK
 const isLate = t => !!t.due && t.due < addDays(0);
 // A task that looks like another one waits for your choice: Merge or Keep both
 const twinOf = t => t.twin && t.status !== "done" ? task(t.twin.id) : null;
 const theirNoDate = t => isGiven(t) && isOpen(t) && !canApprove(t) && !t.due;
-const okFor = where => where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where === "nodate" ? S.tasks.filter(t => theirNoDate(t) && inPf(t)).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
-const CARD = { twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"], nodate: ["needs a date", "need a date"] };
-const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "nodate" ? row(t, { sub: esc(whoText(t)), showDue: false }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
+// Claude answered you on a task you gave someone, like a reminder you asked for. On a phone this card is the only place that says so.
+const answered = t => newReply(t) && isGiven(t) && isOpen(t) && !canApprove(t);
+const okFor = where => where === "reply" ? S.tasks.filter(t => answered(t) && inPf(t)).sort(byDue) : where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where === "nodate" ? S.tasks.filter(t => theirNoDate(t) && inPf(t)).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
+const CARD = { reply: ["has a new reply", "have a new reply"], twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"], nodate: ["needs a date", "need a date"] };
+const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "nodate" || where === "reply" ? row(t, { sub: esc(whoText(t)), showDue: where === "reply" }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
 function okCard(list, where) {
   if (!list.length) return "";
   const open = S.okList === where, n = list.length, say = CARD[where] || ["needs your OK", "need your OK"];
@@ -3341,7 +3340,7 @@ function emptyLine(rest, ok) {
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
   if (S.seeDone) return head("My Work", scoreLine(), "", true) + scoreWhy() + doneView();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + (today.length ? "" : `<div class="wslot"></div>`);
 }
 // A task 2 people share shows under each of them, with the other name on it
@@ -3783,6 +3782,7 @@ function render() {
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
   const onRow = ae && ae.matches && ae.matches(".main .task[data-open]") ? [ae.dataset.open, rowsNow().indexOf(ae)] : null;
+  if (PHONE.matches && S.view === "waiting") S.view = "work"; // laptop only: a phone finds other people's tasks with Search
   const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
@@ -3797,7 +3797,7 @@ function render() {
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot${ME_NAME === "Muhammad" && (connCount().ask || connCount().broken) ? " warn" : ""}"></span>Connect Claude${ME_NAME === "Muhammad" && connCount().all ? `<em>${connCount().on} of ${connCount().all}</em>` : ""}</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
-    <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
+    <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}<button class="nv" data-act="search">${ICON.search}<span>Search</span></button></nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
   S.dayNew = false;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
@@ -3817,7 +3817,7 @@ function render() {
 }
 
 function head(title, sub, back, plus, extra = "") {
-  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}<button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found || S.plan);
@@ -3834,7 +3834,7 @@ function row(t, opts = {}) {
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
     t.status === "hold" && !opts.found && edit ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.card ? planBtn(t) : "",
-    opts.nudge && (PHONE.matches || t.waiting) ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
+    opts.nudge && t.waiting ? `<button class="nudge busy" data-nudge="${t.id}">Drafting…</button>` : "",
     proj && S.search ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join(""));
@@ -3952,7 +3952,7 @@ function waitingView(theirs) {
   const pool = theirs.filter(t => !canApprove(t) && inPf(t)); // what they finished waits for your OK in the card on top
   const main = okCard(okFor("waiting"), "waiting") + okCard(okFor("nodate"), "nodate") + waitList(pool) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), top = head("Waiting on others", "", "", true);
   const filter = `<div class="pwtop end">${projFilter(theirs)}</div>`;
-  return PHONE.matches ? top + filter + main : top + wide(filter + main, weekCard(pool, false) + peopleCard(pool, true));
+  return top + wide(filter + main, weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
   const cc = connCount(), top = cc.ask || cc.broken, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-act="menu">${cc.on} of ${cc.all} connected to Claude${cc.ask ? ` <em>${cc.ask} waiting for you</em>` : ""}</button>` : "";
@@ -4115,6 +4115,8 @@ function match(fields, words) {
   return { score, where };
 }
 const taskFields = t => [["", t.title], ["", t.project], ["", t.owner], ["", t.about], ["Your part", t.ask], ["Where it is", t.now], ["Next", t.next], ["Details", t.notes], ["Source", srcInfo(t).words], ["Chat", (t.msgs || []).map(m => m.text).join("\n")]];
+// On a phone, a person's name shows what that person has first, the late ones on top (this is where a phone finds what others owe you)
+const personIn = q => { const w = fold(q).trim(); return PHONE.matches && w.length > 1 ? [...new Set(S.tasks.filter(t => t.owner !== NOBODY).flatMap(others))].filter(n => fold(n).startsWith(w)).sort((a, b) => a.length - b.length)[0] || "" : ""; };
 const newest = (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""));
 const MAXHITS = 40;
 function searchResults() {
@@ -4126,11 +4128,12 @@ function searchResults() {
   }
   const hits = S.tasks.map(t => { const f = taskFields(t), m = String(t.id) === S.sq.trim().replace(/^#/, "") ? { score: 1e6, where: 0 } : match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
   const hitRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
+  const who = personIn(S.sq), theirs = who ? hits.filter(h => isOpen(h.t) && hasOwner(h.t, who)).sort((a, b) => byDue(a.t, b.t)) : [];
   const projects = S.projects.filter(p => match([["", p.name]], words));
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
   const files = S.projects.flatMap(p => (p.files || []).filter(x => match([["", x.title], ["", x.note]], words)).map(x => ({ ...x, project: p.name })));
-  const html = list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
-    list("Open tasks", hits.filter(h => isOpen(h.t)).map(hitRow)) +
+  const html = list(`${esc(poss(who))} open tasks`, theirs.map(hitRow)) + list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
+    list(theirs.length ? "Other open tasks" : "Open tasks", hits.filter(h => isOpen(h.t) && !theirs.includes(h)).map(hitRow)) +
     list("On hold", hits.filter(h => h.t.status === "hold").map(hitRow)) +
     list("Questions", questions.map(qRow)) +
     list("Files", files.map(x => `<a class="task fhit" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.files}<span class="body t">${mark(x.title, words)}</span><span class="pill">${esc(x.project)}</span></a>`)) +

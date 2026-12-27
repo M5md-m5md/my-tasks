@@ -94,6 +94,7 @@ function render() {
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
   const onRow = ae && ae.matches && ae.matches(".main .task[data-open]") ? [ae.dataset.open, rowsNow().indexOf(ae)] : null;
+  if (PHONE.matches && S.view === "waiting") S.view = "work"; // laptop only: a phone finds other people's tasks with Search
   const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
@@ -108,7 +109,7 @@ function render() {
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot${ME_NAME === "Muhammad" && (connCount().ask || connCount().broken) ? " warn" : ""}"></span>Connect Claude${ME_NAME === "Muhammad" && connCount().all ? `<em>${connCount().on} of ${connCount().all}</em>` : ""}</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
-    <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
+    <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}<button class="nv" data-act="search">${ICON.search}<span>Search</span></button></nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
   S.dayNew = false;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
@@ -128,7 +129,7 @@ function render() {
 }
 
 function head(title, sub, back, plus, extra = "") {
-  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}<button class="findbtn" data-act="search" aria-label="Search">${ICON.search}</button>${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}${plus ? `<button class="addbtn" data-act="add" aria-label="Add a task">+</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found || S.plan);
@@ -145,7 +146,7 @@ function row(t, opts = {}) {
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
     t.status === "hold" && !opts.found && edit ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.card ? planBtn(t) : "",
-    opts.nudge && (PHONE.matches || t.waiting) ? `<button class="nudge ${t.waiting ? "busy" : ""}" data-nudge="${t.id}">${t.waiting ? "Drafting…" : "Nudge"}</button>` : "",
+    opts.nudge && t.waiting ? `<button class="nudge busy" data-nudge="${t.id}">Drafting…</button>` : "",
     proj && S.search ? `<span class="pill">${esc(t.project)}</span>` : "",
     t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
   ].join(""));
@@ -263,7 +264,7 @@ function waitingView(theirs) {
   const pool = theirs.filter(t => !canApprove(t) && inPf(t)); // what they finished waits for your OK in the card on top
   const main = okCard(okFor("waiting"), "waiting") + okCard(okFor("nodate"), "nodate") + waitList(pool) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), top = head("Waiting on others", "", "", true);
   const filter = `<div class="pwtop end">${projFilter(theirs)}</div>`;
-  return PHONE.matches ? top + filter + main : top + wide(filter + main, weekCard(pool, false) + peopleCard(pool, true));
+  return top + wide(filter + main, weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
   const cc = connCount(), top = cc.ask || cc.broken, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-act="menu">${cc.on} of ${cc.all} connected to Claude${cc.ask ? ` <em>${cc.ask} waiting for you</em>` : ""}</button>` : "";
@@ -426,6 +427,8 @@ function match(fields, words) {
   return { score, where };
 }
 const taskFields = t => [["", t.title], ["", t.project], ["", t.owner], ["", t.about], ["Your part", t.ask], ["Where it is", t.now], ["Next", t.next], ["Details", t.notes], ["Source", srcInfo(t).words], ["Chat", (t.msgs || []).map(m => m.text).join("\n")]];
+// On a phone, a person's name shows what that person has first, the late ones on top (this is where a phone finds what others owe you)
+const personIn = q => { const w = fold(q).trim(); return PHONE.matches && w.length > 1 ? [...new Set(S.tasks.filter(t => t.owner !== NOBODY).flatMap(others))].filter(n => fold(n).startsWith(w)).sort((a, b) => a.length - b.length)[0] || "" : ""; };
 const newest = (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""));
 const MAXHITS = 40;
 function searchResults() {
@@ -437,11 +440,12 @@ function searchResults() {
   }
   const hits = S.tasks.map(t => { const f = taskFields(t), m = String(t.id) === S.sq.trim().replace(/^#/, "") ? { score: 1e6, where: 0 } : match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
   const hitRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
+  const who = personIn(S.sq), theirs = who ? hits.filter(h => isOpen(h.t) && hasOwner(h.t, who)).sort((a, b) => byDue(a.t, b.t)) : [];
   const projects = S.projects.filter(p => match([["", p.name]], words));
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
   const files = S.projects.flatMap(p => (p.files || []).filter(x => match([["", x.title], ["", x.note]], words)).map(x => ({ ...x, project: p.name })));
-  const html = list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
-    list("Open tasks", hits.filter(h => isOpen(h.t)).map(hitRow)) +
+  const html = list(`${esc(poss(who))} open tasks`, theirs.map(hitRow)) + list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
+    list(theirs.length ? "Other open tasks" : "Open tasks", hits.filter(h => isOpen(h.t) && !theirs.includes(h)).map(hitRow)) +
     list("On hold", hits.filter(h => h.t.status === "hold").map(hitRow)) +
     list("Questions", questions.map(qRow)) +
     list("Files", files.map(x => `<a class="task fhit" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.files}<span class="body t">${mark(x.title, words)}</span><span class="pill">${esc(x.project)}</span></a>`)) +
