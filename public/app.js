@@ -5,7 +5,7 @@ const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", d
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { cal: "", scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -80,6 +80,7 @@ function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.quer
 function render() {
   if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
   document.body.classList.toggle("planning", !!S.plan && S.view === "work");
+  if (!S.dpick && !S.dayFor && !S.adding) S.cal = "";
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.dayFor));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
@@ -367,10 +368,10 @@ const sameBox = () => (S.same || []).map(({ it, same }, i) => `<div class="twin"
 // When and how important, tapped before you save
 function addOpts() {
   const days = quickDays(), own = S.addDue && !days.some(d => d[1] === S.addDue), pr = S.addPrio || "medium";
-  return `<div class="addo" id="addo"><small>When</small><div class="addw">${days.map(([l, d]) => `<button type="button" class="${S.addDue === d ? "on" : ""}" aria-pressed="${S.addDue === d}" data-pw="addday" data-k="${d}">${l}</button>`).join("")}<label class="${own ? "on" : ""}">${own ? prettyDue(S.addDue) : "Date"}<input type="date" id="adddate" value="${esc(S.addDue)}" aria-label="Pick a date"></label></div>
+  return `<div class="addo" id="addo"><small>When</small><div class="addw">${days.map(([l, d]) => `<button type="button" class="${S.addDue === d ? "on" : ""}" aria-pressed="${S.addDue === d}" data-pw="addday" data-k="${d}">${l}</button>`).join("")}<button type="button" class="${own ? "on" : ""}" aria-expanded="${!!S.cal}" data-cal="${S.cal ? "" : calMonth(S.addDue)}">${own ? prettyDue(S.addDue) : "Date"}</button></div>${S.cal ? calendar(S.addDue, d => `data-pw="addday" data-k="${d}"`) : ""}
     <small>Priority</small><div class="addp">${PRIOS.map(([k, l]) => `<button type="button" class="${pr === k ? "on" : ""}" aria-pressed="${pr === k}" data-pw="addprio" data-k="${k}">${l}</button>`).join("")}</div></div>`;
 }
-const drawAddOpts = () => { const o = $("#addo"); if (o) o.outerHTML = addOpts(); };
+const drawAddOpts = () => { const o = $("#addo"); if (o) o.outerHTML = addOpts(); if (S.cal && $(".addo .cal")) $(".addo .cal").scrollIntoView({ block: "nearest" }); };
 function addSheet() {
   const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? S.added.length ? "Added" : "Not added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
   if (S.added) {
@@ -649,12 +650,22 @@ function panel(t) {
 function nextDow(dow, minAdd = 0) { const d = new Date(); d.setDate(d.getDate() + minAdd); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return iso(d); }
 // The last day picked on the calendar, for any task. It leaves the list once that day has passed.
 const recentDay = () => mem.lastDay >= addDays(0) ? [["Most recent", mem.lastDay]] : [];
+// Our own calendar. The iPhone's date field reports today as soon as it opens, so it saved a date nobody picked.
+// Here only a tap on a day counts. pick(day) gives the attributes of a day's button.
+function calendar(due, pick) {
+  const [y, m] = S.cal.split("-").map(Number), first = new Date(y, m - 1, 1), today = addDays(0), to = n => iso(new Date(y, m - 1 + n, 1)).slice(0, 7);
+  const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => iso(new Date(y, m - 1, i + 1)));
+  return `<div class="cal"><div class="calh"><button type="button" class="calb" data-cal="">‹ Back</button><b aria-live="polite">${first.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</b><button type="button" data-cal="${to(-1)}" aria-label="Month before">‹</button><button type="button" data-cal="${to(1)}" aria-label="Next month">›</button></div>
+    <div class="calg">${["M", "T", "W", "T", "F", "S", "S"].map(d => `<small aria-hidden="true">${d}</small>`).join("")}${days.map((d, i) => `<button type="button" class="${[d === due && "on", d === today && "now", d < today && "old"].filter(Boolean).join(" ")}" aria-label="${prettyDue(d)}" aria-pressed="${d === due}" ${d === today ? 'aria-current="date"' : ""} ${i ? "" : `style="grid-column:${(first.getDay() + 6) % 7 + 1}"`} data-calday ${pick(d)}>${i + 1}</button>`).join("")}</div></div>`;
+}
+const calMonth = due => (due > addDays(0) ? due : addDays(0)).slice(0, 7); // the month the calendar opens on
 // solo = opened from a row, with no open task behind it
 function datePick(t, solo) {
+  if (S.cal) return `<div class="dpick calp${solo ? " solo" : ""}" data-act="dpclose"><div class="dsheet" role="dialog" aria-label="Pick a date">${solo ? `<div class="dh">${esc(t.title)}</div>` : ""}${calendar(t.due, d => `data-due="${d}"`)}</div></div>`;
   const opts = [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ...recentDay()];
   return `<div class="dpick${solo ? ` solo${S.dayNew ? "" : " still"}` : ""}" data-act="dpclose"><div class="dsheet" role="dialog" aria-label="Pick a date"><div class="dh">${solo ? esc(t.title) : "Due date"}</div>
     ${opts.map(([l, d]) => `<button class="pko ${t.due === d ? "on" : ""}" data-due="${d}"><span>${l}</span><em>${prettyDue(d)}</em><i>${t.due === d ? "✓" : ""}</i></button>`).join("")}
-    <label class="pko custom"><span>Custom…</span><em>Pick on the calendar</em><i>›</i><input type="date" id="f-due" data-f="due" value="${esc(t.due)}" aria-label="Pick a date"></label>
+    <button class="pko" data-cal="${calMonth(t.due)}"><span>Custom…</span><em>Pick on the calendar</em><i>›</i></button>
     ${t.due ? `<button class="pko" data-due=""><span>No date</span><em></em><i></i></button>` : ""}</div></div>`;
 }
 function menu() {
@@ -871,7 +882,7 @@ function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
-  const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
+  const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due],[data-cal]");
   if (!el) return; const a0 = el.dataset.act;
   if (!el) return;
   if (el.dataset.ptab) { S.ptab = el.dataset.ptab; remember(); S.anim = "list"; return render(); }
@@ -892,6 +903,8 @@ document.addEventListener("click", async e => {
   }
   if (a0 === "dpick") { S.dpick = true; render(); return; }
   if (a0 === "dpclose" && e.target === el) { S.dpick = false; S.dayFor = 0; render(); return; }
+  if (el.dataset.cal !== undefined) { S.cal = el.dataset.cal; return S.adding ? drawAddOpts() : render(); }
+  if (el.dataset.calday !== undefined) { mem.lastDay = el.dataset.due; remember(); }
   if (el.dataset.due !== undefined && S.dayFor) return pickDay(el.dataset.due);
   if (el.dataset.due !== undefined && S.open) { S.dpick = false; return setDay(S.open, el.dataset.due, el.dataset.due ? `Due ${prettyDue(el.dataset.due)}` : "Date removed"); }
   if (a0 === "pick") { S.pick = el.dataset.kind; S.fresh = true; render(); S.fresh = false; return; }
@@ -932,8 +945,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
-  if (e.target.id === "adddate") { S.addDue = e.target.value; return drawAddOpts(); }
-  if (e.target.id === "f-due") { S.dpick = false; if (e.target.value) { mem.lastDay = e.target.value; remember(); if (S.dayFor) return pickDay(e.target.value); } } const f = e.target.dataset.f; if (f === "due" && S.open && e.target.value) setDay(S.open, e.target.value, "Due date changed"); else if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
+  const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
   if (e.target.id === "dq") { S.dq = e.target.value; $("#dres").innerHTML = doneResults(); return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }

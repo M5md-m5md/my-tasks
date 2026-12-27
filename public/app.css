@@ -476,8 +476,13 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .dsheet{width:100%;background:var(--solid);border-radius:24px 24px 0 0;padding:8px 10px 14px;display:grid;gap:2px;animation:sheet .22s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 30px rgb(0 0 0/.2)}
 .dh{font-size:13px;font-weight:650;color:var(--dim);padding:10px 14px 6px}
 .dsheet .pko em{font-weight:600;font-size:13px;min-width:0}
-.pko.custom{position:relative;cursor:pointer}
-.pko.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+/* the calendar: Custom on a task, Date on a new task */
+.dpick.calp,.dpick.calp .dsheet{animation:none}
+.calh{display:flex;align-items:center;gap:4px;padding:2px 4px 6px}.calh b{flex:1;font-size:16px;font-weight:650;text-align:center}
+.cal button{min-width:44px;min-height:44px;border-radius:14px;font-size:16px;font-weight:600;color:var(--ink);touch-action:manipulation}.calh button{font-size:22px}.cal .calb{font-size:15px;padding:0 8px;color:var(--dim)}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.calg small{text-align:center;font-size:13px;color:var(--dim);padding:4px 0}
+.cal .calg button{min-width:0}.cal .calg .old{color:var(--dim);font-weight:400}.cal .calg .now{box-shadow:inset 0 0 0 1.5px var(--dim)}.cal .calg .on{background:#F2D04B;color:#1D2023}
+.cal button:active{background:var(--chip)}@media(hover:hover){.cal button:not(.on):hover{background:var(--chip)}}.addo .cal{margin-bottom:8px}
 @media (min-width:900px){.dpick{align-items:center}.dsheet{width:360px;border-radius:22px}}
 .pchip.unset{background:transparent;border:1px dashed var(--line);color:var(--dim);font-weight:500}
 .pchip.unset input::placeholder{color:var(--dim)}
@@ -884,8 +889,7 @@ button,.task,.sitem,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-sel
 .addo{display:grid;gap:7px}.addo small{font-size:13.5px;color:var(--dim)}.addo .addp{margin-bottom:2px}
 .addw{display:flex;gap:6px;margin-bottom:7px}.addp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .addw>*,.addp>*{position:relative;flex:1 1 auto;display:grid;place-items:center;min-height:46px;padding:0 8px;border-radius:14px;background:var(--chip);font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer}
-.addo .on{background:#F2D04B;color:#1D2023}.addw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.addw :has(input:focus-visible),.addw input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.addo .on{background:#F2D04B;color:#1D2023}
 /* a message that did not leave yet */
 .nosend{margin:0;padding:6px 18px 0;font-size:14px;font-weight:600;color:var(--red)}.composer.sending{opacity:.55;pointer-events:none}
 

@@ -269,7 +269,7 @@ document.addEventListener("click", async e => {
     const to = document.getElementById("who-" + v) || $("#wlate"); return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }
   if (k === "road") { S.road = S.road === v ? "" : v; return render(); }
-  if (k === "addday") { S.addDue = S.addDue === v ? "" : v; return drawAddOpts(); }
+  if (k === "addday") { S.addDue = S.addDue === v ? "" : v; S.cal = ""; return drawAddOpts(); }
   if (k === "addprio") { S.addPrio = v === "medium" ? "" : v; return drawAddOpts(); }
   if (k === "oklist") { S.okList = S.okList === v ? "" : v; return render(); }
   if (k === "seedone") { S.seeDone = !!v; S.dq = ""; S.anim = "list"; window.scrollTo(0, 0); return render(); }
