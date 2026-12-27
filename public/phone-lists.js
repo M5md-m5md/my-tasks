@@ -277,8 +277,6 @@ document.addEventListener("click", async e => {
   if (k === "oklist") { S.okList = S.okList === v ? "" : v; return render(); }
   if (k === "seedone") { S.seeDone = !!v; S.dq = ""; S.anim = "list"; window.scrollTo(0, 0); return render(); }
   if (k === "dqx") { S.dq = $("#dq").value = ""; $("#dres").innerHTML = doneResults(); return $("#dq").focus(); }
-  if (k === "sqx") { S.sq = $("#sq").value = ""; $("#sres").innerHTML = searchResults(); window.scrollTo(0, 0); return $("#sq").focus(); }
-  if (k === "who") { S.sq = v; $("#sq").value = v; $(".main").classList.remove("enter"); $("#sres").innerHTML = searchResults(); return window.scrollTo(0, 0); }
   if (k === "sum") { S.showSum = !S.showSum; return render(); }
   if (k === "fold") { const f = S.folds || []; S.folds = f.includes(v) ? f.filter(x => x !== v) : [...f, v]; return render(); }
   if (k === "start") { S.run = S.seq = okFor(v).map(t => t.id); return openTask(S.seq[0]); }

@@ -1160,6 +1160,24 @@ html.kb .veil .stack{padding-bottom:0}html.kb .ghost{display:none}html.kb .veil 
 html.kb .op .opn:not(.sub) .ofoot{display:none}
 /* a short talk sits at the bottom, next to the writing box */
 .op .pchat{display:flex;flex-direction:column}.op .pchat>.thread{flex:none;margin-top:auto}
+/* the Search page (search.js): the box on top, then 1 flat list to the edges of the screen, on a plain sheet */
+.main:has(.spage){--sheet:light-dark(#F5F7F8,#25292D);padding-bottom:0!important}
+.stop{position:sticky;top:0;z-index:5;margin:-26px -16px 0;padding:14px 16px 12px;background:var(--page);display:flex;gap:10px}
+.sfld{flex:1;min-width:0;display:flex;align-items:center;gap:10px;height:50px;padding:0 4px 0 16px;border-radius:99px;background:light-dark(#F5F7F8,#2F3439)}
+.sfld:focus-within{box-shadow:0 0 0 1.5px light-dark(#8D969C,#7E868C)}
+.sfld svg{flex:none;width:21px;height:21px;color:var(--dim)}.sfld input{flex:1;min-width:0;height:50px;border:0;background:none;outline:none;padding:0;font-size:18px;color:var(--ink)}.sfld input::placeholder{color:var(--dim)}
+.sfld button{flex:none;width:44px;height:44px;font-size:22px;color:var(--dim)}.sfld input:placeholder-shown+button{display:none}
+.sout{flex:none;width:50px;height:50px;border-radius:50%;display:grid;place-items:center;background:light-dark(#F5F7F8,#2F3439);color:var(--ink)}.sout svg{width:22px;height:22px}
+.spage{margin:0 -16px;min-height:calc(100dvh - 76px);padding:10px 0 calc(110px + env(safe-area-inset-bottom));background:var(--sheet)}
+.sgr{padding:4px 0}.sgr+.sgr{border-top:1px solid light-dark(rgba(27,30,33,.1),rgba(255,255,255,.09))}
+.sln{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:3px 18px;text-align:start;color:var(--ink);text-decoration:none}.sln:active{background:light-dark(rgba(27,30,33,.06),rgba(255,255,255,.06))}
+.sln .face,.sico{flex:none;width:30px;height:30px;font-size:14px}.sico{display:grid;place-items:center;border-radius:9px;background:light-dark(#E3E7E9,#363B40);color:light-dark(#4F565B,#B9BFC4);font-weight:600}.sico svg{width:18px;height:18px}
+.sico.bare{background:none;color:var(--ink)}.sico.bare svg{width:23px;height:23px}
+.snm{flex:1;min-width:0}.snm b,.snm small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.snm b{font-size:17px;font-weight:450;letter-spacing:-.01em}.snm small{font-size:13.5px;color:var(--dim);margin-top:-1px}
+.sln em{flex:none;font-style:normal;font-size:14px;color:var(--dim)}.sln em.late{color:light-dark(#A3301D,#FF9C8A)}.sln>svg{flex:none;width:20px;height:20px;color:var(--dim)}
+.sln.past b,.sln.quiet b{color:var(--dim)}.shd b{font-weight:600}
+.spage mark{background:none;color:inherit;font-weight:700}
+.snone{margin:0;padding:22px 20px;font-size:17px;color:var(--dim)}
 
 }
 @media(min-width:900px){
@@ -3518,6 +3536,76 @@ document.addEventListener("click", async e => {
 });
 </script>
 <script>"use strict";
+// The Search page on a phone, his pick on 27 Dec 2026: like search in Slack. Full page, 1 flat list, 1 line per thing.
+// Before you type: recent searches, recent files, then the people and projects that changed last. While you type: people, projects and tasks in the same list.
+// Laptops keep the pop-up (searchSheet in app.js). Loaded before app.js; styles are at the end of phone.css.
+const SVG = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const CLOCK = SVG('<path d="M4.5 12a7.8 7.8 0 1 0 2.600-5.800L4.500 8.500"/><path d="M4.500 4.500v4h4M12 8v4.300l2.800 1.700"/>'), NEXT = SVG('<path d="M9.500 5.500L16 12l-6.500 6.500"/>'), TICK = SVG('<path d="M6 12.500l4 4 8-9"/>');
+// Kept on this device only, never sent
+let searched = []; try { searched = JSON.parse(localStorage.getItem("mt.searched")) || []; } catch (e) {}
+const keepSearches = l => { searched = l; try { localStorage.setItem("mt.searched", JSON.stringify(l)); } catch (e) {} };
+function noteSearch() { const q = (S.sq || "").trim(); if (q.length > 1) keepSearches([q, ...searched.filter(x => fold(x) !== fold(q))].slice(0, 12)); }
+
+// 1 line: a face or an icon, the name, and at most 1 short word on the right
+const sIcon = (svg, cls = "") => `<span class="sico ${cls}">${svg}</span>`;
+const sLine = (attr, icon, name, end = "", cls = "", sub = "") => `<button class="sln ${cls}" ${attr}>${icon}<span class="snm"><b>${name}</b>${sub ? `<small>${sub}</small>` : ""}</span>${end}</button>`;
+const sPerson = (n, words = []) => sLine(`data-sx="say" data-k="${esc(n)}"`, face(n), mark(n, words));
+const sProject = (p, words = []) => sLine(`data-sx="go" data-view="p:${esc(p.name)}"`, sIcon(ICON.projects), mark(p.name, words));
+const sFile = (x, words = []) => `<a class="sln" data-sx="file" href="${esc(x.url)}" target="_blank" rel="noopener">${sIcon(ICON.files)}<span class="snm"><b>${mark(x.title, words)}</b></span></a>`;
+function sTask(t, words = [], sub = "") {
+  const done = t.status === "done", late = isOpen(t) && isLate(t);
+  const end = done ? "Done" : t.status === "hold" ? "On hold" : canApprove(t) ? "Check" : t.due ? (t.due === addDays(0) ? "Today" : t.due === addDays(1) ? "Tomorrow" : short(t.due)) : "";
+  return sLine(`data-open="${t.id}"`, done ? sIcon(TICK) : ownersOf(t)[0] === NOBODY ? face(NOBODY) : face(ownersOf(t)[0]), mark(t.title, words), end ? `<em class="${late && !canApprove(t) ? "late" : ""}">${end}</em>` : "", done ? "past" : "", sub);
+}
+const sGroup = l => l.length ? `<div class="sgr">${l.join("")}</div>` : "";
+const allFiles = () => S.projects.flatMap(p => (p.files || []).map(x => ({ ...x, project: p.name }))).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
+// People and projects in 1 list, the one that changed last on top
+function sRecent() {
+  const seen = new Map(), open = S.tasks.filter(isOpen).sort(newest);
+  for (const t of open) { for (const n of others(t)) if (n !== NOBODY && !seen.has("n" + n)) seen.set("n" + n, sPerson(n)); if (!seen.has("p" + t.project)) seen.set("p" + t.project, sProject(proj(t.project))); }
+  return [...seen.values()];
+}
+function phoneResults() {
+  const q = (S.sq || "").trim(), words = queryWords(q), back = l => sLine('data-sx="list" data-k=""', sIcon(ICON.back, "bare"), l, "", "shd");
+  if (!words.length && S.sIn === "searches") return sGroup([back("Recent searches")]) + sGroup(searched.map(x => sLine(`data-sx="say" data-k="${esc(x)}"`, sIcon(CLOCK, "bare"), esc(x)))) + (searched.length ? sGroup([sLine('data-sx="forget"', sIcon("", "bare"), "Clear the list", "", "quiet")]) : "");
+  if (!words.length && S.sIn === "files") return sGroup([back("Recent files")]) + sGroup(allFiles().slice(0, 30).map(x => sFile(x)));
+  if (!words.length) return sGroup([searched.length ? sLine('data-sx="list" data-k="searches"', sIcon(CLOCK, "bare"), "Recent searches", NEXT) : "", allFiles().length ? sLine('data-sx="list" data-k="files"', sIcon(ICON.files, "bare"), "Recent files", NEXT) : ""].filter(Boolean)) + sGroup(sRecent());
+  const num = q.replace(/^#/, ""), hits = S.tasks.map(t => { const f = taskFields(t), m = String(t.id) === num ? { score: 1e6, where: 0 } : match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
+  const names = [...new Set(S.tasks.flatMap(others))].filter(n => n !== NOBODY && match([["", n]], words)), who = names.filter(n => fold(n).startsWith(fold(q))).sort((a, b) => a.length - b.length)[0];
+  // A person's name: what that person has comes first, the late ones on top
+  const theirs = who ? hits.filter(h => isOpen(h.t) && hasOwner(h.t, who)).sort((a, b) => byDue(a.t, b.t)) : [];
+  // A second small line only when the words are not in the name, the person or the project
+  const line = ({ t, f, where }) => sTask(t, words, where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : "");
+  const rest = hits.filter(h => !theirs.includes(h)), is = s => rest.filter(h => s.includes(h.t.status)).slice(0, MAXHITS).map(line);
+  const questions = (S.questions || []).filter(x => !x.archived && match([["", x.text], ["", `Q${x.id}`], ["", x.asked_by], ["", x.answer], ["", x.context]], words));
+  const html = sGroup([...names.filter(n => fold(n) !== fold(q)).map(n => sPerson(n, words)), ...S.projects.filter(p => match([["", p.name]], words)).map(p => sProject(p, words))]) +
+    sGroup(theirs.map(line)) + sGroup(is(["todo", "doing", "check"])) + sGroup(is(["hold"])) +
+    sGroup(questions.map(x => sLine(`data-q="${x.id}"`, sIcon("?"), mark(x.text, words)))) + sGroup(allFiles().filter(x => match([["", x.title], ["", x.note]], words)).map(x => sFile(x, words))) + sGroup(is(["done"]));
+  return html || `<p class="snone">Nothing found. Try fewer words.</p>`;
+}
+function searchPage() {
+  return `<div class="stop"><div class="sfld">${ICON.search}<input id="sq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search" aria-label="Search" value="${esc(S.sq || "")}"><button data-sx="clear" aria-label="Clear the words">×</button></div><button class="sout" data-sx="out" aria-label="Close search">${SVG('<path d="M6 6l12 12M18 6L6 18"/>')}</button></div><div class="spage" id="sres">${phoneResults()}</div>`;
+}
+// Opens in the same tap, so the keyboard comes up at once
+function goSearch() {
+  if (S.view !== "search") { S.sFrom = S.view; S.sq = ""; S.sIn = ""; S.sel = null; S.plan = null; S.view = "search"; S.anim = false; render(); }
+  window.scrollTo(0, 0); $("#sq").focus({ preventScroll: true });
+}
+const drawSearch = () => { $("#sres").innerHTML = phoneResults(); window.scrollTo(0, 0); };
+document.addEventListener("click", e => {
+  if (S.view !== "search" || !PHONE.matches) return;
+  const box = $("#sq"), el = e.target.closest("[data-sx]"), k = el && el.dataset.sx;
+  if (e.target.closest("#sres [data-open],#sres [data-q]") || k === "go" || k === "file") { noteSearch(); if (box) box.blur(); return; } // app.js opens it, without the keyboard over it
+  if (!el) return;
+  e.stopImmediatePropagation();
+  if (k === "out") { noteSearch(); if (box) box.blur(); S.view = S.sFrom || "work"; S.sq = ""; window.scrollTo(0, 0); return render(); }
+  if (k === "clear") { noteSearch(); S.sq = box.value = ""; drawSearch(); return box.focus(); }
+  if (k === "list") { S.sIn = el.dataset.k; if (S.sIn) box.blur(); return drawSearch(); }
+  if (k === "forget") { keepSearches([]); S.sIn = ""; return drawSearch(); }
+  if (k === "say") { S.sq = box.value = el.dataset.k; S.sIn = ""; noteSearch(); box.blur(); return drawSearch(); }
+}, true);
+</script>
+<script>"use strict";
 // The planner: 7 days on top, 1 day below. Drag to put the day in order, drop a task on a day to move it there, tap the bars to change the priority, or sort the whole day.
 // Select ticks several tasks (S.sel, shared with the project page) and shows the actions at the bottom.
 // S.plan is the open planner: { day, menu }. The order is saved by saveOrder and the dragging is in phone-lists.js; styles are at the end of app.css.
@@ -3783,12 +3871,14 @@ function render() {
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
   const onRow = ae && ae.matches && ae.matches(".main .task[data-open]") ? [ae.dataset.open, rowsNow().indexOf(ae)] : null;
   if (PHONE.matches && S.view === "waiting") S.view = "work"; // laptop only: a phone finds other people's tasks with Search
+  if (!PHONE.matches && S.view === "search") S.view = "work"; // a laptop has the pop-up
   const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
   if (v === "work") main = workView(mine);
   else if (v === "waiting") main = waitingView(theirs);
   else if (v === "projects") main = projectsView();
+  else if (v === "search") main = searchPage(); // search.js
   else if (v.startsWith("p:")) main = projectView(v.slice(2));
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
@@ -3797,7 +3887,7 @@ function render() {
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot${ME_NAME === "Muhammad" && (connCount().ask || connCount().broken) ? " warn" : ""}"></span>Connect Claude${ME_NAME === "Muhammad" && connCount().all ? `<em>${connCount().on} of ${connCount().all}</em>` : ""}</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
-    <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}<button class="nv" data-act="search">${ICON.search}<span>Search</span></button></nav>
+    <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}${nav("search", "Search", "search")}</nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
   S.dayNew = false;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
@@ -4115,8 +4205,6 @@ function match(fields, words) {
   return { score, where };
 }
 const taskFields = t => [["", t.title], ["", t.project], ["", t.owner], ["", t.about], ["Your part", t.ask], ["Where it is", t.now], ["Next", t.next], ["Details", t.notes], ["Source", srcInfo(t).words], ["Chat", (t.msgs || []).map(m => m.text).join("\n")]];
-// On a phone, a person's name shows what that person has first, the late ones on top (this is where a phone finds what others owe you)
-const personIn = q => { const w = fold(q).trim(); return PHONE.matches && w.length > 1 ? [...new Set(S.tasks.filter(t => t.owner !== NOBODY).flatMap(others))].filter(n => fold(n).startsWith(w)).sort((a, b) => a.length - b.length)[0] || "" : ""; };
 const newest = (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""));
 const MAXHITS = 40;
 function searchResults() {
@@ -4128,12 +4216,11 @@ function searchResults() {
   }
   const hits = S.tasks.map(t => { const f = taskFields(t), m = String(t.id) === S.sq.trim().replace(/^#/, "") ? { score: 1e6, where: 0 } : match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
   const hitRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
-  const who = personIn(S.sq), theirs = who ? hits.filter(h => isOpen(h.t) && hasOwner(h.t, who)).sort((a, b) => byDue(a.t, b.t)) : [];
   const projects = S.projects.filter(p => match([["", p.name]], words));
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
   const files = S.projects.flatMap(p => (p.files || []).filter(x => match([["", x.title], ["", x.note]], words)).map(x => ({ ...x, project: p.name })));
-  const html = list(`${esc(poss(who))} open tasks`, theirs.map(hitRow)) + list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
-    list(theirs.length ? "Other open tasks" : "Open tasks", hits.filter(h => isOpen(h.t) && !theirs.includes(h)).map(hitRow)) +
+  const html = list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
+    list("Open tasks", hits.filter(h => isOpen(h.t)).map(hitRow)) +
     list("On hold", hits.filter(h => h.t.status === "hold").map(hitRow)) +
     list("Questions", questions.map(qRow)) +
     list("Files", files.map(x => `<a class="task fhit" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.files}<span class="body t">${mark(x.title, words)}</span><span class="pill">${esc(x.project)}</span></a>`)) +
@@ -4146,6 +4233,7 @@ function searchSheet() {
     <div class="sres" id="sres">${searchResults()}</div></section></div>`;
 }
 function openSearch() {
+  if (PHONE.matches) return goSearch();
   S.search = true; S.sq = ""; S.fresh = true; render();
   $("#sq").focus(); // same tap, so the phone keyboard opens too
 }
@@ -4588,6 +4676,7 @@ document.addEventListener("click", async e => {
     render(); return toast(`Claude will draft a follow-up to ${whoText(t)} for you`, () => unsendTask(t.id, true));
   }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
+  if (el.dataset.view === "search") return goSearch();
   if (el.dataset.view) {
     S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; S.plan = null; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
@@ -4639,7 +4728,7 @@ document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
   const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", owner: "Person changed" }[f] || "Saved"); });
-document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
+document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; if (S.view === "search") { S.sIn = ""; return drawSearch(); } $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
   if (e.target.id === "dq") { S.dq = e.target.value; $("#dres").innerHTML = doneResults(); return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
@@ -4649,7 +4738,7 @@ document.addEventListener("keydown", e => {
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
-    if (e.key === "Enter") { e.preventDefault(); const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
+    if (e.key === "Enter") { e.preventDefault(); if (S.view === "search") { noteSearch(); return e.target.blur(); } const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
   }
   if (e.key === "Enter" && e.target.classList && e.target.classList.contains("task") && e.target.dataset.open) { e.preventDefault(); return e.target.click(); }
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }

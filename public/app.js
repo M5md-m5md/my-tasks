@@ -95,14 +95,14 @@ function render() {
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
   const onRow = ae && ae.matches && ae.matches(".main .task[data-open]") ? [ae.dataset.open, rowsNow().indexOf(ae)] : null;
   if (PHONE.matches && S.view === "waiting") S.view = "work"; // laptop only: a phone finds other people's tasks with Search
-  if (!PHONE.matches && S.view === "search") S.view = "work"; // a phone has a Search page, a laptop the pop-up
+  if (!PHONE.matches && S.view === "search") S.view = "work"; // a laptop has the pop-up
   const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
   if (v === "work") main = workView(mine);
   else if (v === "waiting") main = waitingView(theirs);
   else if (v === "projects") main = projectsView();
-  else if (v === "search") main = searchView();
+  else if (v === "search") main = searchPage(); // search.js
   else if (v.startsWith("p:")) main = projectView(v.slice(2));
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
@@ -429,45 +429,27 @@ function match(fields, words) {
   return { score, where };
 }
 const taskFields = t => [["", t.title], ["", t.project], ["", t.owner], ["", t.about], ["Your part", t.ask], ["Where it is", t.now], ["Next", t.next], ["Details", t.notes], ["Source", srcInfo(t).words], ["Chat", (t.msgs || []).map(m => m.text).join("\n")]];
-// On a phone, a person's name shows what that person has first, the late ones on top (this is where a phone finds what others owe you)
-const personIn = q => { const w = fold(q).trim(); return PHONE.matches && w.length > 1 ? [...new Set(S.tasks.filter(t => t.owner !== NOBODY).flatMap(others))].filter(n => fold(n).startsWith(w)).sort((a, b) => a.length - b.length)[0] || "" : ""; };
 const newest = (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""));
 const MAXHITS = 40;
 function searchResults() {
   const words = queryWords(S.sq || "");
   const list = (label, rows, cls = "") => rows.length ? `<div class="sec">${label} <span class="n">${rows.length}</span></div><div class="list ${cls}">${rows.slice(0, MAXHITS).join("")}</div>${rows.length > MAXHITS ? `<p class="dhint">Showing the first ${MAXHITS}. Add a word to narrow it down.</p>` : ""}` : "";
-  if (!words.length && S.view === "search") return searchStart();
   if (!words.length) {
     const recent = S.tasks.filter(isOpen).sort(newest).slice(0, 6);
     return recent.length ? `<div class="sec">Recently updated</div><div class="list">${recent.map(t => row(t, { found: [], sub: esc(t.owner) })).join("")}</div>` : "";
   }
   const hits = S.tasks.map(t => { const f = taskFields(t), m = String(t.id) === S.sq.trim().replace(/^#/, "") ? { score: 1e6, where: 0 } : match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
-  // On the phone page: the same row as everywhere else, with the person on the line of the date
-  const why = ({ t, f, where }) => where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : "";
-  const hitRow = h => S.view === "search" ? row(h.t, { found: words, sub: why(h), at: theirs.includes(h) ? withLine(h.t, who) : nameOn(h.t, words) }) : popRow(h), popRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
-  const who = personIn(S.sq), theirs = who ? hits.filter(h => isOpen(h.t) && hasOwner(h.t, who)).sort((a, b) => byDue(a.t, b.t)) : [];
+  const hitRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
   const projects = S.projects.filter(p => match([["", p.name]], words));
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
   const files = S.projects.flatMap(p => (p.files || []).filter(x => match([["", x.title], ["", x.note]], words)).map(x => ({ ...x, project: p.name })));
-  const html = list(`${esc(poss(who))} open tasks`, theirs.map(hitRow)) + list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
-    list(theirs.length ? "Other open tasks" : "Open tasks", hits.filter(h => isOpen(h.t) && !theirs.includes(h)).map(hitRow)) +
+  const html = list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
+    list("Open tasks", hits.filter(h => isOpen(h.t)).map(hitRow)) +
     list("On hold", hits.filter(h => h.t.status === "hold").map(hitRow)) +
     list("Questions", questions.map(qRow)) +
     list("Files", files.map(x => `<a class="task fhit" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.files}<span class="body t">${mark(x.title, words)}</span><span class="pill">${esc(x.project)}</span></a>`)) +
     list("Done", hits.filter(h => h.t.status === "done").map(hitRow), "donelist");
   return html || `<div class="empty"><b>Nothing found</b><span>Try fewer words or a different one.</span></div>`;
-}
-// The Search page on a phone. Before you type: who has open tasks, the most late first, then what changed last
-const nameOn = (t, words = []) => t.owner && !(placed(t) && !isMine(t)) ? mark(whoText(t), words) : "";
-function searchStart() {
-  const open = S.tasks.filter(t => isOpen(t) && t.owner !== NOBODY), all = (S.folds || []).includes("ppl"), SHOW = 5;
-  const ppl = [...new Set(open.flatMap(others))].map(n => { const l = open.filter(t => hasOwner(t, n)); return [n, l.length, l.filter(t => isLate(t) && !canApprove(t)).length]; }).sort((a, b) => b[2] - a[2] || b[1] - a[1] || a[0].localeCompare(b[0]));
-  const recent = S.tasks.filter(isOpen).sort(newest).slice(0, 6);
-  return (ppl.length ? `<div class="sec">People</div><div class="list projs">${(all || ppl.length <= SHOW + 1 ? ppl : ppl.slice(0, SHOW)).map(([n, c, l]) => `<button class="prow" data-pw="who" data-k="${esc(n)}"><b>${esc(n)}</b><em>${c}</em>${l ? `<small><span class="late">${l} late</span></small>` : ""}</button>`).join("")}${ppl.length > SHOW + 1 ? `<button class="more" data-pw="fold" data-k="ppl" aria-expanded="${all}">${all ? "Show fewer" : `Show all ${ppl.length}`}</button>` : ""}</div>` : "") +
-    (recent.length ? `<div class="sec">Recently updated</div><div class="list">${recent.map(t => row(t, { found: [], at: nameOn(t) })).join("")}</div>` : "");
-}
-function searchView() {
-  return head("Search", "", "", true) + `<div class="sstick"><div class="dfind">${ICON.search}<input id="sq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Tasks, people, projects" aria-label="Search" value="${esc(S.sq || "")}"><button data-pw="sqx" aria-label="Clear">×</button></div></div><div id="sres">${searchResults()}</div>`;
 }
 function searchSheet() {
   return `<div class="veil sveil" data-act="close"><section class="panel spanel${S.fresh === true ? " opening" : ""}" role="dialog" aria-label="Search">
@@ -475,7 +457,7 @@ function searchSheet() {
     <div class="sres" id="sres">${searchResults()}</div></section></div>`;
 }
 function openSearch() {
-  if (PHONE.matches) { S.view = "search"; S.sq = ""; render(); return $("#sq").focus(); }
+  if (PHONE.matches) return goSearch();
   S.search = true; S.sq = ""; S.fresh = true; render();
   $("#sq").focus(); // same tap, so the phone keyboard opens too
 }
@@ -918,8 +900,8 @@ document.addEventListener("click", async e => {
     render(); return toast(`Claude will draft a follow-up to ${whoText(t)} for you`, () => unsendTask(t.id, true));
   }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
+  if (el.dataset.view === "search") return goSearch();
   if (el.dataset.view) {
-    if (el.dataset.view === "search") { if (S.view === "search") { window.scrollTo(0, 0); return $("#sq").focus(); } S.sq = ""; } // a second tap on Search opens the keyboard
     S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; S.plan = null; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
@@ -970,7 +952,7 @@ document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
   const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", owner: "Person changed" }[f] || "Saved"); });
-document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $(".main").classList.remove("enter"); $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; if (S.view === "search") window.scrollTo(0, 0); return; }
+document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; if (S.view === "search") { S.sIn = ""; return drawSearch(); } $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
   if (e.target.id === "dq") { S.dq = e.target.value; $("#dres").innerHTML = doneResults(); return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
@@ -980,7 +962,7 @@ document.addEventListener("keydown", e => {
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
-    if (e.key === "Enter") { e.preventDefault(); const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
+    if (e.key === "Enter") { e.preventDefault(); if (S.view === "search") { noteSearch(); return e.target.blur(); } const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
   }
   if (e.key === "Enter" && e.target.classList && e.target.classList.contains("task") && e.target.dataset.open) { e.preventDefault(); return e.target.click(); }
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }
