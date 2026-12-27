@@ -4,7 +4,7 @@
 // The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
 // One element is kept and put back after every render, so rings and ink go on when the page is drawn again. Loaded before app.js; styles are in phone.css.
 // dotField is the play itself. It makes the dots here and the circle of finished tasks (empty.js). Each one says where its dots sit (layout) and how they look (look). Without ink, moving at once pushes the dots too.
-// A dot may carry its own spring (k, drag), a place to lean to (ox, oy) and a size (s); step changes them before each frame and says how hard the fingers push. over draws on top of the dots. tap answers true when it used the tap, so no ring comes.
+// A dot may carry its own spring (k, drag), a place to lean to (ox, oy) and a size (s); step changes them before each frame and says how hard the fingers push. over draws on top of the dots. busy answers true when every frame must be drawn. tap answers true when it used the tap, so no ring comes.
 const dotField = o => {
   const FINE = 22 / 3, PEN = 9, STAY = 3, HOLD = .35, STILL = matchMedia("(prefers-reduced-motion: reduce)");
   const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
@@ -84,7 +84,7 @@ const dotField = o => {
     for (const q of ink.values()) { const a = shown(q); if (a > .01) dot(q.x, q.y, q.v * 3.5 * (.5 + a * .5), col.ink, a); }
   }
   function push(dt) {
-    const hard = o.step ? o.step({ grid, fingers: [...fingers.values()], ring: (x, y) => rings.push({ x, y, t: now }), dt, W, H }) : 1, on = hard > 0 ? [...fingers.values()].filter(pushing) : []; for (const f of on) f.grip = mix(f.grip, 1, Math.min(1, dt * 8)); let moving = on.length > 0;
+    const hard = o.step ? o.step({ grid, fingers: [...fingers.values()], ring: (x, y) => rings.push({ x, y, t: now }), dt, W, H }) : 1, on = hard > 0 ? [...fingers.values()].filter(pushing) : []; for (const f of on) f.grip = mix(f.grip, 1, Math.min(1, dt * 8)); let moving = on.length > 0 || !!(o.busy && o.busy());
     for (const d of grid) {
       for (const f of on) { const x = d.x + d.dx - f.x, y = d.y + d.dy - f.y, l = Math.hypot(x, y) || 1, k = Math.exp(-l * l / 3400) * f.grip * hard; d.dx += f.dx * k * .8; d.dy += f.dy * k * .8; d.vx += x / l * k * 420 * dt; d.vy += y / l * k * 420 * dt; }
       const k = d.k || 16, drag = d.drag || 4.6; d.vx += (((d.ox || 0) - d.dx) * k - d.vx * drag) * dt; d.vy += (((d.oy || 0) - d.dy) * k - d.vy * drag) * dt; d.dx += d.vx * dt; d.dy += d.vy * dt;

@@ -7,22 +7,22 @@
 const squeeze = () => {
   const LIMIT = 220, ADD = 110, STAY = 6, OPEN = 8, TIGHT = .9; // STAY, OPEN: quiet seconds before the small dots leave and the big dot opens. TIGHT: seconds of squeezing the big dot before it bursts
   const clamp = v => Math.max(0, Math.min(1, v)), mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
-  let ball = null, spots = [], size = 5, roof = 5, touch = { n: 0 }, quiet = 0, loose = 0; // touch = how the fingers stood when the last one came or went; loose = 1 right after a burst, then back to 0
+  let ball = null, spots = [], size = 5, roof = 5, touch = { n: 0 }, quiet = 0, loose = 0, bursts = 0; // touch = how the fingers stood when the last one came or went; loose = 1 right after a burst, then back to 0
 
   // Places for the small dots: all over the space around the circle, the lowest first
   function fresh(W, H, circle) {
-    ball = null; loose = 0; size = circle.size; roof = circle.top; spots = []; const gap = 21;
+    ball = null; loose = bursts = 0; size = circle.size; roof = circle.top; spots = []; const gap = 21;
     for (let y = H - 10; y > circle.top; y -= gap) for (let x = 12; x < W - 6; x += gap) { const s = { x: x + rnd(-9, 9), y: y + rnd(-11, 5) }; if (Math.hypot(s.x - circle.x, s.y - circle.y) > circle.r) spots.push({ ...s, at: H - s.y + rnd(0, 90) }); }
     spots.sort((a, b) => a.at - b.at); spots.length = Math.min(LIMIT, spots.length);
   }
-  const stop = () => { ball = null; loose = 0; quiet = STAY; };
+  const stop = () => { ball = null; loose = bursts = 0; quiet = STAY; };
 
   function burst(F, all, x, y, R) {
     const have = all.filter(d => d.bit).length, reach = Math.hypot(F.W, F.H), from = ball ? ball.r * .6 : 0;
     const fly = d => { const px = d.x + d.dx - x, py = d.y + d.dy - y, a = ball || Math.hypot(px, py) < 4 ? rnd(0, 6.283) : Math.atan2(py, px) + rnd(-.3, .3), v = reach * rnd(.7, 2.6); if (ball) { const r = rnd(0, from); d.dx = x + Math.cos(a) * r - d.x; d.dy = y + Math.sin(a) * r - d.y; } d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v; d.s = 1; };
     all.forEach(fly);
     for (const s of spots.slice(have, have + ADD)) { const d = { x: s.x, y: s.y, bit: true, size: rnd(1.9, 4.2), col: ["ring", "ring", "new", "old"][Math.floor(Math.random() * 4)], dx: x - s.x, dy: y - s.y, vx: 0, vy: 0 }; fly(d); F.grid.push(d); }
-    ball = null; loose = 1; Object.assign(touch, { R0: R, least: R, grab: null }); F.ring(x, y); if (navigator.vibrate) navigator.vibrate(18);
+    ball = null; loose = 1; bursts++; Object.assign(touch, { R0: R, least: R, grab: null }); F.ring(x, y); if (navigator.vibrate) navigator.vibrate(18);
   }
 
   // Returns how hard the fingers push the dots away: 1 = as always, 0 = not at all
@@ -33,6 +33,7 @@ const squeeze = () => {
     quiet = n ? 0 : quiet + dt; loose = Math.max(0, loose - dt / 1.3);
 
     // the small dots leave one by one, or stay when you touch again
+    if (quiet > STAY && !ball) bursts = 0;
     if (quiet > STAY && !ball) for (let i = grid.length - 1; i >= 0; i--) { const d = grid[i]; if (!d.bit) continue; if (d.wait == null) d.wait = rnd(0, 1.6); if ((d.wait -= dt) < 0 && (d.s = (d.s == null ? 1 : d.s) - dt * 2) <= 0) grid.splice(i, 1); }
     else if (n) for (const d of all) if (d.bit && d.wait != null) { d.wait = null; d.s = 1; }
 
@@ -77,5 +78,7 @@ const squeeze = () => {
     const A = (side, out) => at(ax, ay, ra, 1, side, out), B = (side, out) => at(bx, by, rb, -1, side, out);
     g.beginPath(); g.moveTo(...A(1, 0)); g.bezierCurveTo(...A(1, h), ...B(1, h), ...B(1, 0)); g.lineTo(...B(-1, 0)); g.bezierCurveTo(...B(-1, h), ...A(-1, h), ...A(-1, 0)); g.fill();
   }
-  return { fresh, stop, step, over };
+  // The 2nd burst in a row, once its dots have flown out: time for the game (game.js)
+  const ready = () => bursts > 1 && !ball && loose < .45;
+  return { fresh, stop, step, over, ready };
 };
