@@ -1,6 +1,6 @@
 "use strict";
-// The lists: My Work (cards on top for what is late or has no date, then today in your order, the rest folded) and Waiting (late first, then people).
-// The phone page of My Work is here; workView() in app.js lays out the same parts on a laptop, and waitingView() does both sizes.
+// The lists: My Work (cards on top for what is late or has no date, then today in your order, the rest folded) and, on a laptop, Waiting (late first, then people).
+// The phone page of My Work is here; workView() in app.js lays out the same parts on a laptop, and waitingView() is there too. A phone has no Waiting page: Search finds other people's tasks.
 // Loaded before app.js; styles are in phone.css and laptop.css.
 const inPf = t => !S.pf || t.project === S.pf;
 // Finished work that waits for your OK sits under its day, like any other task. With no day, it goes in the yellow card on top, with every other task of yours that has no date.
@@ -49,14 +49,16 @@ async function saveOrder(ids) {
   S.ordering--;
 }
 
-// What a card on top holds: "late" and "work" (no date) are yours, "waiting" (finished) and "nodate" are other people's, "p:Name" = what one project has for your OK
+// What a card on top holds: "late" and "work" (no date) are yours, "waiting" (finished) and "nodate" are other people's, "reply" = an answer for you on their task, "p:Name" = what one project has for your OK
 const isLate = t => !!t.due && t.due < addDays(0);
 // A task that looks like another one waits for your choice: Merge or Keep both
 const twinOf = t => t.twin && t.status !== "done" ? task(t.twin.id) : null;
 const theirNoDate = t => isGiven(t) && isOpen(t) && !canApprove(t) && !t.due;
-const okFor = where => where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where === "nodate" ? S.tasks.filter(t => theirNoDate(t) && inPf(t)).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
-const CARD = { twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"], nodate: ["needs a date", "need a date"] };
-const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "nodate" ? row(t, { sub: esc(whoText(t)), showDue: false }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
+// Claude answered you on a task you gave someone, like a reminder you asked for. On a phone this card is the only place that says so.
+const answered = t => newReply(t) && isGiven(t) && isOpen(t) && !canApprove(t);
+const okFor = where => where === "reply" ? S.tasks.filter(t => answered(t) && inPf(t)).sort(byDue) : where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where === "nodate" ? S.tasks.filter(t => theirNoDate(t) && inPf(t)).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
+const CARD = { reply: ["has a new reply", "have a new reply"], twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"], nodate: ["needs a date", "need a date"] };
+const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "nodate" || where === "reply" ? row(t, { sub: esc(whoText(t)), showDue: where === "reply" }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
 function okCard(list, where) {
   if (!list.length) return "";
   const open = S.okList === where, n = list.length, say = CARD[where] || ["needs your OK", "need your OK"];
@@ -116,7 +118,7 @@ function emptyLine(rest, ok) {
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
   if (S.seeDone) return head("My Work", scoreLine(), "", true) + scoreWhy() + doneView();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + (today.length ? "" : `<div class="wslot"></div>`);
 }
 // A task 2 people share shows under each of them, with the other name on it
