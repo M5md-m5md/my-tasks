@@ -146,14 +146,25 @@ function typingStep() {
   [...box.children].forEach(e => e.id === "stepf" || e.remove()); box.prepend(...[...next.firstChild.children].filter(e => e.id !== "stepf"));
   dots.mount(); seeStep(); return true;
 }
-// Above the keyboard: the card takes the space that is left, and scrolls to the box
+// The keyboard: an iPhone does not make the page shorter, it slides the page up and hides the top. So every pop-up gets the space that is left (--vt = where it starts, --vh = how high), and html.kb tells phone.css that the keyboard is open.
+function keyboard() {
+  const v = window.visualViewport, root = document.documentElement, i = document.activeElement; if (!v) return;
+  root.style.setProperty("--vt", v.offsetTop + "px"); root.style.setProperty("--vh", v.height + "px");
+  const typing = i && i.matches("textarea,input:not([type=checkbox],[type=radio],[type=file],[type=date],[type=button])");
+  const on = !!(PHONE.matches && typing && v.scale < 1.05 && Math.max(root.clientHeight, innerHeight) - v.height > 120), new1 = on && !root.classList.contains("kb");
+  root.classList.toggle("kb", on);
+  if (!on) return;
+  if (new1 && i.id === "draft") { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; } // the newest message sits right above the box
+  const box = i.closest(".pb"); if (box) { const a = i.getBoundingClientRect(), b = box.getBoundingClientRect(); if (a.bottom + 10 > b.bottom) box.scrollTop += Math.min(a.bottom + 10 - b.bottom, a.top - b.top - 6); }
+}
+// A step you type: the card and the list scroll to the box
 function seeStep() {
-  const i = stepBox(), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
-  if (v) { h.setProperty("--vt", v.offsetTop + "px"); h.setProperty("--vh", v.height + "px"); }
+  const i = stepBox(); if (!i) return;
   for (const o of [i.closest(".slist"), i.closest(".obody")]) if (o) { const d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d; }
 }
-if (window.visualViewport) for (const k of ["resize", "scroll"]) visualViewport.addEventListener(k, seeStep);
-let stepAt = 0; document.addEventListener("focusin", () => { stepAt = Date.now(); seeStep(); });
+if (window.visualViewport) for (const k of ["resize", "scroll"]) visualViewport.addEventListener(k, () => { keyboard(); seeStep(); });
+let stepAt = 0; document.addEventListener("focusin", () => { stepAt = Date.now(); keyboard(); seeStep(); });
+document.addEventListener("focusout", () => setTimeout(keyboard, 60));
 document.addEventListener("input", e => { if (e.target.id === "stepi") M.words[e.target.dataset.id] = e.target.value; });
 document.addEventListener("focusout", e => {
   if (e.target.id !== "stepi") return;
@@ -198,5 +209,5 @@ document.addEventListener("click", e => {
   if (k === "back") { stopRec(); if (task(S.open).news) markSeen(task(S.open)); return show({ pg: "" }, " inl"); }
   if (task(S.open).news) markSeen(task(S.open));
   show({ pg: "chat", sheet: "" }, " inr");
-  if (k === "change") { const d = $("#draft"); d.placeholder = changeHint(); d.focus(); }
+  if (k === "change") { const d = $("#draft"); d.placeholder = changeHint(); d.focus({ preventScroll: true }); }
 });

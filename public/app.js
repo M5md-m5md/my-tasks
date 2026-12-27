@@ -568,11 +568,11 @@ function srcBody(t) {
 }
 // The chat side tells the task's story like a real chat: what started it, what changed, every update, and the real messages
 function noteUps(notes) {
-  const out = []; let inUps = false;
+  const out = []; let inUps = false, last = ""; // a line with no date of its own belongs to the line before it, so an old line never shows as news
   String(notes || "").split("\n").map(x => x.trim()).filter(Boolean).forEach(l => {
     if (/^updates:?$/i.test(l)) { inUps = true; return; }
     const m = l.match(/^(\d{4}-\d{2}-\d{2}):\s*(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)\w*\s+\d{1,2}\s+\w{3}\w*:\s*)?(.*)$/);
-    if (m) out.push([m[1], m[2]]); else if (inUps && !/^links?:/i.test(l)) out.push(["", l.replace(/^[-•]\s*/, "")]);
+    if (m) out.push([last = m[1], m[2]]); else if (inUps && !/^links?:/i.test(l)) out.push([last, l.replace(/^[-•]\s*/, "")]);
   });
   return out;
 }
@@ -606,7 +606,7 @@ function story(t) {
     const ev = { at: h.at, by: h.by, move: /^\w+ moved it to \w[\w ]*\.$/.test(l), html: `<div class="evt">${esc(l)} <small>${tm(h.at)}</small></div>` };
     if (lastEv && lastEv.move && ev.move && lastEv.by === ev.by && iso(new Date(lastEv.at)) === iso(new Date(ev.at)) && items[items.length - 1] === lastEv) items[items.length - 1] = ev; else items.push(ev);
     lastEv = ev; });
-  noteUps(t.notes).forEach(([d, x]) => items.push({ at: d ? d + "T08:00:00Z" : t.updated || start, html: `<div class="msg ai story"><div class="bub">${linkify(esc(x))}</div><small>Claude · update</small></div>` }));
+  noteUps(t.notes).forEach(([d, x]) => items.push({ at: d ? d + "T08:00:00Z" : start, html: `<div class="msg ai story"><div class="bub">${linkify(esc(x))}</div><small>Claude · update</small></div>` }));
   (t.msgs || []).forEach(m => items.push({ at: m.at, html: `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${linkify(esc(m.text)).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${tm(m.at)}</small></div>` }));
   items.forEach((x, i) => x.i = i);
   items.sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.i - b.i);

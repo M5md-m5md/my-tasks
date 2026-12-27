@@ -158,3 +158,10 @@ button.plink{padding-inline-end:13px}.plink::after{content:"";position:absolute;
 .snote{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-size:15px;color:var(--q);text-align:start;width:100%;min-width:0}.snote span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.op .snote svg{flex:none;width:18px;height:18px}
 .ofoot>*{min-width:0}
 .op .obody>.obig{order:2;margin-top:auto;padding-top:12px;display:grid;gap:10px}
+/* the keyboard is open (keyboard() in phone.js): every pop-up fits between the top and the keyboard, with its top bar in view and the writing box right above the keys */
+html.kb .veil{top:var(--vt)!important;bottom:auto!important;height:var(--vh)!important;padding-bottom:8px!important;box-shadow:0 100vh 0 light-dark(rgba(25,30,35,.3),rgba(0,0,0,.5))}
+html.kb .veil.op{box-shadow:0 100vh 0 var(--page)}
+html.kb .veil .stack{padding-bottom:0}html.kb .ghost{display:none}html.kb .veil .panel{max-height:100%!important}
+html.kb .op .opn:not(.sub) .ofoot{display:none}
+/* a short talk sits at the bottom, next to the writing box */
+.op .pchat{display:flex;flex-direction:column}.op .pchat>.thread{flex:none;margin-top:auto}
