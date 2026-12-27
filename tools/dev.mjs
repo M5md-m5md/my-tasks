@@ -1,4 +1,4 @@
-// Local test server that behaves like Vercel: static files from public/, plus the two rewrites.
+// Local test server that behaves like Vercel: static files from public/, plus its rewrites.
 // Run: APP_PASSWORD=test MCP_KEY=localkey node tools/dev.mjs   → http://localhost:3000
 import http from "node:http";
 import { readFile } from "node:fs/promises";
@@ -16,7 +16,7 @@ http.createServer(async (req, res) => {
     const out = await fn[req.method](r);
     res.writeHead(out.status, Object.fromEntries(out.headers)); res.end(Buffer.from(await out.arrayBuffer())); return;
   }
-  const file = url.pathname === "/" ? "/index.html" : url.pathname;
+  const file = /^\/(\d+)?$/.test(url.pathname) ? "/index.html" : url.pathname;
   try { const b = await readFile(join("public", file)); res.writeHead(200, { "Content-Type": types[extname(file)] || "application/octet-stream" }); res.end(b); }
   catch { res.writeHead(404); res.end("Not found"); }
 }).listen(3000, () => console.log("http://localhost:3000"));

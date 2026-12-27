@@ -984,3 +984,8 @@ body.planning .tabs{display:none}
 .pacts{position:relative;display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px;border-radius:24px;background:light-dark(#fff,#34383E);box-shadow:0 14px 34px rgb(0 0 0/.3)}
 .pacts button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:54px;font-size:13.5px;font-weight:550;color:var(--ink)}.pacts button:disabled{opacity:.38}.pacts svg{width:22px;height:22px}.pacts .sd{width:16px;height:16px;margin:3px;background:#4A7BD0}
 @media(min-width:900px){.picks .pfoot{position:sticky;bottom:20px}.planp .pacts{max-width:460px}.pacts button{cursor:pointer;border-radius:18px}.pacts button:not(:disabled):hover{background:var(--chip)}.main .task:has(>.cbx):has(>.p3) .rt{padding-inline-start:0}.main .picks .task{align-items:center}}
+/* the number of a task, next to its project: a tap copies the link. The tap area is bigger than what you see */
+.tno{flex:none;position:relative;display:inline-flex;align-items:center;gap:4px;font:inherit;font-weight:500;line-height:inherit;color:inherit;font-variant-numeric:tabular-nums}
+.tno::after{content:"";position:absolute;z-index:1;inset:-14px -14px -10px -8px}
+.tno svg,.lp .tno svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+@media(hover:hover){.tno:hover{color:var(--ink)}}

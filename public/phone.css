@@ -134,7 +134,8 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 /* the open task: every section has 1 place and 1 size, on every task */
 .op .opn:not(.sub) .ohead{min-height:56px;padding-top:8px}
 .op .opn:not(.sub) .obody{gap:0;padding-top:0}.op .opn:not(.sub) .obody>*{flex:none}.op .opn:not(.sub) .obody>.calm{flex:1 1 0}
-.opn:not(.sub) .oproj{margin:0 0 3px;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opn:not(.sub) .oproj{margin:0 0 3px;height:20px;line-height:20px;display:flex;gap:10px}
+.opn:not(.sub) .oproj>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .op .opn:not(.sub) .obody .ttl{height:60px;font-size:25px;line-height:30px;margin-bottom:12px;overflow:hidden}.op .obody .ttl.cut{overflow:auto!important}
 .opn:not(.sub) .oask{position:relative;height:138px;display:flex;flex-direction:column;gap:4px;padding:0 17px 14px}
 .opn:not(.sub) .oask small{flex:none;height:44px;display:flex;align-items:center;font-size:14px}

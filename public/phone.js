@@ -90,7 +90,7 @@ function mNotes(t, edit) {
 function mTask(t, edit) {
   const late = t.due && t.due < addDays(0) && isOpen(t), part = mPart(t), day = mDay(t.due), big = planBox(t) + twinBox(t) + tellLine(t);
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
-    <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
+    <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj"><span>${esc(t.project)}</span>${taskNo(t)}</p>${mTitle(t, edit)}
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small>${partLink(t, edit)}<p>${linkify(esc(part[2]))}</p></div>
       ${mSteps(t, edit)}${big ? `<div class="obig">${big}</div>` : ""}</div>
     <div class="ofoot">${mNotes(t, edit)}${mMain(t, edit)}

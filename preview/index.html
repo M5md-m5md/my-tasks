@@ -988,6 +988,11 @@ body.planning .tabs{display:none}
 .pacts{position:relative;display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px;border-radius:24px;background:light-dark(#fff,#34383E);box-shadow:0 14px 34px rgb(0 0 0/.3)}
 .pacts button{display:grid;justify-items:center;align-content:center;gap:4px;min-height:54px;font-size:13.5px;font-weight:550;color:var(--ink)}.pacts button:disabled{opacity:.38}.pacts svg{width:22px;height:22px}.pacts .sd{width:16px;height:16px;margin:3px;background:#4A7BD0}
 @media(min-width:900px){.picks .pfoot{position:sticky;bottom:20px}.planp .pacts{max-width:460px}.pacts button{cursor:pointer;border-radius:18px}.pacts button:not(:disabled):hover{background:var(--chip)}.main .task:has(>.cbx):has(>.p3) .rt{padding-inline-start:0}.main .picks .task{align-items:center}}
+/* the number of a task, next to its project: a tap copies the link. The tap area is bigger than what you see */
+.tno{flex:none;position:relative;display:inline-flex;align-items:center;gap:4px;font:inherit;font-weight:500;line-height:inherit;color:inherit;font-variant-numeric:tabular-nums}
+.tno::after{content:"";position:absolute;z-index:1;inset:-14px -14px -10px -8px}
+.tno svg,.lp .tno svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+@media(hover:hover){.tno:hover{color:var(--ink)}}
 
 @media(max-width:899px){
 /* The open task on the phone. Markup is in phone.js. Loaded only on screens up to 899px wide. */
@@ -1126,7 +1131,8 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 /* the open task: every section has 1 place and 1 size, on every task */
 .op .opn:not(.sub) .ohead{min-height:56px;padding-top:8px}
 .op .opn:not(.sub) .obody{gap:0;padding-top:0}.op .opn:not(.sub) .obody>*{flex:none}.op .opn:not(.sub) .obody>.calm{flex:1 1 0}
-.opn:not(.sub) .oproj{margin:0 0 3px;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opn:not(.sub) .oproj{margin:0 0 3px;height:20px;line-height:20px;display:flex;gap:10px}
+.opn:not(.sub) .oproj>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .op .opn:not(.sub) .obody .ttl{height:60px;font-size:25px;line-height:30px;margin-bottom:12px;overflow:hidden}.op .obody .ttl.cut{overflow:auto!important}
 .opn:not(.sub) .oask{position:relative;height:138px;display:flex;flex-direction:column;gap:4px;padding:0 17px 14px}
 .opn:not(.sub) .oask small{flex:none;height:44px;display:flex;align-items:center;font-size:14px}
@@ -1210,7 +1216,7 @@ html.kb .op .opn:not(.sub) .ofoot{display:none}
 .lp button svg{width:18px;height:18px}
 .lp button:disabled{cursor:default}
 .lleft{position:relative;display:flex;flex-direction:column;min-height:0;padding:22px 26px}
-.lproj{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--q);display:flex;align-items:center;gap:10px;min-height:32px}.lproj>span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lproj{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--q);display:flex;align-items:center;gap:10px;min-height:32px}.lproj>i{flex:1}.lproj>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lp .panel.bare .ttl{flex:none;font-size:25px;line-height:1.18;font-weight:650;letter-spacing:-.022em;padding:0;border:0;background:none;outline:none;width:100%}
 /* status, due date and person: 3 equal buttons, each opens its own list */
 .lfacts{flex:none;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 0}
@@ -2248,8 +2254,24 @@ function stepsBox(t, edit) {
 
 const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</button></div>`;
 // ---------- small sheets: a list to pick from, and who sees a project ----------
+// ---------- the number of a task and its link ----------
+// The link is the site address and the number, such as /117. It gives no new access: it opens only what this person already sees.
+const taskNo = t => `<button class="tno" data-tm="copylink" data-id="${t.id}" title="Copy the link" aria-label="Task ${t.id}. Copy the link">${t.id}${ICON.link}</button>`;
+function copyLink(t) {
+  const url = `${location.origin}/${t.id}`, his = ME_NAME === "Muhammad", alone = leadOf(t.project) === ME_NAME && members(t.project).length < 2;
+  navigator.clipboard.writeText(url).then(() => !alone ? toast("Link copied") : !his ? toast("Link copied. Only you can open it.")
+    : toast(`Link copied. Only you see ${t.project} so far.`, () => { S.share = t.project; render(); }, "Share"), () => toast(`Could not copy. The link is ${url}`, null, "", 12000));
+}
+// Opened from a link: S.want is the number, kept until the person is signed in and the tasks are there.
+// The same answer for a task that does not exist and one this person may not see, so a link never tells anything about a task.
+function openWanted() {
+  const id = S.want; if (!id) return;
+  S.want = 0; history.replaceState(null, "", "/");
+  if (task(id)) { S.seq = [id]; openTask(id); } else { S.noTask = id; render(); }
+}
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
+  if (S.noTask) return wrap(`Task ${S.noTask}`, `<p class="suret">${ME_NAME === "Muhammad" ? "This task is not on your board." : "You can't open this task. Ask Muhammad for access."}</p>`, `<div class="whogo"><button class="btn" data-tm="shutx">OK</button></div>`);
   if (S.back) return wrap(...backSheet(S.back));
   const off = S.offAsk && locks().find(l => l.id === S.offAsk);
   if (off) return wrap(`Disconnect ${esc(andList(off.projects))}?`, `<p class="suret">Claude stops reading and answering your notes there. You can allow it again later.</p>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="lockoffgo" data-id="${off.id}">Take back</button></div>`);
@@ -2457,7 +2479,8 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; S.offAsk = 0; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; S.offAsk = 0; S.noTask = 0; return render(); }
+  if (k === "copylink") return copyLink(t);
   if (k === "backcheck") { S.back.password = $("#bpass").value; return openCopy(); }
   if (k === "backgo") { const b = S.back; el.disabled = true; try { await api("restore", "POST", { file: b.file, password: b.password, go: true }); } catch (x) { el.disabled = false; return; } S.back = null; render(); await load(); return toast(`You are back at ${dayTime(b.info.at)}`, async () => { await api("restore", "POST", { undo: true }); await load(); }, "Undo", 20000); }
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
@@ -2516,8 +2539,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.back || S.offAsk || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.back) S.back = null; else if (S.offAsk) S.offAsk = 0; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.noTask || S.back || S.offAsk || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.noTask) S.noTask = 0; else if (S.back) S.back = null; else if (S.offAsk) S.offAsk = 0; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
@@ -2627,7 +2650,7 @@ function mNotes(t, edit) {
 function mTask(t, edit) {
   const late = t.due && t.due < addDays(0) && isOpen(t), part = mPart(t), day = mDay(t.due), big = planBox(t) + twinBox(t) + tellLine(t);
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
-    <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
+    <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj"><span>${esc(t.project)}</span>${taskNo(t)}</p>${mTitle(t, edit)}
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small>${partLink(t, edit)}<p>${linkify(esc(part[2]))}</p></div>
       ${mSteps(t, edit)}${big ? `<div class="obig">${big}</div>` : ""}</div>
     <div class="ofoot">${mNotes(t, edit)}${mMain(t, edit)}
@@ -3123,7 +3146,7 @@ function laptopPanel(t) {
   const seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seq.length - 1 - at);
   const fresh = S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : "";
   return `<div class="veil lp" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare${edit ? "" : " ro"}${fresh}" role="dialog" aria-label="${esc(t.title)}"><div class="psplit">
-    <div class="lleft"><p class="lproj"><span>${esc(t.project)}</span>${runCount(t)}</p>${mTitle(t, edit)}
+    <div class="lleft"><p class="lproj"><span>${esc(t.project)}</span>${taskNo(t)}<i></i>${runCount(t)}</p>${mTitle(t, edit)}
       <div class="lfacts">${lFact("Status", `<i class="sd ${t.status}"></i><b>${WORD[t.status]}</b>`, 'data-lp="status" aria-haspopup="menu"', L.status, edit)}
         ${lFact("Due", `<b>${prettyDue(t.due)}</b>`, 'data-act="dpick"', !!S.dpick, edit, late ? "late" : "")}
         ${lFact("Who", `<b>${!t.owner ? "Me" : esc(t.owner)}</b>`, `data-tm="give" data-id="${t.id}"`, null, edit)}
@@ -3690,7 +3713,7 @@ function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { lo
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
   try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me;
-    if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); } catch (e) {}
+    if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); openWanted(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
 function merge(t) { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = t; else S.tasks.unshift(t); }
@@ -3748,13 +3771,13 @@ function render() {
   document.body.classList.toggle("planning", !!S.plan && S.view === "work");
   if (!S.dpick && !S.dayFor && !S.adding) S.cal = "";
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor || S.noTask));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb,.slist")].map(e => [e.classList.contains("slist") ? "slist" : e.className.split(" ")[0], e.scrollTop]) : [];
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
   if (!S.authed) {
-    app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
+    app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1>${S.want ? `<p class="meta">Sign in to open task ${S.want}. No key? Ask Muhammad for access.</p>` : ""}<input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
     return;
   }
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
@@ -4101,7 +4124,7 @@ function searchResults() {
     const recent = S.tasks.filter(isOpen).sort(newest).slice(0, 6);
     return recent.length ? `<div class="sec">Recently updated</div><div class="list">${recent.map(t => row(t, { found: [], sub: esc(t.owner) })).join("")}</div>` : "";
   }
-  const hits = S.tasks.map(t => { const f = taskFields(t), m = match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
+  const hits = S.tasks.map(t => { const f = taskFields(t), m = String(t.id) === S.sq.trim().replace(/^#/, "") ? { score: 1e6, where: 0 } : match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
   const hitRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
   const projects = S.projects.filter(p => match([["", p.name]], words));
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
@@ -4682,8 +4705,10 @@ document.addEventListener("submit", async e => {
   }
 });
 
+// A link to 1 task: /117
+S.want = +(location.pathname.match(/^\/(\d+)$/) || [])[1] || 0;
 // The opening animation covers the page until the tasks are there. On the password page it leaves at once.
-if (opening.wanted()) { S.anim = false; render(); opening.play(() => !!S.tasks || !S.authed); }
+if (!S.want && opening.wanted()) { S.anim = false; render(); opening.play(() => !!S.tasks || !S.authed); }
 // A colleague's private link signs them in: /#key=…
 (async () => {
   const k = location.hash.match(/^#key=(\w+)$/);

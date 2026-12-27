@@ -16,7 +16,7 @@ function laptopPanel(t) {
   const seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(t.id), behind = at < 0 ? 0 : Math.min(2, seq.length - 1 - at);
   const fresh = S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : "";
   return `<div class="veil lp" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare${edit ? "" : " ro"}${fresh}" role="dialog" aria-label="${esc(t.title)}"><div class="psplit">
-    <div class="lleft"><p class="lproj"><span>${esc(t.project)}</span>${runCount(t)}</p>${mTitle(t, edit)}
+    <div class="lleft"><p class="lproj"><span>${esc(t.project)}</span>${taskNo(t)}<i></i>${runCount(t)}</p>${mTitle(t, edit)}
       <div class="lfacts">${lFact("Status", `<i class="sd ${t.status}"></i><b>${WORD[t.status]}</b>`, 'data-lp="status" aria-haspopup="menu"', L.status, edit)}
         ${lFact("Due", `<b>${prettyDue(t.due)}</b>`, 'data-act="dpick"', !!S.dpick, edit, late ? "late" : "")}
         ${lFact("Who", `<b>${!t.owner ? "Me" : esc(t.owner)}</b>`, `data-tm="give" data-id="${t.id}"`, null, edit)}

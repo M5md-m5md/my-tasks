@@ -24,7 +24,7 @@ function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { lo
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
   try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me;
-    if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); } catch (e) {}
+    if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); openWanted(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
 function merge(t) { const i = S.tasks.findIndex(x => x.id === t.id); if (i >= 0) S.tasks[i] = t; else S.tasks.unshift(t); }
@@ -82,13 +82,13 @@ function render() {
   document.body.classList.toggle("planning", !!S.plan && S.view === "work");
   if (!S.dpick && !S.dayFor && !S.adding) S.cal = "";
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor || S.noTask));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb,.slist")].map(e => [e.classList.contains("slist") ? "slist" : e.className.split(" ")[0], e.scrollTop]) : [];
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
   if (!S.authed) {
-    app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
+    app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1>${S.want ? `<p class="meta">Sign in to open task ${S.want}. No key? Ask Muhammad for access.</p>` : ""}<input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
     return;
   }
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
@@ -435,7 +435,7 @@ function searchResults() {
     const recent = S.tasks.filter(isOpen).sort(newest).slice(0, 6);
     return recent.length ? `<div class="sec">Recently updated</div><div class="list">${recent.map(t => row(t, { found: [], sub: esc(t.owner) })).join("")}</div>` : "";
   }
-  const hits = S.tasks.map(t => { const f = taskFields(t), m = match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
+  const hits = S.tasks.map(t => { const f = taskFields(t), m = String(t.id) === S.sq.trim().replace(/^#/, "") ? { score: 1e6, where: 0 } : match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
   const hitRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
   const projects = S.projects.filter(p => match([["", p.name]], words));
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
@@ -1016,8 +1016,10 @@ document.addEventListener("submit", async e => {
   }
 });
 
+// A link to 1 task: /117
+S.want = +(location.pathname.match(/^\/(\d+)$/) || [])[1] || 0;
 // The opening animation covers the page until the tasks are there. On the password page it leaves at once.
-if (opening.wanted()) { S.anim = false; render(); opening.play(() => !!S.tasks || !S.authed); }
+if (!S.want && opening.wanted()) { S.anim = false; render(); opening.play(() => !!S.tasks || !S.authed); }
 // A colleague's private link signs them in: /#key=…
 (async () => {
   const k = location.hash.match(/^#key=(\w+)$/);

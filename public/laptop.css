@@ -48,7 +48,7 @@
 .lp button svg{width:18px;height:18px}
 .lp button:disabled{cursor:default}
 .lleft{position:relative;display:flex;flex-direction:column;min-height:0;padding:22px 26px}
-.lproj{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--q);display:flex;align-items:center;gap:10px;min-height:32px}.lproj>span:first-child{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lproj{margin:0 0 4px;font-size:14px;font-weight:600;color:var(--q);display:flex;align-items:center;gap:10px;min-height:32px}.lproj>i{flex:1}.lproj>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lp .panel.bare .ttl{flex:none;font-size:25px;line-height:1.18;font-weight:650;letter-spacing:-.022em;padding:0;border:0;background:none;outline:none;width:100%}
 /* status, due date and person: 3 equal buttons, each opens its own list */
 .lfacts{flex:none;position:relative;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 0}

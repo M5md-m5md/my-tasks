@@ -176,8 +176,24 @@ function stepsBox(t, edit) {
 
 const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</button></div>`;
 // ---------- small sheets: a list to pick from, and who sees a project ----------
+// ---------- the number of a task and its link ----------
+// The link is the site address and the number, such as /117. It gives no new access: it opens only what this person already sees.
+const taskNo = t => `<button class="tno" data-tm="copylink" data-id="${t.id}" title="Copy the link" aria-label="Task ${t.id}. Copy the link">${t.id}${ICON.link}</button>`;
+function copyLink(t) {
+  const url = `${location.origin}/${t.id}`, his = ME_NAME === "Muhammad", alone = leadOf(t.project) === ME_NAME && members(t.project).length < 2;
+  navigator.clipboard.writeText(url).then(() => !alone ? toast("Link copied") : !his ? toast("Link copied. Only you can open it.")
+    : toast(`Link copied. Only you see ${t.project} so far.`, () => { S.share = t.project; render(); }, "Share"), () => toast(`Could not copy. The link is ${url}`, null, "", 12000));
+}
+// Opened from a link: S.want is the number, kept until the person is signed in and the tasks are there.
+// The same answer for a task that does not exist and one this person may not see, so a link never tells anything about a task.
+function openWanted() {
+  const id = S.want; if (!id) return;
+  S.want = 0; history.replaceState(null, "", "/");
+  if (task(id)) { S.seq = [id]; openTask(id); } else { S.noTask = id; render(); }
+}
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
+  if (S.noTask) return wrap(`Task ${S.noTask}`, `<p class="suret">${ME_NAME === "Muhammad" ? "This task is not on your board." : "You can't open this task. Ask Muhammad for access."}</p>`, `<div class="whogo"><button class="btn" data-tm="shutx">OK</button></div>`);
   if (S.back) return wrap(...backSheet(S.back));
   const off = S.offAsk && locks().find(l => l.id === S.offAsk);
   if (off) return wrap(`Disconnect ${esc(andList(off.projects))}?`, `<p class="suret">Claude stops reading and answering your notes there. You can allow it again later.</p>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="lockoffgo" data-id="${off.id}">Take back</button></div>`);
@@ -385,7 +401,8 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; S.offAsk = 0; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; S.offAsk = 0; S.noTask = 0; return render(); }
+  if (k === "copylink") return copyLink(t);
   if (k === "backcheck") { S.back.password = $("#bpass").value; return openCopy(); }
   if (k === "backgo") { const b = S.back; el.disabled = true; try { await api("restore", "POST", { file: b.file, password: b.password, go: true }); } catch (x) { el.disabled = false; return; } S.back = null; render(); await load(); return toast(`You are back at ${dayTime(b.info.at)}`, async () => { await api("restore", "POST", { undo: true }); await load(); }, "Undo", 20000); }
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
@@ -444,8 +461,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.back || S.offAsk || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.back) S.back = null; else if (S.offAsk) S.offAsk = 0; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.noTask || S.back || S.offAsk || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.noTask) S.noTask = 0; else if (S.back) S.back = null; else if (S.offAsk) S.offAsk = 0; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
