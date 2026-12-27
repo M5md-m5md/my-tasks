@@ -12,6 +12,7 @@ const PI = {
   back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   go: '<path d="M9.5 6l6 6-6 6"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4"/>',
   pen: '<path d="M4.5 19.5l1-4L16 5l3 3L8.500 18.500zM13.500 7.500l3 3"/>',
   up: '<path d="M12 19V5.500M6 11.500l6-6 6 6"/>',
@@ -23,8 +24,8 @@ const PI = {
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>' };
 const prioWord = (t, medium) => t.priority === "high" ? "High" : t.priority === "low" ? "Low" : medium;
 const pi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PI[n]}</svg>`;
-const M = { pg: "", sheet: "", steps: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task) or "chat"; sheet: "" (closed), "menu", "about" or "rest"; words: a step you typed but did not add yet
-const mReset = id => Object.assign(M, { pg: "", sheet: "", steps: false, status: false, id });
+const M = { pg: "", sheet: "", steps: false, adding: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task) or "chat"; sheet: "" (closed), "menu", "about" or "rest"; steps: the list is open; adding: you add the first step; words: a step you typed but did not add yet
+const mReset = id => Object.assign(M, { pg: "", sheet: "", steps: false, adding: false, status: false, id });
 const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo="${k}" ${extra}>${inner}</button>`;
 const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
 const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1) ? "tomorrow" : prettyDue(d);
@@ -55,35 +56,45 @@ function mMain(t, edit) {
   return two(b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Mark done"));
 }
 const changeHint = () => canApprove(task(S.open)) ? "What should change?" : task(S.open).owner === "Claude" ? "Message Claude…" : "What's the update?";
-// The newest message, right under your part, so feedback is never missed
-function mLast(t) {
-  if (t.waiting) return mBtn("chat", `<span>${pi("chat")}</span><b>Waiting for Claude's answer</b>${pi("go")}`, "olast");
-  const m = (t.msgs || []).slice(-1)[0]; if (!m || m.from !== "Claude") return "";
-  const line = String(m.text).split("\n").map(x => x.replace(/https?:\/\/\S+/g, "").trim()).find(x => x && !/^links?:?$/i.test(x)) || "Claude sent a link";
-  return mBtn("chat", `<span>${pi("chat")}</span><b>${esc(line)}</b>${pi("go")}`, "olast");
-}
+// Claude answered something you wrote, and you have not opened the chat since. Claude's own updates do not count.
+const newReply = t => { const m = t.msgs || []; return !!(t.news && m.length && m[m.length - 1].from === "Claude" && m.some(x => x.from !== "Claude")); };
+const markSeen = t => api(`tasks/${t.id}/seen`, "POST").then(merge).catch(() => {});
 // The one thing to read first: your part, or where the task is. Returns [look, label, text]
 function mPart(t) {
   const b = briefOf(t);
   return b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : !isMine(t) && t.owner !== NOBODY ? `With ${whoText(t)}` : "Where it is", b.now];
 }
+// The link to the work sits inside your part, always in the same corner
+function partLink(t, edit) {
+  if (t.status === "done") return "";
+  const url = workLink(t), name = url && linkName(url);
+  if (url) return `<a class="plink" href="${esc(url)}" target="_blank" rel="noopener">${esc(/^Open (my|[a-z0-9-]+\.)/.test(name) ? "Open the page" : name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16.5 7.5M9.5 7h7.5v7.5"/></svg></a>`;
+  return noLinkYet(t, edit) ? '<button class="plink" data-pw="asklink">Ask for the link</button>' : "";
+}
+// The steps: 1 line that shows the next step and lets you tick it. The count opens the full list in the same place. A task with no steps shows nothing here; More has "Add a step".
+const stepsOpen = t => M.adding || (M.steps && (t.steps || []).length > 0);
+function mSteps(t, edit) {
+  const st = t.steps || [], open = stepsOpen(t), at = st.findIndex(s => !s.done), end = `aria-expanded="${open}"`;
+  if (!st.length && !M.adding) return "";
+  const line = open || at < 0 ? mBtn("steps", `<b>${open ? "Steps" : "All steps done"}</b>`, "snt", end)
+    : `<button class="snc" data-tm="step" data-i="${at}" aria-label="Tick this step" ${edit ? "" : "disabled"}><span class="cbx"></span></button>${mBtn("steps", `<small>Next step</small><b>${esc(st[at].t)}</b>`, "snt", end)}`;
+  return `<div class="snext ${open ? "on" : ""}"><div class="snr">${line}${mBtn("steps", `${st.length ? `<span>${st.filter(s => s.done).length} of ${st.length}</span>` : ""}${pi("go")}`, "sno", `${end} aria-label="${open ? "Close" : "Open"} all steps"`)}</div>${open ? `<div class="osteps main1 slist">${stepsBox(t, edit)}</div>` : ""}</div>`;
+}
+// Now and then a task has a note, such as a new reply or what it waits for. Notes always sit right above the big button, so nothing else moves. The bigger ones (a suggested date, a twin, a Slack message) sit at the end of the page, so they scroll on a small phone.
+function mNotes(t, edit) {
+  const wait = blocker(t);
+  const chat = newReply(t) ? mBtn("chat", `${pi("chat")}New reply`, "nrep") : t.waiting && !isGiven(t) ? mBtn("chat", `${pi("chat")}Waiting for Claude`, "nrep wait") : "";
+  return `${wait && t.status !== "done" ? `<button class="snote" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}>${pi("clock")}<span>Waits for “${esc(wait.title)}”</span></button>` : ""}${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}${chat}`;
+}
+// Every open task has the same sections, each with 1 place and 1 size
 function mTask(t, edit) {
-  const late = t.due && t.due < addDays(0) && isOpen(t), st = t.steps || [], wait = blocker(t);
-  const part = mPart(t), open = st.length && isOpen(t) && !canApprove(t), day = mDay(t.due);
+  const late = t.due && t.due < addDays(0) && isOpen(t), part = mPart(t), day = mDay(t.due), big = planBox(t) + twinBox(t) + tellLine(t);
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
-    <div class="pleft obody"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
-      <div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
-      ${open || (edit && isOpen(t) && !canApprove(t)) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
-      ${planBox(t)}${twinBox(t)}
-      ${workRow(t, edit)}
-      ${tellLine(t)}
-      ${wait && t.status !== "done" ? `<button class="olast" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}><span>${pi("clock")}</span><b>Waits for “${esc(wait.title)}”</b>${edit ? pi("go") : ""}</button>` : ""}
-      ${mLast(t)}
-      ${st.length ? open ? "" : mBtn("steps", `Steps<b>${st.filter(s => s.done).length} of ${st.length}</b>${pi("go")}`, "oline" + (M.steps ? " open" : ""), `aria-expanded="${M.steps}"`) : ""}
-      ${st.length && !open && M.steps ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
-      ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}</div>
-    <div class="ofoot">${mMain(t, edit)}
-      <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i>${t.status === "todo" ? "Status" : WORD[t.status]}`, "", `aria-label="Status: ${WORD[t.status]}"`)}<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button><button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}">${pi("flag")}${prioWord(t, "Priority")}</button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More" + (edit && t.news ? '<u class="nd"></u>' : ""))}</div></div>`;
+    <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
+      <div class="oask ${part[0]}"><small>${esc(part[1])}</small>${partLink(t, edit)}<p>${linkify(esc(part[2]))}</p></div>
+      ${mSteps(t, edit)}${big ? `<div class="obig">${big}</div>` : ""}</div>
+    <div class="ofoot">${mNotes(t, edit)}${mMain(t, edit)}
+      <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i>${t.status === "todo" ? "Status" : WORD[t.status]}`, "", `aria-label="Status: ${WORD[t.status]}"`)}<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button><button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}">${pi("flag")}${prioWord(t, "Priority")}</button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
 }
 const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
 const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${edit ? "" : "disabled"}><span>${label}</span><b>${val}</b>${edit ? pi("go") : ""}</button>`;
@@ -100,7 +111,7 @@ const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b
 // More: a small menu above the button. What is already on the task (status, date, who, priority, steps) is not repeated here.
 function mMenu(t, edit) {
   const link = (k, icon, label) => mBtn(k, `<span>${pi(icon)}${label}</span>${k === "chat" && t.news ? '<u class="nd"></u>' : ""}<b></b>${pi("go")}`, "orow");
-  return `<div class="dpick mnv${M.anim ? "" : " still"}" data-mo="shut"><div class="mnu" role="dialog" aria-label="More">${PHONE.matches ? link("chat", "chat", "Message Claude") : ""}${link("about", "text", "About this task")}<div class="gap"></div><div>${mRest(t, edit, pi)}</div></div>`;
+  return `<div class="dpick mnv${M.anim ? "" : " still"}" data-mo="shut"><div class="mnu" role="dialog" aria-label="More">${PHONE.matches ? link("chat", "chat", "Message Claude") : ""}${edit && PHONE.matches && isOpen(t) ? link("addstep", "plus", "Add a step") : ""}${link("about", "text", "About this task")}<div class="gap"></div><div>${mRest(t, edit, pi)}</div></div>`;
 }
 // The taps inside More, on both sizes
 function sheetAct(k, el, e, show) {
@@ -139,7 +150,7 @@ function typingStep() {
 function seeStep() {
   const i = stepBox(), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
   if (v) { h.setProperty("--vt", v.offsetTop + "px"); h.setProperty("--vh", v.height + "px"); }
-  const o = i.closest(".obody,.mnu"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
+  for (const o of [i.closest(".slist"), i.closest(".obody")]) if (o) { const d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d; }
 }
 if (window.visualViewport) for (const k of ["resize", "scroll"]) visualViewport.addEventListener(k, seeStep);
 let stepAt = 0; document.addEventListener("focusin", () => { stepAt = Date.now(); seeStep(); });
@@ -149,7 +160,7 @@ document.addEventListener("focusout", e => {
   const id = +e.target.dataset.id;
   setTimeout(() => { // words you left in the box become a step, unless you only went to another app
     if ((document.activeElement || {}).id === "stepi" || document.hidden || !document.hasFocus()) return;
-    const v = (M.words[id] || "").trim(); delete M.words[id]; if (v && task(id)) addStep(id, v); else render();
+    const v = (M.words[id] || "").trim(); delete M.words[id]; M.adding = false; if (v && task(id)) { M.steps = true; addStep(id, v); } else render();
   }, 350);
 });
 // A tap anywhere else ends the typing first. The tap that opened the box does not count: the card moves under the finger then
@@ -165,6 +176,16 @@ function phonePanel(t) {
   return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim === " up" ? "" : M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "chat" ? mChat(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}${M.sheet ? mSheet(t, edit) : ""}</section></div></div>`;
 }
 
+// A long list opens at the next open step
+const toNext = () => { const l = $(".slist"), n = l && l.querySelector(".stp:not(.on)"); if (n) l.scrollTop = Math.max(0, n.offsetTop - l.offsetTop - 56); };
+// The name and your part keep their size: longer words get a little smaller first, then they scroll
+const shrink = (el, from, to, high) => { let s = from; do el.style.fontSize = s + "px"; while (el.scrollHeight > high + 1 && (s -= .5) >= to); el.classList.toggle("cut", el.scrollHeight > high + 1); };
+function fitTask() {
+  const t = $(".op .opn:not(.sub) .ttl"), p = $(".op .opn:not(.sub) .oask p");
+  if (t) { t.style.height = "60px"; shrink(t, 25, 18, 60); }
+  if (p) shrink(p, 18, 15, p.clientHeight);
+}
+
 document.addEventListener("click", e => {
   const pick = e.target.closest(".op .dsheet [data-status]");
   if (pick) { M.status = false; if (pick.dataset.status === task(S.open).status) render(); } // app.js saves a new status
@@ -172,8 +193,10 @@ document.addEventListener("click", e => {
   const k = el.dataset.mo, show = mShow;
   if (sheetAct(k, el, e, show)) return;
   if (k === "status") return show({ status: true });
-  if (k === "steps") return show({ steps: !M.steps });
-  if (k === "back") { stopRec(); return show({ pg: "" }, " inl"); }
+  if (k === "steps") { show({ steps: !stepsOpen(task(S.open)), adding: false }); return toNext(); }
+  if (k === "addstep") { show({ sheet: "", steps: true, adding: true }); const i = $("#stepi"); if (i) i.focus({ preventScroll: true }); return; }
+  if (k === "back") { stopRec(); if (task(S.open).news) markSeen(task(S.open)); return show({ pg: "" }, " inl"); }
+  if (task(S.open).news) markSeen(task(S.open));
   show({ pg: "chat", sheet: "" }, " inr");
   if (k === "change") { const d = $("#draft"); d.placeholder = changeHint(); d.focus(); }
 });

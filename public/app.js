@@ -72,7 +72,7 @@ const ICON = {
   link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
 // Size the title to its text and each chip input to its words
-function fitTitle(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+function fitTitle(el) { if (PHONE.matches && el.closest(".op .opn:not(.sub)")) return fitTask(); el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
 function fitChip(el) { const v = el.value; if (!v) el.value = el.placeholder || ""; el.style.width = "1px"; const w = el.scrollWidth; el.value = v; el.style.width = (w + 6) + "px"; }
 function fitDraft(e) { e.style.height = "auto"; e.style.height = Math.min(e.scrollHeight + 2, 160) + "px"; }
 function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll("#draft,#pdraft").forEach(fitDraft); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
@@ -85,7 +85,7 @@ function render() {
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
-  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
+  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb,.slist")].map(e => [e.classList.contains("slist") ? "slist" : e.className.split(" ")[0], e.scrollTop]) : [];
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
@@ -854,12 +854,12 @@ function stepTask(d) {
   const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(S.open);
   if (i < 0 || !seq[i + d]) { const p = $(".panel"); if (p) p.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-d * 14}px)` }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); return; }
   stopRec(); S.dpick = false; S.open = seq[i + d]; S.draft = unsent[S.open] || ""; S.fresh = d > 0 ? "next" : "prev"; render();
-  const t = task(S.open); if (t.news) api(`tasks/${t.id}/seen`, "POST").then(x => { merge(x); }).catch(() => {});
+  const t = task(S.open); if (t.news && !(PHONE.matches && newReply(t))) markSeen(t);
 }
 async function openTask(id) {
   const t = task(id); if (!t) return;
   S.open = t.id; S.draft = unsent[t.id] || ""; S.voice = false; S.fresh = true; render();
-  if (t.news) { try { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); } catch (e) {} }
+  if (t.news && !(PHONE.matches && newReply(t))) { try { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); } catch (e) {} }
 }
 function closeTask() {
   // A task opened from search closes back to the results

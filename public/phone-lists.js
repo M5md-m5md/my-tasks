@@ -177,11 +177,12 @@ function linkName(url) {
   if (h === "docs.google.com" || h === "drive.google.com") return "Open the file";
   return `Open ${h}`;
 }
+const noLinkYet = (t, edit) => edit && canApprove(t) && !t.waiting && /\b(read|look|review|check|approve|see|watch|listen)\b/i.test(t.ask || "");
 function workRow(t, edit) {
   if (t.status === "done") return "";
   const url = workLink(t);
   if (url) return `<a class="owork" href="${esc(url)}" target="_blank" rel="noopener">${esc(linkName(url))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16.5 7.5M9.5 7h7.5v7.5"/></svg></a>`;
-  return edit && canApprove(t) && !t.waiting && /\b(read|look|review|check|approve|see|watch|listen)\b/i.test(t.ask || "") ? `<button class="owork none" data-pw="asklink">No link here yet<b>Ask Claude for it</b></button>` : "";
+  return noLinkYet(t, edit) ? `<button class="owork none" data-pw="asklink">No link here yet<b>Ask Claude for it</b></button>` : "";
 }
 
 // A picked day brings the next task with no date; after the last one the pop-up closes

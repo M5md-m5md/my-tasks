@@ -866,7 +866,10 @@ a.sitem{text-decoration:none}
 .askc>div{display:flex;gap:10px;margin-top:13px}.askc .btn{flex:1;min-height:46px;max-width:220px}.btn.soft{background:var(--chip);color:var(--ink)}
 .notesb{font-weight:600;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--gline);border-radius:999px;padding:0 16px;min-height:42px;margin-bottom:14px}.notesb em{font-style:normal;margin-inline-start:6px;color:light-dark(#7A5C00,#F2D04B)}
 .nlist>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.nlist p{flex:1;margin:0;min-width:0}.nlist b{display:block;font-size:15.5px}.nlist small{color:var(--dim);font-size:13.5px;line-height:1.35}.nlist button{flex:none;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
-.nlist button.quiet{font-weight:500;color:var(--dim)}.conn .nlist>div:last-child{border-bottom:0}.connect em{font-style:normal;margin-inline-start:auto}.cdot.warn{background:#F2D04B}
+.nlist button.quiet{font-weight:500;color:var(--dim)}.conn .nlist>div:last-child{border-bottom:0}.cph{margin:0 0 4px}
+.cpls{border-top:1px solid var(--line);margin-top:8px}.askc+.cpls,.cpls:first-child{border-top:0;margin-top:0}.cpl{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border-bottom:1px solid var(--line);text-align:start;color:var(--ink)}.cpl b{font-size:15.5px;flex:1;font-weight:600}.cpl em{font-style:normal;font-size:13.5px;color:var(--dim)}.cpl i,.cpb i{font-style:normal;font-size:22px;line-height:1;color:var(--dim)}
+.cphead .x{margin-inline-start:auto}
+.cpb{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);min-height:44px;margin-inline-start:-6px;padding-inline:6px}.connect em{font-style:normal;margin-inline-start:auto}.cdot.warn{background:#F2D04B}
 .nd2{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--dim)}.nd2.ok{background:#3E9B62;border-color:#3E9B62}.nd2.shut{background:light-dark(#A23B2A,#F29C8C);border-color:light-dark(#A23B2A,#F29C8C)}.wide1{width:100%;min-height:48px;margin-top:6px}
 /* A long press on a button never selects its words or offers Copy. On a touch screen only real text can be copied: messages, notes, your part, and what you type. */
 button,.task,.sitem,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -1029,10 +1032,7 @@ body.planning .tabs{display:none}
 .op .pchat{flex:1;min-height:0;overflow:auto!important;padding:8px 16px 14px}
 .op .composer{flex:none;position:static;background:none!important;padding:8px 12px 14px}
 .op .composer textarea{font-size:16px;background:var(--fill)}
-/* a folded line, such as Steps */
-.oline{display:flex;align-items:center;gap:8px;min-height:48px;font-size:16.5px;width:100%;text-align:start}.oline b{flex:1;text-align:end;font-weight:400;color:var(--q)}.oline svg{width:16px!important;height:16px!important;opacity:.6;transition:transform .2s}.oline.open svg{transform:rotate(90deg)}
-/* newest message, approve buttons, bottom row */
-.olast{display:flex;align-items:center;gap:11px;width:100%;min-height:52px;padding:4px 0 14px;text-align:start;border-bottom:1px solid var(--line);font-size:16px}.olast b{flex:1;font-weight:400;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.olast span{display:grid;color:var(--q)}.olast>svg{width:16px!important;height:16px!important;opacity:.6}
+/* approve buttons, bottom row */
 .oyes{display:grid;grid-template-columns:1fr 1fr;gap:8px}.oyes .osec{min-height:56px;border-radius:18px}
 .o4b{display:grid;grid-template-columns:repeat(5,1fr)}.o4b .high,.o4b .high svg{color:var(--red)}.o4b button{display:grid;justify-items:center;gap:3px;min-height:52px;align-content:center;font-size:13.5px;font-weight:500;color:var(--q);position:relative}.o4b svg{color:var(--ink)}.o4b .nd{position:absolute;top:5px;left:calc(50% + 9px);width:10px;height:10px;background:#D9A400}
 /* motion */
@@ -1067,10 +1067,7 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .main .dfold.lf,.main .dfold.lf~.dfold{margin:8px 0 0;min-height:52px;padding-inline:18px;font-size:16px}
 .lf .nd{margin-inline-start:2px}
 .lf+.list,.lf+.sec{margin-top:8px}
-/* the open task: the work to look at, and where you are in the approvals */
-.owork{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;padding:0 16px;border-radius:18px;background:var(--fill);color:var(--ink);font-size:16.5px;font-weight:600;text-decoration:none;text-align:start;box-shadow:inset 0 0 0 1.5px light-dark(rgba(27,30,33,.16),rgba(255,255,255,.16))}
-.owork svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.owork.none{background:none;box-shadow:none;padding:0 2px;min-height:44px;font-size:15px;font-weight:400;color:var(--q)}.owork.none b{font-weight:600;color:var(--ink)}
+/* where you are in the approvals */
 .orun{display:flex;align-items:center;gap:4px;margin-inline-start:auto;font-size:15px;color:var(--q);font-variant-numeric:tabular-nums}.orun button{min-height:44px;padding:0 10px;font-size:15px;font-weight:600;color:var(--ink)}
 
 /* Which project this task belongs to, right above its name */
@@ -1126,6 +1123,33 @@ body:has(.op,#tellt,#nt) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-
 .wdots b{font-size:19px;line-height:28px;font-weight:600;letter-spacing:-.01em}.wdots small{display:flex;align-items:center;gap:7px;font-size:15px;color:light-dark(#50585E,#A2A8AE)}.wdots small i{width:9px;height:9px;border-radius:50%;background:var(--new)}
 .wname{position:absolute;left:0;top:0;margin:0;pointer-events:none;max-width:min(300px,calc(100% - 24px));padding:10px 16px;border-radius:22px;background:light-dark(#1B1E21,#F0F1F2);color:light-dark(#fff,#1B1E21);font-size:16px;line-height:1.3;font-weight:600;text-align:start;overflow-wrap:anywhere;box-shadow:0 6px 20px rgb(0 0 0/.2)}.wname[hidden]{display:none}
 .wshut{position:absolute;right:12px;top:10px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:light-dark(#fff,#2B2F33);color:inherit;font:inherit;font-size:15px;font-weight:600}.wshut[hidden]{display:none}
+/* the open task: every section has 1 place and 1 size, on every task */
+.op .opn:not(.sub) .ohead{min-height:56px;padding-top:8px}
+.op .opn:not(.sub) .obody{gap:0;padding-top:0}.op .opn:not(.sub) .obody>*{flex:none}.op .opn:not(.sub) .obody>.calm{flex:1 1 0}
+.opn:not(.sub) .oproj{margin:0 0 3px;height:20px;line-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op .opn:not(.sub) .obody .ttl{height:60px;font-size:25px;line-height:30px;margin-bottom:12px;overflow:hidden}.op .obody .ttl.cut{overflow:auto!important}
+.opn:not(.sub) .oask{position:relative;height:138px;display:flex;flex-direction:column;gap:4px;padding:0 17px 14px}
+.opn:not(.sub) .oask small{flex:none;height:44px;display:flex;align-items:center;font-size:14px}
+.opn:not(.sub) .oask p{flex:1;min-height:0;overflow:hidden;font-size:18px;line-height:1.32;overflow-wrap:anywhere}
+.op .oask p.cut{overflow:auto;overscroll-behavior:contain;padding-bottom:10px;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
+.plink{position:absolute;top:5px;right:6px;min-height:36px;display:inline-flex;align-items:center;gap:5px;padding:0 9px 0 13px;border-radius:12px;font-size:14.5px;font-weight:600;text-decoration:none;color:var(--ink);background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.12))}
+button.plink{padding-inline-end:13px}.plink::after{content:"";position:absolute;inset:-5px}
+.plink svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* steps: the next one is always in view, and the full list opens in the same place */
+.snext{margin-top:10px;border-radius:18px;background:var(--fill);box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column}
+.snr{display:flex;align-items:center;height:66px;flex:none}.snc{flex:none;width:52px;height:66px;display:grid;place-items:center}
+.snt{flex:1;min-width:0;height:66px;display:grid;align-content:center;text-align:start}.snt:first-child{padding-inline-start:17px}.snt:first-child b{font-size:16.5px;font-weight:600}
+.snt b{font-size:15.5px;line-height:19px;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}.snt small{font-size:13.5px;line-height:17px;color:var(--q)}
+.sno{flex:none;height:66px;display:flex;align-items:center;gap:6px;padding:0 13px 0 10px;color:var(--q);font-size:15.5px;font-variant-numeric:tabular-nums}
+.op .sno svg{width:17px;height:17px;margin:0 3px;transform:rotate(90deg);transition:transform .15s}.op .snext.on .sno svg{transform:rotate(-90deg)}
+.op .opn:not(.sub) .obody>.snext.on{flex:1 1 0;min-height:210px}.op .opn:not(.sub) .obody.sopen{padding-bottom:0}.op .sopen>.calm{display:none!important}
+.slist{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;border-top:1px solid var(--line);margin-inline-start:15px;padding:4px 10px 8px 0}.slist .steps2{align-content:start}.op .slist .steps2>small{display:none}
+/* notes, right above the big button */
+.nrep{justify-self:start;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px 0 13px;border-radius:99px;background:var(--y);color:#1B1E21;font-size:15px;font-weight:600}.op .nrep svg{width:18px;height:18px}
+.nrep.wait{background:none;padding-inline:6px;color:var(--q);font-weight:500}
+.snote{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 6px;font-size:15px;color:var(--q);text-align:start;width:100%;min-width:0}.snote span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.op .snote svg{flex:none;width:18px;height:18px}
+.ofoot>*{min-width:0}
+.op .obody>.obig{order:2;margin-top:auto;padding-top:12px;display:grid;gap:10px}
 
 }
 @media(min-width:900px){
@@ -2220,6 +2244,8 @@ const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
   if (S.back) return wrap(...backSheet(S.back));
+  const off = S.offAsk && locks().find(l => l.id === S.offAsk);
+  if (off) return wrap(`Disconnect ${esc(andList(off.projects))}?`, `<p class="suret">Claude stops reading and answering your notes there. You can allow it again later.</p>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="lockoffgo" data-id="${off.id}">Take back</button></div>`);
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
   if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`);
@@ -2315,7 +2341,7 @@ const backupOld = () => ME_NAME === "Muhammad" && S.backup !== undefined && !(S.
 const dayTime = i => new Date(i).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true }).replace(/,/g, "").replace(/ (\d+:\d+) (am|pm)/i, (_, t, m) => `, ${t} ${m.toUpperCase()}`);
 const backupCard = () => backupOld() ? `<div class="askc"><p><b>${S.backup ? `The last backup was ${dayTime(S.backup.at)}` : "There is no backup yet"}</b></p><small>The nightly copy did not arrive. Save one yourself, or ask Claude to run it.</small><div><a class="btn" href="/x/backup" download>Save a copy</a></div></div>` : "";
 function backupBlock() {
-  return `<div class="tblock"><div class="sec">Backup</div>
+  return `<div class="tblock">
     <p class="meta">${S.backup ? `Last copy: ${dayTime(S.backup.at)}, in your Google Drive. ` : ""}Every night a locked copy goes to the folder “My Tasks backups”. Only your My Tasks password opens it.</p>
     <div class="row2"><label class="btn soft">Restore a copy<input type="file" id="bfile" accept=".json,application/json" hidden></label><a class="btn" href="/x/backup" download>Save a copy</a></div></div>`;
 }
@@ -2351,16 +2377,23 @@ const fixText = name => `Connect this Claude project to My Tasks. It looks after
 3. Make sure 2 scheduled tasks check the notes, at minute 17 and minute 47 of every hour, in this project's main chat. Each one reads the code from private memory and passes it to inbox. If they exist, correct them. Do not add more.
 4. After I tap Allow, do 1 check with the code right away.
 If this Claude project cannot run scheduled tasks, tell me.`;
-function connBlock() {
-  const names = connNames(), yes = names.filter(n => connFor(n).on), no = names.filter(n => !connFor(n).on), free = names.filter(n => !lockFor(n));
-  const row = n => { const c = connFor(n), l = lockFor(n), who = c.from && c.from.toLowerCase() !== n.toLowerCase() ? `Claude project: ${esc(c.from)}. ` : "", when = c.refused ? `. Last try ${ago(c.refused)}` : c.last ? `. Last check ${ago(c.last)}` : "";
-    const b = c.on ? `<button class="quiet" data-tm="lockoff" data-id="${l.id}" aria-label="Take back the code of ${esc(n)}">Take back</button>` : c.state === "off" ? `<button data-tm="lockyes" data-id="${l.id}">Allow again</button>` : ["ask", "fresh"].includes(c.state) ? "" : `<button data-tm="connfix" data-p="${esc(n)}" aria-label="Copy the fix for ${esc(n)}">Copy fix</button>`;
-    return `<div><span class="nd2 ${c.on ? "ok" : "shut"}"></span><p><b>${esc(n)}</b><small>${who}${c.on ? `Last check ${ago(c.last)}` : esc(c.why) + when}</small></p>${b}</div>`; };
-  const part = (title, list) => list.length ? `<div class="sec">${title} <span class="n">${list.length}</span></div><div class="nlist">${list.map(row).join("")}</div>` : "";
-  return `<div class="tblock conn">${askCards()}${part("Connected", yes)}${part("Not connected", no)}
-    <p class="meta">Connected = you allowed its code, and it checked your notes in the last 3 hours.${no.some(n => !["ask", "fresh", "off"].includes(connFor(n).state)) ? " To connect one, tap Copy fix and paste it in the chat of that Claude project." : ""}</p>
-    ${free.length ? `<button class="btn soft wide1" data-tm="lockall" data-k="${S.locks && S.locks.all ? "" : "1"}">${S.locks && S.locks.all ? "Unlock projects with no code" : "Lock projects with no code"}</button>` : ""}</div>`;
+// Connect Claude is 1 short page: what needs him, then 1 line for each other part. A line opens its own page (S.cp), with a way back.
+const connSoon = c => c.state === "fresh" || c.state === "ask"; // nothing is wrong, it only has to start
+const cpLine = (page, label, side = "", dot = "") => `<button class="cpl" data-tm="cp" data-p="${page}">${dot}<b>${label}</b><em>${side}</em><i aria-hidden="true">›</i></button>`;
+function connHome() {
+  const cc = connCount(), no = connNames().filter(n => !connFor(n).on).sort((a, b) => connSoon(connFor(a)) - connSoon(connFor(b)));
+  const row = n => { const c = connFor(n), l = lockFor(n), soon = connSoon(c);
+    return `<div><span class="nd2 ${soon ? "" : "shut"}"></span><p><b>${esc(n)}</b><small>${esc(c.why)}</small></p>${soon ? "" : c.state === "off" ? `<button data-tm="lockyes" data-id="${l.id}">Allow again</button>` : `<button data-tm="connfix" data-p="${esc(n)}" aria-label="Copy the fix for ${esc(n)}">Copy fix</button>`}</div>`; };
+  return `${askCards()}${no.length ? `<div class="nlist">${no.map(row).join("")}</div>` : ""}${no.some(n => !connSoon(connFor(n)) && connFor(n).state !== "off") ? `<p class="meta cph">Copy fix, then paste it in that project's Claude chat.</p>` : ""}
+    <div class="cpls">${cpLine("on", `${cc.on} connected`, "", `<span class="nd2 ${cc.on ? "ok" : ""}"></span>`)}${cpLine("backup", "Backup", S.backup ? dayTime(S.backup.at) : "None yet", backupOld() ? `<span class="nd2 shut"></span>` : "")}${cpLine("team", "Your team", (S.team || []).length || "")}${cpLine("address", "Connector address")}</div>${OUT}`;
 }
+function connPage() {
+  const yes = connNames().filter(n => connFor(n).on), free = connNames().filter(n => !lockFor(n)), all = S.locks && S.locks.all;
+  return `<p class="meta">These projects checked your notes in the last 3 hours.</p><div class="nlist">${yes.map(n => { const c = connFor(n); return `<div><span class="nd2 ok"></span><p><b>${esc(n)}</b><small>${ago(c.last)}${c.from && c.from.toLowerCase() !== n.toLowerCase() ? ` · ${esc(c.from)}` : ""}</small></p><button class="quiet" data-tm="lockoff" data-id="${lockFor(n).id}" aria-label="Take back the code of ${esc(n)}">Take back</button></div>`; }).join("")}</div>
+    ${free.length ? `<button class="btn soft wide1" data-tm="lockall" data-k="${all ? "" : "1"}">${all ? "Unlock" : "Lock"} projects with no code</button>` : ""}`;
+}
+const addressPage = () => `<p class="meta">You need this once per Claude account. In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p><div class="in mono" id="curl">${esc(S.curl || "…")}</div><button class="btn wide1" data-act="copy">Copy address</button>`;
+const CP = { on: ["Connected projects", connPage], backup: ["Backup", () => backupBlock()], team: ["Your team", () => teamBlock()], address: ["Connector address", addressPage] };
 async function setLocks(path, body, msg, undo) {
   try { S.locks = await api(path, "POST", body); } catch (e) { return; }
   render(); if (msg) toast(msg, undo);
@@ -2369,7 +2402,7 @@ async function setLocks(path, body, msg, undo) {
 // ---------- team keys ----------
 function teamBlock() {
   const t = S.team || [], sees = n => S.projects.filter(p => (p.members || []).includes(n)).map(p => p.name).join(", ");
-  return `<div class="tblock"><div class="sec">Your team <span class="n">${t.length || ""}</span></div>
+  return `<div class="tblock">
     <p class="meta">Each person gets 1 private key. It opens their own list and the projects you share with them. It also lets their Claude add tasks and ask you questions.</p>
     ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}">${face(m.name)}<span><b>${esc(m.name)}</b><small>${m.off ? "Can't sign in" : sees(m.name) ? `Sees ${esc(sees(m.name))}` : "No shared projects yet"}</small></span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
     ${S.newKey ? keyBox() : `<form class="tadd one" id="tadd"><input class="in" id="tname" name="n" placeholder="Name, e.g. Salem" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Make key</button></form><p class="meta">A new key for the same name replaces the old one.</p>`}</div>`;
@@ -2417,7 +2450,7 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; S.offAsk = 0; return render(); }
   if (k === "backcheck") { S.back.password = $("#bpass").value; return openCopy(); }
   if (k === "backgo") { const b = S.back; el.disabled = true; try { await api("restore", "POST", { file: b.file, password: b.password, go: true }); } catch (x) { el.disabled = false; return; } S.back = null; render(); await load(); return toast(`You are back at ${dayTime(b.info.at)}`, async () => { await api("restore", "POST", { undo: true }); await load(); }, "Undo", 20000); }
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
@@ -2436,10 +2469,12 @@ document.addEventListener("click", async e => {
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
   if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));
-  if (k === "connfix") return navigator.clipboard.writeText(fixText(d.p)).then(() => toast(`Copied. Paste it in the Claude project for ${d.p}`), () => toast("Could not copy. Try again."));
+  if (k === "cp") { S.cp = d.p || ""; render(); const f = $(".cphead button, .cpls button"); if (f) f.focus({ preventScroll: true }); return; }
+  if (k === "connfix") return navigator.clipboard.writeText(fixText(d.p)).then(() => toast(`Copied. Paste it in the chat of ${connFor(d.p).from || d.p}`), () => toast("Could not copy. Try again."));
   if (k === "lockyes") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, {}, `${l.from} can now read notes in ${andList(l.projects)}`, () => setLocks(`locks/${id}`, { off: true }, "Taken back. Its code no longer works")); }
   if (k === "lockno") return setLocks(`locks/${id}`, { no: true }, "Not allowed. Its code will never work");
-  if (k === "lockoff") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, { off: true }, `${l.from} can no longer read these notes`, () => setLocks(`locks/${id}`, {}, "Allowed again")); }
+  if (k === "lockoff") { S.offAsk = id; render(); const c = $(".pick .btn.soft"); if (c) c.focus({ preventScroll: true }); return; }
+  if (k === "lockoffgo") { S.offAsk = 0; const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, { off: true }, `${l.from} can no longer read these notes`, () => setLocks(`locks/${id}`, {}, "Allowed again")); }
   if (k === "lockall") { const on = !!d.k; return setLocks("locks", { all: on }, on ? "Every project is locked" : "Projects with no code are unlocked", () => setLocks("locks", { all: !on })); }
   if (k === "tellgo") { const x = S.tell; x.text = $("#tellt").value.trim(); if (!x.text) return $("#tellt").focus(); S.tell = null; render(); if (!await sendTell(x)) { S.tell = x; render(); } return; }
   if (k === "tellnew") return offerTell([id]);
@@ -2474,8 +2509,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.back || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.back) S.back = null; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.back || S.offAsk || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.back) S.back = null; else if (S.offAsk) S.offAsk = 0; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
@@ -2507,6 +2542,7 @@ const PI = {
   back: '<path d="M14.5 5.5L8 12l6.5 6.5"/>',
   x: '<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
   go: '<path d="M9.5 6l6 6-6 6"/>',
+  plus: '<path d="M12 5.5v13M5.5 12h13"/>',
   bell: '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5h4"/>',
   pen: '<path d="M4.5 19.5l1-4L16 5l3 3L8.500 18.500zM13.500 7.500l3 3"/>',
   up: '<path d="M12 19V5.500M6 11.500l6-6 6 6"/>',
@@ -2518,8 +2554,8 @@ const PI = {
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>' };
 const prioWord = (t, medium) => t.priority === "high" ? "High" : t.priority === "low" ? "Low" : medium;
 const pi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PI[n]}</svg>`;
-const M = { pg: "", sheet: "", steps: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task) or "chat"; sheet: "" (closed), "menu", "about" or "rest"; words: a step you typed but did not add yet
-const mReset = id => Object.assign(M, { pg: "", sheet: "", steps: false, status: false, id });
+const M = { pg: "", sheet: "", steps: false, adding: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task) or "chat"; sheet: "" (closed), "menu", "about" or "rest"; steps: the list is open; adding: you add the first step; words: a step you typed but did not add yet
+const mReset = id => Object.assign(M, { pg: "", sheet: "", steps: false, adding: false, status: false, id });
 const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo="${k}" ${extra}>${inner}</button>`;
 const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
 const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1) ? "tomorrow" : prettyDue(d);
@@ -2550,35 +2586,45 @@ function mMain(t, edit) {
   return two(b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Mark done"));
 }
 const changeHint = () => canApprove(task(S.open)) ? "What should change?" : task(S.open).owner === "Claude" ? "Message Claude…" : "What's the update?";
-// The newest message, right under your part, so feedback is never missed
-function mLast(t) {
-  if (t.waiting) return mBtn("chat", `<span>${pi("chat")}</span><b>Waiting for Claude's answer</b>${pi("go")}`, "olast");
-  const m = (t.msgs || []).slice(-1)[0]; if (!m || m.from !== "Claude") return "";
-  const line = String(m.text).split("\n").map(x => x.replace(/https?:\/\/\S+/g, "").trim()).find(x => x && !/^links?:?$/i.test(x)) || "Claude sent a link";
-  return mBtn("chat", `<span>${pi("chat")}</span><b>${esc(line)}</b>${pi("go")}`, "olast");
-}
+// Claude answered something you wrote, and you have not opened the chat since. Claude's own updates do not count.
+const newReply = t => { const m = t.msgs || []; return !!(t.news && m.length && m[m.length - 1].from === "Claude" && m.some(x => x.from !== "Claude")); };
+const markSeen = t => api(`tasks/${t.id}/seen`, "POST").then(merge).catch(() => {});
 // The one thing to read first: your part, or where the task is. Returns [look, label, text]
 function mPart(t) {
   const b = briefOf(t);
   return b.ask && t.status !== "done" ? ["", "Your part", b.ask] : ["none", t.status === "done" ? "Finished" : !isMine(t) && t.owner !== NOBODY ? `With ${whoText(t)}` : "Where it is", b.now];
 }
+// The link to the work sits inside your part, always in the same corner
+function partLink(t, edit) {
+  if (t.status === "done") return "";
+  const url = workLink(t), name = url && linkName(url);
+  if (url) return `<a class="plink" href="${esc(url)}" target="_blank" rel="noopener">${esc(/^Open (my|[a-z0-9-]+\.)/.test(name) ? "Open the page" : name)}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16.5 7.5M9.5 7h7.5v7.5"/></svg></a>`;
+  return noLinkYet(t, edit) ? '<button class="plink" data-pw="asklink">Ask for the link</button>' : "";
+}
+// The steps: 1 line that shows the next step and lets you tick it. The count opens the full list in the same place. A task with no steps shows nothing here; More has "Add a step".
+const stepsOpen = t => M.adding || (M.steps && (t.steps || []).length > 0);
+function mSteps(t, edit) {
+  const st = t.steps || [], open = stepsOpen(t), at = st.findIndex(s => !s.done), end = `aria-expanded="${open}"`;
+  if (!st.length && !M.adding) return "";
+  const line = open || at < 0 ? mBtn("steps", `<b>${open ? "Steps" : "All steps done"}</b>`, "snt", end)
+    : `<button class="snc" data-tm="step" data-i="${at}" aria-label="Tick this step" ${edit ? "" : "disabled"}><span class="cbx"></span></button>${mBtn("steps", `<small>Next step</small><b>${esc(st[at].t)}</b>`, "snt", end)}`;
+  return `<div class="snext ${open ? "on" : ""}"><div class="snr">${line}${mBtn("steps", `${st.length ? `<span>${st.filter(s => s.done).length} of ${st.length}</span>` : ""}${pi("go")}`, "sno", `${end} aria-label="${open ? "Close" : "Open"} all steps"`)}</div>${open ? `<div class="osteps main1 slist">${stepsBox(t, edit)}</div>` : ""}</div>`;
+}
+// Now and then a task has a note, such as a new reply or what it waits for. Notes always sit right above the big button, so nothing else moves. The bigger ones (a suggested date, a twin, a Slack message) sit at the end of the page, so they scroll on a small phone.
+function mNotes(t, edit) {
+  const wait = blocker(t);
+  const chat = newReply(t) ? mBtn("chat", `${pi("chat")}New reply`, "nrep") : t.waiting && !isGiven(t) ? mBtn("chat", `${pi("chat")}Waiting for Claude`, "nrep wait") : "";
+  return `${wait && t.status !== "done" ? `<button class="snote" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}>${pi("clock")}<span>Waits for “${esc(wait.title)}”</span></button>` : ""}${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}${chat}`;
+}
+// Every open task has the same sections, each with 1 place and 1 size
 function mTask(t, edit) {
-  const late = t.due && t.due < addDays(0) && isOpen(t), st = t.steps || [], wait = blocker(t);
-  const part = mPart(t), open = st.length && isOpen(t) && !canApprove(t), day = mDay(t.due);
+  const late = t.due && t.due < addDays(0) && isOpen(t), part = mPart(t), day = mDay(t.due), big = planBox(t) + twinBox(t) + tellLine(t);
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
-    <div class="pleft obody"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
-      <div class="oask ${part[0]}"><small>${esc(part[1])}</small><p>${linkify(esc(part[2]))}</p></div>
-      ${open || (edit && isOpen(t) && !canApprove(t)) ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
-      ${planBox(t)}${twinBox(t)}
-      ${workRow(t, edit)}
-      ${tellLine(t)}
-      ${wait && t.status !== "done" ? `<button class="olast" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}><span>${pi("clock")}</span><b>Waits for “${esc(wait.title)}”</b>${edit ? pi("go") : ""}</button>` : ""}
-      ${mLast(t)}
-      ${st.length ? open ? "" : mBtn("steps", `Steps<b>${st.filter(s => s.done).length} of ${st.length}</b>${pi("go")}`, "oline" + (M.steps ? " open" : ""), `aria-expanded="${M.steps}"`) : ""}
-      ${st.length && !open && M.steps ? `<div class="osteps main1">${stepsBox(t, edit)}</div>` : ""}
-      ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}</div>
-    <div class="ofoot">${mMain(t, edit)}
-      <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i>${t.status === "todo" ? "Status" : WORD[t.status]}`, "", `aria-label="Status: ${WORD[t.status]}"`)}<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button><button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}">${pi("flag")}${prioWord(t, "Priority")}</button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More" + (edit && t.news ? '<u class="nd"></u>' : ""))}</div></div>`;
+    <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj">${esc(t.project)}</p>${mTitle(t, edit)}
+      <div class="oask ${part[0]}"><small>${esc(part[1])}</small>${partLink(t, edit)}<p>${linkify(esc(part[2]))}</p></div>
+      ${mSteps(t, edit)}${big ? `<div class="obig">${big}</div>` : ""}</div>
+    <div class="ofoot">${mNotes(t, edit)}${mMain(t, edit)}
+      <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i>${t.status === "todo" ? "Status" : WORD[t.status]}`, "", `aria-label="Status: ${WORD[t.status]}"`)}<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button><button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}">${pi("flag")}${prioWord(t, "Priority")}</button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
 }
 const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
 const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${edit ? "" : "disabled"}><span>${label}</span><b>${val}</b>${edit ? pi("go") : ""}</button>`;
@@ -2595,7 +2641,7 @@ const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b
 // More: a small menu above the button. What is already on the task (status, date, who, priority, steps) is not repeated here.
 function mMenu(t, edit) {
   const link = (k, icon, label) => mBtn(k, `<span>${pi(icon)}${label}</span>${k === "chat" && t.news ? '<u class="nd"></u>' : ""}<b></b>${pi("go")}`, "orow");
-  return `<div class="dpick mnv${M.anim ? "" : " still"}" data-mo="shut"><div class="mnu" role="dialog" aria-label="More">${PHONE.matches ? link("chat", "chat", "Message Claude") : ""}${link("about", "text", "About this task")}<div class="gap"></div><div>${mRest(t, edit, pi)}</div></div>`;
+  return `<div class="dpick mnv${M.anim ? "" : " still"}" data-mo="shut"><div class="mnu" role="dialog" aria-label="More">${PHONE.matches ? link("chat", "chat", "Message Claude") : ""}${edit && PHONE.matches && isOpen(t) ? link("addstep", "plus", "Add a step") : ""}${link("about", "text", "About this task")}<div class="gap"></div><div>${mRest(t, edit, pi)}</div></div>`;
 }
 // The taps inside More, on both sizes
 function sheetAct(k, el, e, show) {
@@ -2634,7 +2680,7 @@ function typingStep() {
 function seeStep() {
   const i = stepBox(), v = window.visualViewport, h = document.documentElement.style; if (!i) return;
   if (v) { h.setProperty("--vt", v.offsetTop + "px"); h.setProperty("--vh", v.height + "px"); }
-  const o = i.closest(".obody,.mnu"), d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d;
+  for (const o of [i.closest(".slist"), i.closest(".obody")]) if (o) { const d = i.getBoundingClientRect().bottom + 14 - o.getBoundingClientRect().bottom; if (d > 0) o.scrollTop += d; }
 }
 if (window.visualViewport) for (const k of ["resize", "scroll"]) visualViewport.addEventListener(k, seeStep);
 let stepAt = 0; document.addEventListener("focusin", () => { stepAt = Date.now(); seeStep(); });
@@ -2644,7 +2690,7 @@ document.addEventListener("focusout", e => {
   const id = +e.target.dataset.id;
   setTimeout(() => { // words you left in the box become a step, unless you only went to another app
     if ((document.activeElement || {}).id === "stepi" || document.hidden || !document.hasFocus()) return;
-    const v = (M.words[id] || "").trim(); delete M.words[id]; if (v && task(id)) addStep(id, v); else render();
+    const v = (M.words[id] || "").trim(); delete M.words[id]; M.adding = false; if (v && task(id)) { M.steps = true; addStep(id, v); } else render();
   }, 350);
 });
 // A tap anywhere else ends the typing first. The tap that opened the box does not count: the card moves under the finger then
@@ -2660,6 +2706,16 @@ function phonePanel(t) {
   return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim === " up" ? "" : M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "chat" ? mChat(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}${M.sheet ? mSheet(t, edit) : ""}</section></div></div>`;
 }
 
+// A long list opens at the next open step
+const toNext = () => { const l = $(".slist"), n = l && l.querySelector(".stp:not(.on)"); if (n) l.scrollTop = Math.max(0, n.offsetTop - l.offsetTop - 56); };
+// The name and your part keep their size: longer words get a little smaller first, then they scroll
+const shrink = (el, from, to, high) => { let s = from; do el.style.fontSize = s + "px"; while (el.scrollHeight > high + 1 && (s -= .5) >= to); el.classList.toggle("cut", el.scrollHeight > high + 1); };
+function fitTask() {
+  const t = $(".op .opn:not(.sub) .ttl"), p = $(".op .opn:not(.sub) .oask p");
+  if (t) { t.style.height = "60px"; shrink(t, 25, 18, 60); }
+  if (p) shrink(p, 18, 15, p.clientHeight);
+}
+
 document.addEventListener("click", e => {
   const pick = e.target.closest(".op .dsheet [data-status]");
   if (pick) { M.status = false; if (pick.dataset.status === task(S.open).status) render(); } // app.js saves a new status
@@ -2667,8 +2723,10 @@ document.addEventListener("click", e => {
   const k = el.dataset.mo, show = mShow;
   if (sheetAct(k, el, e, show)) return;
   if (k === "status") return show({ status: true });
-  if (k === "steps") return show({ steps: !M.steps });
-  if (k === "back") { stopRec(); return show({ pg: "" }, " inl"); }
+  if (k === "steps") { show({ steps: !stepsOpen(task(S.open)), adding: false }); return toNext(); }
+  if (k === "addstep") { show({ sheet: "", steps: true, adding: true }); const i = $("#stepi"); if (i) i.focus({ preventScroll: true }); return; }
+  if (k === "back") { stopRec(); if (task(S.open).news) markSeen(task(S.open)); return show({ pg: "" }, " inl"); }
+  if (task(S.open).news) markSeen(task(S.open));
   show({ pg: "chat", sheet: "" }, " inr");
   if (k === "change") { const d = $("#draft"); d.placeholder = changeHint(); d.focus(); }
 });
@@ -3304,11 +3362,12 @@ function linkName(url) {
   if (h === "docs.google.com" || h === "drive.google.com") return "Open the file";
   return `Open ${h}`;
 }
+const noLinkYet = (t, edit) => edit && canApprove(t) && !t.waiting && /\b(read|look|review|check|approve|see|watch|listen)\b/i.test(t.ask || "");
 function workRow(t, edit) {
   if (t.status === "done") return "";
   const url = workLink(t);
   if (url) return `<a class="owork" href="${esc(url)}" target="_blank" rel="noopener">${esc(linkName(url))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L16.5 7.5M9.5 7h7.5v7.5"/></svg></a>`;
-  return edit && canApprove(t) && !t.waiting && /\b(read|look|review|check|approve|see|watch|listen)\b/i.test(t.ask || "") ? `<button class="owork none" data-pw="asklink">No link here yet<b>Ask Claude for it</b></button>` : "";
+  return noLinkYet(t, edit) ? `<button class="owork none" data-pw="asklink">No link here yet<b>Ask Claude for it</b></button>` : "";
 }
 
 // A picked day brings the next task with no date; after the last one the pop-up closes
@@ -3662,7 +3721,7 @@ const ICON = {
   link: '<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
 };
 // Size the title to its text and each chip input to its words
-function fitTitle(el) { el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
+function fitTitle(el) { if (PHONE.matches && el.closest(".op .opn:not(.sub)")) return fitTask(); el.style.height = "auto"; el.style.height = el.scrollHeight + "px"; }
 function fitChip(el) { const v = el.value; if (!v) el.value = el.placeholder || ""; el.style.width = "1px"; const w = el.scrollWidth; el.value = v; el.style.width = (w + 6) + "px"; }
 function fitDraft(e) { e.style.height = "auto"; e.style.height = Math.min(e.scrollHeight + 2, 160) + "px"; }
 function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll("#draft,#pdraft").forEach(fitDraft); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
@@ -3675,7 +3734,7 @@ function render() {
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
-  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
+  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb,.slist")].map(e => [e.classList.contains("slist") ? "slist" : e.className.split(" ")[0], e.scrollTop]) : [];
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1><input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
@@ -3925,7 +3984,7 @@ function qPeopleCard(qs) {
 function qHowCard(p) {
   const team = (S.team || []).filter(m => m.projects.some(x => x.toLowerCase() === p.name.toLowerCase()));
   return `<section class="scard"><div class="sh">How it works</div><div class="qhow"><p>1. The team asks through their own Claude.</p><p>2. You answer with Claude, by number.</p><p>3. Answers go into the master plan.</p>
-    <p class="dim">${team.length ? `Shared with ${team.map(m => esc(m.name) + (m.off ? " (off)" : "")).join(", ")}.` : "Not shared with anyone yet."} <button class="lnk" data-act="menu">Team keys</button></p></div></section>`;
+    <p class="dim">${team.length ? `Shared with ${team.map(m => esc(m.name) + (m.off ? " (off)" : "")).join(", ")}.` : "Not shared with anyone yet."} <button class="lnk" data-act="menu" data-cp="team">Team keys</button></p></div></section>`;
 }
 function qPanel(q) {
   if (!q) return "";
@@ -4262,10 +4321,8 @@ function menu() {
   if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>Signed in as ${esc(ME_NAME)}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
     <p class="meta">To connect your Claude, use the address in the message Muhammad sent you. In Claude: Settings → Connectors → Add custom connector.</p>
     <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
-  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">${connBlock()}
-    <div class="tblock"><div class="sec">Connector address</div><p class="meta">You need this only once per Claude account. In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p></div>
-    <div class="in mono" id="curl">${esc(S.curl || "…")}</div>
-    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div>${backupBlock()}${teamBlock()}</div></section></div>`;
+  const pg = CP[S.cp];
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph${pg ? " cphead" : ""}">${pg ? `<button class="cpb" data-tm="cp" data-p="" aria-label="Back to Connect Claude"><i aria-hidden="true">‹</i>${pg[0]}</button>` : "<span>Connect Claude</span>"}<button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb conn">${pg ? pg[1]() : connHome()}</div></section></div>`;
 }
 
 // ---------- delight ----------
@@ -4446,17 +4503,17 @@ function stepTask(d) {
   const seq = (S.seq || []).filter(id => task(id)), i = seq.indexOf(S.open);
   if (i < 0 || !seq[i + d]) { const p = $(".panel"); if (p) p.animate([{ transform: "translateX(0)" }, { transform: `translateX(${-d * 14}px)` }, { transform: "translateX(0)" }], { duration: 260, easing: "ease-out" }); return; }
   stopRec(); S.dpick = false; S.open = seq[i + d]; S.draft = unsent[S.open] || ""; S.fresh = d > 0 ? "next" : "prev"; render();
-  const t = task(S.open); if (t.news) api(`tasks/${t.id}/seen`, "POST").then(x => { merge(x); }).catch(() => {});
+  const t = task(S.open); if (t.news && !(PHONE.matches && newReply(t))) markSeen(t);
 }
 async function openTask(id) {
   const t = task(id); if (!t) return;
   S.open = t.id; S.draft = unsent[t.id] || ""; S.voice = false; S.fresh = true; render();
-  if (t.news) { try { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); } catch (e) {} }
+  if (t.news && !(PHONE.matches && newReply(t))) { try { merge(await api(`tasks/${t.id}/seen`, "POST")); render(); } catch (e) {} }
 }
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.ask = null; S.share = null; S.tell = null; S.back = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
+  S.ask = null; S.share = null; S.tell = null; S.back = null; S.offAsk = 0; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -4524,7 +4581,7 @@ document.addEventListener("click", async e => {
   if (a === "hold") { S.showHold = !S.showHold; return render(); }
   if (a === "search") return openSearch();
   if (a === "add") { S.nt = unsent.nt || ""; S.addDue = S.addPrio = ""; S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
-  if (a === "menu") { S.oq = null; S.menu = true; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
+  if (a === "menu") { S.oq = null; S.menu = true; S.cp = el.dataset.cp || ""; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "saved") { S.showSaved = !S.showSaved; render(); }
   if (a === "qsave") { const v = S.qdraft; S.qdraft = null; return qUpdate(S.oq, { answer: v }, v ? "Answer saved" : "Answer cleared"); }
