@@ -480,8 +480,13 @@ html.lock,html.lock body{overflow:hidden;overscroll-behavior:none}
 .dsheet{width:100%;background:var(--solid);border-radius:24px 24px 0 0;padding:8px 10px 14px;display:grid;gap:2px;animation:sheet .22s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 30px rgb(0 0 0/.2)}
 .dh{font-size:13px;font-weight:650;color:var(--dim);padding:10px 14px 6px}
 .dsheet .pko em{font-weight:600;font-size:13px;min-width:0}
-.pko.custom{position:relative;cursor:pointer}
-.pko.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+/* the calendar: Custom on a task, Date on a new task */
+.dpick.calp,.dpick.calp .dsheet{animation:none}
+.calh{display:flex;align-items:center;gap:4px;padding:2px 4px 6px}.calh b{flex:1;font-size:16px;font-weight:650;text-align:center}
+.cal button{min-width:44px;min-height:44px;border-radius:14px;font-size:16px;font-weight:600;color:var(--ink);touch-action:manipulation}.calh button{font-size:22px}.cal .calb{font-size:15px;padding:0 8px;color:var(--dim)}
+.calg{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}.calg small{text-align:center;font-size:13px;color:var(--dim);padding:4px 0}
+.cal .calg button{min-width:0}.cal .calg .old{color:var(--dim);font-weight:400}.cal .calg .now{box-shadow:inset 0 0 0 1.5px var(--dim)}.cal .calg .on{background:#F2D04B;color:#1D2023}
+.cal button:active{background:var(--chip)}@media(hover:hover){.cal button:not(.on):hover{background:var(--chip)}}.addo .cal{margin-bottom:8px}
 @media (min-width:900px){.dpick{align-items:center}.dsheet{width:360px;border-radius:22px}}
 .pchip.unset{background:transparent;border:1px dashed var(--line);color:var(--dim);font-weight:500}
 .pchip.unset input::placeholder{color:var(--dim)}
@@ -861,6 +866,7 @@ a.sitem{text-decoration:none}
 .askc>div{display:flex;gap:10px;margin-top:13px}.askc .btn{flex:1;min-height:46px;max-width:220px}.btn.soft{background:var(--chip);color:var(--ink)}
 .notesb{font-weight:600;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--gline);border-radius:999px;padding:0 16px;min-height:42px;margin-bottom:14px}.notesb em{font-style:normal;margin-inline-start:6px;color:light-dark(#7A5C00,#F2D04B)}
 .nlist>div{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.nlist p{flex:1;margin:0;min-width:0}.nlist b{display:block;font-size:15.5px}.nlist small{color:var(--dim);font-size:13.5px;line-height:1.35}.nlist button{flex:none;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px;min-height:44px}
+.nlist button.quiet{font-weight:500;color:var(--dim)}.conn .nlist>div:last-child{border-bottom:0}.connect em{font-style:normal;margin-inline-start:auto}.cdot.warn{background:#F2D04B}
 .nd2{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--dim)}.nd2.ok{background:#3E9B62;border-color:#3E9B62}.nd2.shut{background:light-dark(#A23B2A,#F29C8C);border-color:light-dark(#A23B2A,#F29C8C)}.wide1{width:100%;min-height:48px;margin-top:6px}
 /* A long press on a button never selects its words or offers Copy. On a touch screen only real text can be copied: messages, notes, your part, and what you type. */
 button,.task,.sitem,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -888,8 +894,7 @@ button,.task,.sitem,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-sel
 .addo{display:grid;gap:7px}.addo small{font-size:13.5px;color:var(--dim)}.addo .addp{margin-bottom:2px}
 .addw{display:flex;gap:6px;margin-bottom:7px}.addp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .addw>*,.addp>*{position:relative;flex:1 1 auto;display:grid;place-items:center;min-height:46px;padding:0 8px;border-radius:14px;background:var(--chip);font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer}
-.addo .on{background:#F2D04B;color:#1D2023}.addw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
-.addw :has(input:focus-visible),.addw input:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.addo .on{background:#F2D04B;color:#1D2023}
 /* a message that did not leave yet */
 .nosend{margin:0;padding:6px 18px 0;font-size:14px;font-weight:600;color:var(--red)}.composer.sending{opacity:.55;pointer-events:none}
 
@@ -1227,7 +1232,7 @@ body:has(.lp) .toast{bottom:14px}
 
 .pr-high{color:var(--red)}.pfold:hover{background:var(--chip)}
 /* the calm dots in the empty space under the task: click for a ring, draw to write, hold and move to push them */
-.lp .pleft>.calm{flex:1 1 0;min-height:0;margin:0 -8px -10px;position:relative;overflow:hidden;cursor:crosshair;touch-action:none;-webkit-user-select:none;user-select:none;--dot:light-dark(#B9C1C5,#525A60);--ring:#F2D04B}
+.lp .pleft>.calm{flex:1 1 0;min-height:0;margin:0 -8px -10px;position:relative;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;--dot:light-dark(#B9C1C5,#525A60);--ring:#F2D04B}
 .calm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.lp .pleft>.calm.off{display:none}
 .main1 #stepi::placeholder{color:var(--q);opacity:1}
 /* More: a small menu above the button, and About this task as a sheet over the left side */
@@ -2215,7 +2220,6 @@ const OUT = `<div class="row2"><button class="link" data-act="logout">Sign out</
 function teamSheets() {
   const wrap = (title, body, foot = "") => `<div class="veil" data-tm="shut"><section class="panel small pick" role="dialog"><div class="ph"><span>${title}</span><button class="x" data-tm="shutx" aria-label="Close">×</button></div><div class="pb">${body}</div>${foot}</section></div>`;
   if (S.back) return wrap(...backSheet(S.back));
-  if (S.notes) return wrap("Who reads your notes", notesSheet());
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
   if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`);
@@ -2333,11 +2337,29 @@ function askCards() {
   return l.map(x => { const now = x.projects.map(lockFor).filter(o => o && o.state === "open" && o.from !== x.from)[0];
     return `<div class="askc"><p><b>${esc(x.from)}</b> asks to read and answer your notes in <b>${esc(andList(x.projects))}</b>.</p><small>Its word is <b>${esc(x.word)}</b>. Allow it only if that chat shows the same word.${now ? ` ${esc(now.from)} reads them today and will stop.` : ""}</small><div><button class="btn soft" data-tm="lockno" data-id="${x.id}">No</button><button class="btn" data-tm="lockyes" data-id="${x.id}">Allow</button></div></div>`; }).join("");
 }
-function notesSheet() {
-  const names = S.projects.map(p => p.name).filter(n => leadOf(n) === "Muhammad"), free = names.filter(n => !lockFor(n));
-  return `<p class="meta">Each project's notes have their own lock. Only the Claude project with the right code can read and answer them.</p>${askCards()}<div class="nlist">${names.map(n => { const l = lockFor(n), last = lastRead(n), shut = isShut(n);
-    return `<div><span class="nd2 ${shut ? "shut" : l ? "ok" : ""}"></span><p><b>${esc(n)}</b><small>${l && l.state === "open" ? `Locked. Read by ${esc(l.from)}` : shut ? "Shut. No Claude project reads these notes" : "No lock yet"}${last ? `, last read ${ago(last)}` : ""}</small></p>${l ? `<button data-tm="${l.state === "open" ? "lockoff" : "lockyes"}" data-id="${l.id}">${l.state === "open" ? "Take back" : "Allow again"}</button>` : ""}</div>`; }).join("")}</div>
-    ${free.length ? `<p class="meta">${S.locks && S.locks.all ? `Projects with no code are shut. Undo this only if a project must read notes before it has a code.` : `${free.length} project${free.length > 1 ? "s have" : " has"} no lock yet. Lock the rest once every project you use has its code.`}</p><button class="btn soft wide1" data-tm="lockall" data-k="${S.locks && S.locks.all ? "" : "1"}">${S.locks && S.locks.all ? "Unlock projects with no code" : "Lock the rest"}</button>` : ""}`;
+// ---------- connected projects: 1 list, in Connect Claude. The server says yes or no, and why (connOf in api/app.js) ----------
+const connFor = name => ((S.locks && S.locks.conn) || {})[name.toLowerCase()] || { state: "none", on: false, why: "Not set up yet", from: "", last: "" };
+const connNames = () => S.projects.map(p => p.name).filter(n => leadOf(n) === "Muhammad");
+function connCount() {
+  const names = connNames(), c = names.map(connFor);
+  return { on: c.filter(x => x.on).length, all: names.length, ask: locks().filter(l => l.state === "asked").length, broken: c.some(x => ["never", "stale", "refused"].includes(x.state)) };
+}
+// What he pastes in the chat of a project that is not connected. It holds no code.
+const fixText = name => `Connect this Claude project to My Tasks. It looks after the My Tasks project "${name}" and no other. Do every step, then tell me in 1 line if it works.
+1. Look in this project's private memory for its My Tasks code. If there is one, call the My Tasks inbox tool with project: "${name}" and that code.
+2. If there is no code, or the site refuses it, call inbox with ask_code: true, project: "${name}" and from: the name of this Claude project. Save the code in this project's private memory. Then tell me the word, so I can tap Allow on My Tasks. Never write the code in a chat, a task or a file.
+3. Make sure 2 scheduled tasks check the notes, at minute 17 and minute 47 of every hour, in this project's main chat. Each one reads the code from private memory and passes it to inbox. If they exist, correct them. Do not add more.
+4. After I tap Allow, do 1 check with the code right away.
+If this Claude project cannot run scheduled tasks, tell me.`;
+function connBlock() {
+  const names = connNames(), yes = names.filter(n => connFor(n).on), no = names.filter(n => !connFor(n).on), free = names.filter(n => !lockFor(n));
+  const row = n => { const c = connFor(n), l = lockFor(n), who = c.from && c.from.toLowerCase() !== n.toLowerCase() ? `Claude project: ${esc(c.from)}. ` : "", when = c.refused ? `. Last try ${ago(c.refused)}` : c.last ? `. Last check ${ago(c.last)}` : "";
+    const b = c.on ? `<button class="quiet" data-tm="lockoff" data-id="${l.id}" aria-label="Take back the code of ${esc(n)}">Take back</button>` : c.state === "off" ? `<button data-tm="lockyes" data-id="${l.id}">Allow again</button>` : ["ask", "fresh"].includes(c.state) ? "" : `<button data-tm="connfix" data-p="${esc(n)}" aria-label="Copy the fix for ${esc(n)}">Copy fix</button>`;
+    return `<div><span class="nd2 ${c.on ? "ok" : "shut"}"></span><p><b>${esc(n)}</b><small>${who}${c.on ? `Last check ${ago(c.last)}` : esc(c.why) + when}</small></p>${b}</div>`; };
+  const part = (title, list) => list.length ? `<div class="sec">${title} <span class="n">${list.length}</span></div><div class="nlist">${list.map(row).join("")}</div>` : "";
+  return `<div class="tblock conn">${askCards()}${part("Connected", yes)}${part("Not connected", no)}
+    <p class="meta">Connected = you allowed its code, and it checked your notes in the last 3 hours.${no.some(n => !["ask", "fresh", "off"].includes(connFor(n).state)) ? " To connect one, tap Copy fix and paste it in the chat of that Claude project." : ""}</p>
+    ${free.length ? `<button class="btn soft wide1" data-tm="lockall" data-k="${S.locks && S.locks.all ? "" : "1"}">${S.locks && S.locks.all ? "Unlock projects with no code" : "Lock projects with no code"}</button>` : ""}</div>`;
 }
 async function setLocks(path, body, msg, undo) {
   try { S.locks = await api(path, "POST", body); } catch (e) { return; }
@@ -2378,15 +2400,16 @@ function changeSelected(patch, msg) {
   if (n > 1 && !(S.plan && patch.owner == null)) sure(q, patch.owner != null && patch.owner !== NOBODY ? "Give" : patch.due === "" ? "Take off" : "Move", go); else go();
 }
 async function applySelected(patch, msg) {
-  const ids = S.sel.slice(), old = ids.map(id => { const t = task(id); return [id, Object.fromEntries(Object.keys(patch).map(k => [k, t[k] || ""]))]; });
+  const ids = S.sel.slice(), to = ids.map(id => [id, (patch.status === "done" && approvePart(task(id))) || patch]), stay = patch.status === "done" ? to.filter(x => x[1].status !== "done").length : 0;
+  const old = to.map(([id, p]) => { const t = task(id); return [id, Object.fromEntries(Object.keys(p).map(k => [k, t[k] || ""]))]; });
   S.sel = null; render();
   const before = new Map(ids.map(id => [id, { ...task(id) }]));
   const run = l => Promise.all(l.map(([id, p]) => api("tasks/" + id, "PATCH", p).then(() => 1, () => 0))).then(async r => { await load(); return r.filter(Boolean).length; });
-  const n = await run(ids.map(id => [id, patch])); if (!n) return;
+  const n = await run(to); if (!n) return;
   const places = patch.priority ? newPlace(ids) : [];
   if (patch.owner != null) old.forEach(o => { o[1] = undoOwner(before.get(o[0]), task(o[0]), o[1]); });
   if (patch.owner) offerTell(ids.filter(id => !task(id) || (task(id).owner === patch.owner && before.get(id).owner !== patch.owner)));
-  toast(`${n} task${n > 1 ? "s" : ""} ${msg}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, async () => { await run(old); if (places.length) { await Promise.all(places.map(x => putOrder(...x))); render(); } });
+  toast(`${stay ? `${n > stay ? `${n - stay} done. ` : ""}${stay} approved, still open for the next step` : `${n} task${n > 1 ? "s" : ""} ${msg}`}${n < ids.length ? `. ${ids.length - n} did not change` : ""}`, async () => { await run(old); if (places.length) { await Promise.all(places.map(x => putOrder(...x))); render(); } });
 }
 async function setShare(p, n, on) { await api(`projects/${encodeURIComponent(p)}/share`, "POST", { name: n, on }); await load(); }
 document.addEventListener("click", async e => {
@@ -2394,7 +2417,7 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.notes = false; S.back = null; return render(); }
+  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; return render(); }
   if (k === "backcheck") { S.back.password = $("#bpass").value; return openCopy(); }
   if (k === "backgo") { const b = S.back; el.disabled = true; try { await api("restore", "POST", { file: b.file, password: b.password, go: true }); } catch (x) { el.disabled = false; return; } S.back = null; render(); await load(); return toast(`You are back at ${dayTime(b.info.at)}`, async () => { await api("restore", "POST", { undo: true }); await load(); }, "Undo", 20000); }
   if (k === "scope") { S.scope = d.k; S.person = ""; S.sel = null; return redraw(); }
@@ -2413,7 +2436,7 @@ document.addEventListener("click", async e => {
   }
   if (k === "take") return update(id, { owner: "" }, "It is your task now");
   if (k === "give") return askWho("Who does it?", t.project, ownersOf(t), n => giveTask(id, n));
-  if (k === "notes") { S.notes = true; return render(); }
+  if (k === "connfix") return navigator.clipboard.writeText(fixText(d.p)).then(() => toast(`Copied. Paste it in the Claude project for ${d.p}`), () => toast("Could not copy. Try again."));
   if (k === "lockyes") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, {}, `${l.from} can now read notes in ${andList(l.projects)}`, () => setLocks(`locks/${id}`, { off: true }, "Taken back. Its code no longer works")); }
   if (k === "lockno") return setLocks(`locks/${id}`, { no: true }, "Not allowed. Its code will never work");
   if (k === "lockoff") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, { off: true }, `${l.from} can no longer read these notes`, () => setLocks(`locks/${id}`, {}, "Allowed again")); }
@@ -2451,8 +2474,8 @@ document.addEventListener("submit", e => {
   }
 });
 document.addEventListener("keydown", e => {
-  if (e.key !== "Escape" || !(S.back || S.notes || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
-  if (S.back) S.back = null; else if (S.tell) S.tell = null; else if (S.notes) S.notes = false; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
+  if (e.key !== "Escape" || !(S.back || S.tell || S.ask || S.share || (S.sel && !S.open && !S.search))) return;
+  if (S.back) S.back = null; else if (S.tell) S.tell = null; else if (S.ask) S.ask = null; else if (S.share) { S.share = null; S.newKey = null; } else S.sel = null;
   e.stopImmediatePropagation(); render();
 }, true);
 let dragId = 0, dragFrom = "";
@@ -2503,6 +2526,16 @@ const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1)
 const mTitle = (t, edit) => `<textarea class="ttl" id="f-title" data-f="title" rows="1" aria-label="Task" ${edit ? "" : "readonly"}>${esc(t.title)}</textarea>`;
 const mWaiting = t => t.waiting ? `<div class="pending"><span></span>${ME_NAME === "Muhammad" ? esc(noteLine(t.project)) : "Saved. Your Claude answers when it checks My Tasks."}<button class="cancel" data-act="unsend">Cancel</button></div>` : "";
 const canApprove = t => t.status === "check" && canEdit(t) && (isMine(t) || isGiven(t));
+// Approving a task that still has open steps accepts only what was shown. The step about checking it is ticked, and the task stays open with the next step.
+// Returns what to save, or null when no step is open. The task closes only when nothing is left.
+const CHECKING = /^(you |muhammad )?(read|check|review|approve|look|see|watch|listen|confirm)s?\b/i;
+function approvePart(t) {
+  const st = t.steps || [], at = st.findIndex(s => !s.done); if (!canApprove(t) || at < 0) return null;
+  const steps = CHECKING.test(st[at].t) ? st.map((s, i) => i === at ? { ...s, done: true } : s) : st, left = steps.filter(s => !s.done);
+  if (!left.length) return { status: "done", steps };
+  return { status: "doing", steps, now: `Approved. Next step: ${left[0].t}`, ask: "", next: left[1] ? `After that: ${left[1].t}` : "That is the last step." };
+}
+const staysOpen = t => (approvePart(t) || {}).status === "doing";
 
 function mMain(t, edit) {
   const b = (attr, inner, cls = "omain") => `<button class="${cls}" ${attr}>${inner}</button>`;
@@ -2641,147 +2674,13 @@ document.addEventListener("click", e => {
 });
 </script>
 <script>"use strict";
-// The calm dots in the empty space of the open task, on phone and laptop. They show when at least 3 rows fit (ROOM), and hide when the text needs the space.
-// A quick tap makes a ring. Moving at once writes in ink, which stays 3 seconds after the last line and fades. Holding still first, then moving, pushes the dots around.
-// The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
-// One element is kept and put back after every render, so rings and ink go on when the page is drawn again. Loaded before app.js; styles are in phone.css.
-// dotField is the play itself. It makes the dots here and the circle of finished tasks (empty.js). Each one says where its dots sit (layout) and how they look (look). Without ink, moving at once pushes the dots too.
-// A dot may carry its own spring (k, drag), a place to lean to (ox, oy) and a size (s); step changes them before each frame and says how hard the fingers push. over draws on top of the dots. busy answers true when every frame must be drawn. tap answers true when it used the tap, so no ring comes.
-const dotField = o => {
-  const FINE = 22 / 3, PEN = 9, STAY = 3, HOLD = .35, STILL = matchMedia("(prefers-reduced-motion: reduce)");
-  const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
-  el.className = o.name; g.canvas.setAttribute("aria-hidden", "true");
-  let W = 0, H = 0, made = "", col = {}, grid = [], ink = new Map(), rings = [], fingers = new Map(), late = false, lastId = null;
-  let now = 0, was = 0, lastInk = -9, fadeAt = 0, frame = 0, dirty = true, lit = null, goal = 0; // lit moves softly to goal, the share of dots that are on
-  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
-
-  // ---- size and colours ----
-  function fit() {
-    if (!el.isConnected) return;
-    el.classList.remove("off"); if (o.size) o.size(el); const w = el.clientWidth, h = el.clientHeight, room = h >= o.room, is = `${w} ${h} ${o.key ? o.key() : ""}`; el.classList.toggle("off", !room);
-    const css = getComputedStyle(el); col = {}; for (const k of ["dot", "ring", "ink", ...(o.colours || [])]) { el.style.color = `var(--${k})`; col[k] = css.color; } el.style.color = "";
-    dirty = true; if (!room || is === made) return;
-    made = is; W = w; H = h; const s = Math.min(3, devicePixelRatio || 1);
-    g.canvas.width = W * s; g.canvas.height = H * s; g.setTransform(s, 0, 0, s, 0, 0);
-    ink.clear(); fadeAt = 0; grid = o.layout(W, H).map(d => ({ ...d, dx: 0, dy: 0, vx: 0, vy: 0 }));
-  }
-  const seen = new ResizeObserver(fit);
-
-  // ---- ink: fine dots between the others ----
-  function mark(x, y) {
-    const left = grid[0].x0 % FINE, top = (H - 12) % FINE;
-    for (let i = Math.ceil((x - PEN - left) / FINE); i <= (x + PEN - left) / FINE; i++) for (let j = Math.ceil((y - PEN - top) / FINE); j <= (y + PEN - top) / FINE; j++) {
-      const X = left + i * FINE, Y = top + j * FINE, d = Math.hypot(X - x, Y - y) / PEN; if (d > 1 || X < 6 || X > W - 6 || Y < 6 || Y > H - 4) continue;
-      const v = Math.min(1, (1 - d) * 2.6), k = i + "," + j, q = ink.get(k); if (q) q.v = Math.max(q.v, v); else ink.set(k, { x: X, y: Y, v, t: now });
-    }
-    lastInk = now;
-  }
-  const shown = q => fadeAt ? 1 - clamp((now - fadeAt - (q.t - q.first) * q.speed) / .8, 0, 1) : 1; // the first line fades first
-  function stopFade() { if (!fadeAt) return; for (const [k, q] of ink) { q.v *= shown(q); if (q.v < .08) ink.delete(k); } fadeAt = 0; }
-  function startFade() { const t = [...ink.values()].map(q => q.t), first = t.reduce((a, b) => Math.min(a, b)), last = t.reduce((a, b) => Math.max(a, b)); for (const q of ink.values()) { q.first = first; q.speed = .9 / Math.max(.9, last - first); } fadeAt = now; }
-
-  // ---- the fingers: each one plays on its own. o.fingers = how many at the same time ----
-  const spot = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-  const pushing = f => f.mode === "push" || (!f.mode && now - f.t > HOLD);
-  function move(f, x, y) {
-    if (!f.mode && Math.hypot(x - f.x, y - f.y) > 8) f.mode = !o.ink || now - f.t > HOLD ? "push" : "ink";
-    if (f.mode === "ink") { const n = Math.max(1, Math.ceil(Math.hypot(x - f.x, y - f.y) / 3)); for (let i = 1; i <= n; i++) mark(mix(f.x, x, i / n), mix(f.y, y, i / n)); }
-    if (f.mode === "push") { f.dx += x - f.x; f.dy += y - f.y; }
-    if (f.mode) { f.x = x; f.y = y; }
-  }
-  function end(id) {
-    const f = fingers.get(id); if (!f) return;
-    if (!f.mode && now - f.t < HOLD) { if (ink.size && now - lastInk < 1.4) mark(f.x, f.y); else if (o.tap && o.tap(f.x, f.y, grid, now)) dirty = true; else rings.push({ x: f.x, y: f.y, t: now }); } // a tap while writing is the dot on a letter
-    fingers.delete(id); if (late && !fingers.size) { late = false; render(); }
-  }
-  // The dots keep the touch: holding never selects the text above, and writing never swipes the card or scrolls it
-  el.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
-  el.addEventListener("contextmenu", e => e.preventDefault());
-  el.addEventListener("pointerdown", e => {
-    if (fingers.size >= (o.fingers || 1) || e.button) return; const a = document.activeElement; if (e.pointerType !== "mouse" && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return a.blur(); // first tap closes the keyboard
-    stopFade(); const [x, y] = spot(e); fingers.set(e.pointerId, { x, y, t: now, mode: "", dx: 0, dy: 0, grip: 0 }); try { el.setPointerCapture(e.pointerId); } catch (x) {}
-  });
-  el.addEventListener("pointermove", e => { const f = fingers.get(e.pointerId); if (!f) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of all.length ? all : [e]) move(f, ...spot(p)); });
-  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(k, e => end(e.pointerId));
-  document.addEventListener("visibilitychange", () => { if (document.hidden) for (const id of [...fingers.keys()]) end(id); });
-  // Writing can slip onto the buttons just under the dots: a press there within half a second of the last line does nothing
-  document.addEventListener("click", e => { if (e.isTrusted && el.isConnected && now - lastInk < .5 && e.target.closest(".ofoot,.lfoot")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  // Finishing or approving a task sends a ring from the button
-  document.addEventListener("click", e => {
-    const b = e.target.closest('.op .ofoot [data-status="done"],.op .ofoot [data-pw="ok"]'); if (!b || !el.closest(".op")) return;
-    const r = b.getBoundingClientRect(), [x, y] = spot({ clientX: r.left + r.width / 2, clientY: r.top }); rings.push({ x, y, t: now });
-  }, true);
-
-  // ---- drawing ----
-  function dot(x, y, r, c, a = 1) { g.globalAlpha = Math.min(1, a); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
-  function draw() {
-    g.clearRect(0, 0, W, H); if (o.move) o.move(grid, now, STILL.matches);
-    for (const d of grid) {
-      const c = col[d.col || "dot"]; let r = o.look(d, now, STILL.matches), hot = clamp(Math.hypot(d.dx, d.dy) / 18, 0, 1); r += hot * 2.2;
-      for (const q of rings) { const w = Math.hypot(d.x - q.x, d.y - q.y) - (now - q.t) * 260, k = Math.exp(-w * w / 900) * Math.max(0, 1 - (now - q.t) / 2); r += k * 5; hot = Math.max(hot, k); }
-      const on = d.at == null ? 0 : clamp((lit - d.at) * 14, 0, 1), glow = Math.max(on, hot > .08 ? hot * 1.6 : 0); r = Math.max(o.least, r + on * 1.2) * (d.s == null ? 1 : d.s); if (r < .05) continue;
-      if (glow < 1) dot(d.x + d.dx, d.y + d.dy, r, c); if (glow > 0) dot(d.x + d.dx, d.y + d.dy, r, col.ring, glow);
-    }
-    if (o.over) o.over(g, col, now);
-    for (const q of ink.values()) { const a = shown(q); if (a > .01) dot(q.x, q.y, q.v * 3.5 * (.5 + a * .5), col.ink, a); }
-  }
-  function push(dt) {
-    const hard = o.step ? o.step({ grid, fingers: [...fingers.values()], ring: (x, y) => rings.push({ x, y, t: now }), dt, W, H }) : 1, on = hard > 0 ? [...fingers.values()].filter(pushing) : []; for (const f of on) f.grip = mix(f.grip, 1, Math.min(1, dt * 8)); let moving = on.length > 0 || !!(o.busy && o.busy());
-    for (const d of grid) {
-      for (const f of on) { const x = d.x + d.dx - f.x, y = d.y + d.dy - f.y, l = Math.hypot(x, y) || 1, k = Math.exp(-l * l / 3400) * f.grip * hard; d.dx += f.dx * k * .8; d.dy += f.dy * k * .8; d.vx += x / l * k * 420 * dt; d.vy += y / l * k * 420 * dt; }
-      const k = d.k || 16, drag = d.drag || 4.6; d.vx += (((d.ox || 0) - d.dx) * k - d.vx * drag) * dt; d.vy += (((d.oy || 0) - d.dy) * k - d.vy * drag) * dt; d.dx += d.vx * dt; d.dy += d.vy * dt;
-      if (Math.abs(d.dx) + Math.abs(d.dy) > .3) moving = true;
-    }
-    for (const f of on) f.dx = f.dy = 0;
-    return moving;
-  }
-  function tick(ms) {
-    if (!el.isConnected || document.hidden || (o.rest && o.rest())) { frame = 0; return; }
-    frame = requestAnimationFrame(tick); const t = ms / 1000; if (el.classList.contains("off")) { now = was = t; return; }
-    const busy = fingers.size || rings.length || ink.size || dirty; if (!busy && t - was < .03) return; // the calm wave needs only half the frames
-    const dt = Math.min(.05, t - was); now = was = t;
-    rings = rings.filter(q => now - q.t < 2);
-    if (ink.size && !fadeAt && ![...fingers.values()].some(f => f.mode === "ink") && now - lastInk > STAY) startFade();
-    if (fadeAt && now - fadeAt > 1.8) { ink.clear(); fadeAt = 0; }
-    const rising = Math.abs(goal - lit) > .002; lit = rising && !STILL.matches ? mix(lit, goal, Math.min(1, dt * 3)) : goal;
-    const moving = push(dt); if (rising || busy || moving || !STILL.matches) draw(); dirty = moving;
-  }
-
-  return {
-    el,
-    // Called at the end of every render
-    mount() {
-      const box = document.querySelector(o.box); seen.disconnect(); if (!box) { el.remove(); return; }
-      if (lastId !== S.open && !o.rest) { lastId = S.open; ink.clear(); fadeAt = 0; }
-      goal = o.goal ? o.goal() : 0; if (lit == null || STILL.matches) lit = goal;
-      box.append(el); fit(); seen.observe(box); if (!frame) frame = requestAnimationFrame(tick);
-    },
-    // True while a finger is on the dots: the page waits, and is drawn again when it lets go
-    held() { if (fingers.size) late = true; return fingers.size > 0; }
-  };
-};
-
-const dots = dotField({
-  name: "calm", box: ".op .opn:not(.sub) .obody,.lp .pleft", room: 71, least: .8, ink: true, goal: () => dayScore().lit,
-  layout(W, H) {
-    const GAP = 22, n = Math.floor((W - 44) / GAP), x0 = (W - n * GAP) / 2, grid = [];
-    for (let y = H - 12; y > 14; y -= GAP) for (let i = 0; i <= n; i++) grid.push({ x: x0 + i * GAP, y, x0 });
-    // The order they light in: the bottom first, with a soft uneven edge
-    const order = d => (H - d.y) / H + Math.abs(Math.sin(d.x * 12.9 + d.y * 78.2) * 43758.5 % 1) * .16;
-    [...grid].sort((a, b) => order(a) - order(b)).forEach((d, i) => { d.at = i / grid.length; });
-    return grid;
-  },
-  look: (d, now, still) => still ? 2.1 : 2.1 + Math.sin(d.x / 60 + now * .9) * Math.cos(d.y / 55 - now * .6) * 1.1
-});
-</script>
-<script>"use strict";
-// The big play on the circle of finished tasks (empty.js):
+// The big play on the circle of finished tasks (empty.js) and on the dots in the open task (dots.js):
 // - 2 or more fingers that close squeeze the dots together, until they are 1 big dot. It stays when you let go, and opens by itself after a while.
 // - Pull the big dot with 1 finger, or pull it apart with 2: it stretches and bursts. Keep squeezing it and it bursts too. Pulling the circle itself far apart also bursts it.
-// - Each burst adds small dots that fill the space from the bottom up, never more than LIMIT. They leave when nobody touches them.
-// Loaded before empty.js. dotField (dots.js) calls step before each frame and over after the dots are drawn.
-const squeeze = () => {
-  const LIMIT = 220, ADD = 110, STAY = 6, OPEN = 8, TIGHT = .9; // STAY, OPEN: quiet seconds before the small dots leave and the big dot opens. TIGHT: seconds of squeezing the big dot before it bursts
+// - Each burst adds small dots that fill the space from the bottom up, never more than limit. They leave when nobody touches them.
+// Loaded before dots.js and empty.js. dotField (dots.js) calls step before each frame and over after the dots are drawn.
+const squeeze = ({ limit = 220, add = 110 } = {}) => {
+  const STAY = 6, OPEN = 8, TIGHT = .9; // STAY, OPEN: quiet seconds before the small dots leave and the big dot opens. TIGHT: seconds of squeezing the big dot before it bursts
   const clamp = v => Math.max(0, Math.min(1, v)), mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
   let ball = null, spots = [], size = 5, roof = 5, touch = { n: 0 }, quiet = 0, loose = 0, bursts = 0; // touch = how the fingers stood when the last one came or went; loose = 1 right after a burst, then back to 0
 
@@ -2789,7 +2688,7 @@ const squeeze = () => {
   function fresh(W, H, circle) {
     ball = null; loose = bursts = 0; size = circle.size; roof = circle.top; spots = []; const gap = 21;
     for (let y = H - 10; y > circle.top; y -= gap) for (let x = 12; x < W - 6; x += gap) { const s = { x: x + rnd(-9, 9), y: y + rnd(-11, 5) }; if (Math.hypot(s.x - circle.x, s.y - circle.y) > circle.r) spots.push({ ...s, at: H - s.y + rnd(0, 90) }); }
-    spots.sort((a, b) => a.at - b.at); spots.length = Math.min(LIMIT, spots.length);
+    spots.sort((a, b) => a.at - b.at); spots.length = Math.min(limit, spots.length);
   }
   const stop = () => { ball = null; loose = bursts = 0; quiet = STAY; };
 
@@ -2797,7 +2696,7 @@ const squeeze = () => {
     const have = all.filter(d => d.bit).length, reach = Math.hypot(F.W, F.H), from = ball ? ball.r * .6 : 0;
     const fly = d => { const px = d.x + d.dx - x, py = d.y + d.dy - y, a = ball || Math.hypot(px, py) < 4 ? rnd(0, 6.283) : Math.atan2(py, px) + rnd(-.3, .3), v = reach * rnd(.7, 2.6); if (ball) { const r = rnd(0, from); d.dx = x + Math.cos(a) * r - d.x; d.dy = y + Math.sin(a) * r - d.y; } d.vx = Math.cos(a) * v; d.vy = Math.sin(a) * v; d.s = 1; };
     all.forEach(fly);
-    for (const s of spots.slice(have, have + ADD)) { const d = { x: s.x, y: s.y, bit: true, size: rnd(1.9, 4.2), col: ["ring", "ring", "new", "old"][Math.floor(Math.random() * 4)], dx: x - s.x, dy: y - s.y, vx: 0, vy: 0 }; fly(d); F.grid.push(d); }
+    for (const s of spots.slice(have, have + add)) { const d = { x: s.x, y: s.y, bit: true, size: rnd(1.9, 4.2), col: ["ring", "ring", "new", "old"][Math.floor(Math.random() * 4)], dx: x - s.x, dy: y - s.y, vx: 0, vy: 0 }; fly(d); F.grid.push(d); }
     ball = null; loose = 1; bursts++; Object.assign(touch, { R0: R, least: R, grab: null }); F.ring(x, y); if (navigator.vibrate) navigator.vibrate(18);
   }
 
@@ -2858,6 +2757,124 @@ const squeeze = () => {
   const ready = () => bursts > 1 && !ball && loose < .45;
   return { fresh, stop, step, over, ready };
 };
+</script>
+<script>"use strict";
+// The calm dots in the empty space of the open task, on phone and laptop. They show when at least 3 rows fit (ROOM), and hide when the text needs the space.
+// A quick tap makes a ring, and moving pushes the dots around. 2 fingers that close squeeze them into 1 big dot, and pulling it bursts it (squeeze.js).
+// The day's score lights them from the bottom up (dayScore in score.js): the share that is lit is the score.
+// One element is kept and put back after every render, so the play goes on when the page is drawn again. Loaded after squeeze.js, before app.js; styles are in phone.css.
+// dotField is the play itself. It makes the dots here and the circle of finished tasks (empty.js). Each one says where its dots sit (layout) and how they look (look).
+// A dot may carry its own spring (k, drag), a place to lean to (ox, oy) and a size (s); step changes them before each frame and says how hard the fingers push. over draws on top of the dots. busy answers true when every frame must be drawn. tap answers true when it used the tap, so no ring comes.
+const dotField = o => {
+  const HOLD = .35, STILL = matchMedia("(prefers-reduced-motion: reduce)");
+  const el = document.createElement("div"), g = el.appendChild(document.createElement("canvas")).getContext("2d");
+  el.className = o.name; g.canvas.setAttribute("aria-hidden", "true");
+  let W = 0, H = 0, made = "", col = {}, grid = [], rings = [], fingers = new Map(), late = false, lastId = null;
+  let now = 0, was = 0, lastMove = -9, frame = 0, dirty = true, lit = null, goal = 0; // lit moves softly to goal, the share of dots that are on
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k;
+
+  // ---- size and colours ----
+  function fit() {
+    if (!el.isConnected) return;
+    el.classList.remove("off"); if (o.size) o.size(el); const w = el.clientWidth, h = el.clientHeight, room = h >= o.room, is = `${w} ${h} ${o.key ? o.key() : ""}`; el.classList.toggle("off", !room);
+    const css = getComputedStyle(el); col = {}; for (const k of ["dot", "ring", "ink", ...(o.colours || [])]) { el.style.color = `var(--${k})`; col[k] = css.color; } el.style.color = "";
+    dirty = true; if (!room || is === made) return;
+    made = is; W = w; H = h; const s = Math.min(3, devicePixelRatio || 1);
+    g.canvas.width = W * s; g.canvas.height = H * s; g.setTransform(s, 0, 0, s, 0, 0);
+    grid = o.layout(W, H).map(d => ({ ...d, dx: 0, dy: 0, vx: 0, vy: 0 }));
+  }
+  const seen = new ResizeObserver(fit);
+
+  // ---- the fingers: each one plays on its own. o.fingers = how many at the same time ----
+  const spot = e => { const r = el.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
+  const pushing = f => f.mode === "push" || (!f.mode && now - f.t > HOLD);
+  function move(f, x, y) {
+    if (!f.mode && Math.hypot(x - f.x, y - f.y) > 8) f.mode = "push";
+    if (f.mode) { f.dx += x - f.x; f.dy += y - f.y; f.x = x; f.y = y; lastMove = now; }
+  }
+  function end(id) {
+    const f = fingers.get(id); if (!f) return;
+    if (!f.mode && now - f.t < HOLD) { if (o.tap && o.tap(f.x, f.y, grid, now)) dirty = true; else rings.push({ x: f.x, y: f.y, t: now }); }
+    fingers.delete(id); if (late && !fingers.size) { late = false; render(); }
+  }
+  // The dots keep the touch: holding never selects the text above, and playing never swipes the card or scrolls it
+  el.addEventListener("touchstart", e => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
+  el.addEventListener("contextmenu", e => e.preventDefault());
+  el.addEventListener("pointerdown", e => {
+    if (fingers.size >= (o.fingers || 1) || e.button) return; const a = document.activeElement; if (e.pointerType !== "mouse" && a && /^(INPUT|TEXTAREA)$/.test(a.tagName)) return a.blur(); // first tap closes the keyboard
+    const [x, y] = spot(e); fingers.set(e.pointerId, { x, y, t: now, mode: "", dx: 0, dy: 0, grip: 0 }); try { el.setPointerCapture(e.pointerId); } catch (x) {}
+  });
+  el.addEventListener("pointermove", e => { const f = fingers.get(e.pointerId); if (!f) return; const all = e.getCoalescedEvents ? e.getCoalescedEvents() : []; for (const p of all.length ? all : [e]) move(f, ...spot(p)); });
+  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) el.addEventListener(k, e => end(e.pointerId));
+  document.addEventListener("visibilitychange", () => { if (document.hidden) for (const id of [...fingers.keys()]) end(id); });
+  // A finger can slip onto the buttons just under the dots: a press there within half a second of the last move does nothing
+  document.addEventListener("click", e => { if (e.isTrusted && el.isConnected && now - lastMove < .5 && e.target.closest(".ofoot,.lfoot")) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  // Finishing or approving a task sends a ring from the button
+  document.addEventListener("click", e => {
+    const b = e.target.closest('.op .ofoot [data-status="done"],.op .ofoot [data-pw="ok"]'); if (!b || !el.closest(".op")) return;
+    const r = b.getBoundingClientRect(), [x, y] = spot({ clientX: r.left + r.width / 2, clientY: r.top }); rings.push({ x, y, t: now });
+  }, true);
+
+  // ---- drawing ----
+  function dot(x, y, r, c, a = 1) { g.globalAlpha = Math.min(1, a); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+  function draw() {
+    g.clearRect(0, 0, W, H); if (o.move) o.move(grid, now, STILL.matches);
+    for (const d of grid) {
+      const c = col[d.col] || col.dot; let r = o.look(d, now, STILL.matches), hot = clamp(Math.hypot(d.dx, d.dy) / 18, 0, 1); r += hot * 2.2;
+      for (const q of rings) { const w = Math.hypot(d.x - q.x, d.y - q.y) - (now - q.t) * 260, k = Math.exp(-w * w / 900) * Math.max(0, 1 - (now - q.t) / 2); r += k * 5; hot = Math.max(hot, k); }
+      const on = d.at == null ? 0 : clamp((lit - d.at) * 14, 0, 1), glow = Math.max(on, hot > .08 ? hot * 1.6 : 0); r = Math.max(o.least, r + on * 1.2) * (d.s == null ? 1 : d.s); if (r < .05) continue;
+      if (glow < 1) dot(d.x + d.dx, d.y + d.dy, r, c); if (glow > 0) dot(d.x + d.dx, d.y + d.dy, r, col.ring, glow);
+    }
+    if (o.over) o.over(g, col, now);
+  }
+  function push(dt) {
+    const hard = o.step ? o.step({ grid, fingers: [...fingers.values()], ring: (x, y) => rings.push({ x, y, t: now }), dt, W, H }) : 1, on = hard > 0 ? [...fingers.values()].filter(pushing) : []; for (const f of on) f.grip = mix(f.grip, 1, Math.min(1, dt * 8)); let moving = on.length > 0 || !!(o.busy && o.busy());
+    for (const d of grid) {
+      for (const f of on) { const x = d.x + d.dx - f.x, y = d.y + d.dy - f.y, l = Math.hypot(x, y) || 1, k = Math.exp(-l * l / 3400) * f.grip * hard; d.dx += f.dx * k * .8; d.dy += f.dy * k * .8; d.vx += x / l * k * 420 * dt; d.vy += y / l * k * 420 * dt; }
+      const k = d.k || 16, drag = d.drag || 4.6; d.vx += (((d.ox || 0) - d.dx) * k - d.vx * drag) * dt; d.vy += (((d.oy || 0) - d.dy) * k - d.vy * drag) * dt; d.dx += d.vx * dt; d.dy += d.vy * dt;
+      if (Math.abs(d.dx) + Math.abs(d.dy) > .3) moving = true;
+    }
+    for (const f of on) f.dx = f.dy = 0;
+    return moving;
+  }
+  function tick(ms) {
+    if (!el.isConnected || document.hidden || (o.rest && o.rest())) { frame = 0; return; }
+    frame = requestAnimationFrame(tick); const t = ms / 1000; if (el.classList.contains("off")) { now = was = t; return; }
+    const busy = fingers.size || rings.length || dirty; if (!busy && t - was < .03) return; // the calm wave needs only half the frames
+    const dt = Math.min(.05, t - was); now = was = t;
+    rings = rings.filter(q => now - q.t < 2);
+    const rising = Math.abs(goal - lit) > .002; lit = rising && !STILL.matches ? mix(lit, goal, Math.min(1, dt * 3)) : goal;
+    const moving = push(dt); if (rising || busy || moving || !STILL.matches) draw(); dirty = moving;
+  }
+
+  return {
+    el,
+    // Called at the end of every render
+    mount() {
+      const box = document.querySelector(o.box); seen.disconnect(); if (!box) { el.remove(); return; }
+      if (lastId !== S.open && !o.rest) { lastId = S.open; made = ""; } // another task starts with calm dots
+      goal = o.goal ? o.goal() : 0; if (lit == null || STILL.matches) lit = goal;
+      box.append(el); fit(); seen.observe(box); if (!frame) frame = requestAnimationFrame(tick);
+    },
+    // True while a finger is on the dots: the page waits, and is drawn again when it lets go
+    held() { if (fingers.size) late = true; return fingers.size > 0; }
+  };
+};
+
+const dotPlay = squeeze({ limit: 100, add: 50 }); // fewer extra dots than on the circle: this space is smaller
+const dots = dotField({
+  name: "calm", box: ".op .opn:not(.sub) .obody,.lp .pleft", room: 71, least: .8, fingers: 10, goal: () => dayScore().lit,
+  layout(W, H) {
+    const GAP = 22, n = Math.floor((W - 44) / GAP), x0 = (W - n * GAP) / 2, grid = [];
+    for (let y = H - 12; y > 14; y -= GAP) for (let i = 0; i <= n; i++) grid.push({ x: x0 + i * GAP, y });
+    // The order they light in: the bottom first, with a soft uneven edge
+    const order = d => (H - d.y) / H + Math.abs(Math.sin(d.x * 12.9 + d.y * 78.2) * 43758.5 % 1) * .16;
+    [...grid].sort((a, b) => order(a) - order(b)).forEach((d, i) => { d.at = i / grid.length; });
+    dotPlay.fresh(W, H, { x: 0, y: 0, r: 0, top: 5, size: 3 }); return grid;
+  },
+  step: F => matchMedia("(prefers-reduced-motion: reduce)").matches ? 1 : dotPlay.step(F), over: dotPlay.over,
+  look: (d, now, still) => d.bit ? d.size : still ? 2.1 : 2.1 + Math.sin(d.x / 60 + now * .9) * Math.cos(d.y / 55 - now * .6) * 1.1
+});
 </script>
 <script>"use strict";
 // The ball game on the page of finished tasks (empty.js). It starts after 2 squeeze-and-bursts in a row (squeeze.js counts them).
@@ -2944,7 +2961,7 @@ const ballGame = o => {
 // My Work on a phone when nothing is due today: every task you finished is a dot, the oldest in the middle and the newest on the outside.
 // The last 7 days stand out (yellow in dark, black in light) and are counted above the circle.
 // Tap a dot to see the name of its task, in the circle or after a burst.
-// You can play with it like the dots in the open task: tap next to them = ring, move = grab and push, with as many fingers as you like, but no writing here (dotField in dots.js). It always springs back.
+// You can play with it like the dots in the open task: tap next to them = ring, move = grab and push, with as many fingers as you like (dotField in dots.js). It always springs back.
 // Squeeze the dots together and they become 1 big dot (squeeze.js): pull it, or keep squeezing, and it bursts into more dots.
 // Squeeze and burst 2 times in a row and it becomes a ball game with your tasks as the targets (game.js).
 // It hides when less than 220 px is free. Loaded after dots.js, squeeze.js and game.js, before app.js; styles are in phone.css.
@@ -2960,7 +2977,7 @@ const winDots = (() => {
     size(el) { const tabs = document.querySelector(".tabs"), h = Math.max(0, Math.floor(tabs.getBoundingClientRect().top - el.parentNode.getBoundingClientRect().top - scrollY - 14)); if (Math.abs(h - parseFloat(el.style.height || 0)) > 8) el.style.height = h + "px"; },
     layout(W, H) {
       const all = Math.max(130, Math.ceil(list.length * 1.25)); cx = W / 2; cy = HEAD + (H - HEAD - 4) / 2; c = Math.min(W / 2 - 10, (H - HEAD - 4) / 2 - 8) / Math.sqrt(all);
-      const grid = Array.from({ length: all }, (_, i) => { const r = c * Math.sqrt(i + .5), a = i * TURN; return { r, a, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, x0: 0, task: list[i] && list[i].id, col: !list[i] ? "dot" : recent(list[i].day) ? "new" : "old" }; });
+      const grid = Array.from({ length: all }, (_, i) => { const r = c * Math.sqrt(i + .5), a = i * TURN; return { r, a, x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, task: list[i] && list[i].id, col: !list[i] ? "dot" : recent(list[i].day) ? "new" : "old" }; });
       hide(); game.stop(); play.fresh(W, H, { x: cx, y: cy, r: c * Math.sqrt(list.length) + 14, top: HEAD, size: c * .4 }); return grid;
     },
     move(grid, now, still) { if (!born) born = now; if (!still) for (const d of grid) if (!d.bit || d.goal) { const a = d.a + (now - born) * .02, [x, y] = d.goal || [cx + Math.cos(a) * d.r, cy + Math.sin(a) * d.r]; if (d.hop) { d.dx += d.x - x; d.dy += d.y - y; d.hop = false; } d.x = x; d.y = y; } }, // hop: to a new place, but it travels there
@@ -3379,7 +3396,7 @@ document.addEventListener("click", async e => {
     const to = document.getElementById("who-" + v) || $("#wlate"); return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
   }
   if (k === "road") { S.road = S.road === v ? "" : v; return render(); }
-  if (k === "addday") { S.addDue = S.addDue === v ? "" : v; return drawAddOpts(); }
+  if (k === "addday") { S.addDue = S.addDue === v ? "" : v; S.cal = ""; return drawAddOpts(); }
   if (k === "addprio") { S.addPrio = v === "medium" ? "" : v; return drawAddOpts(); }
   if (k === "oklist") { S.okList = S.okList === v ? "" : v; return render(); }
   if (k === "seedone") { S.seeDone = !!v; S.dq = ""; S.anim = "list"; window.scrollTo(0, 0); return render(); }
@@ -3578,7 +3595,7 @@ const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", d
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
 const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const S = { cal: "", scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -3651,10 +3668,11 @@ function fitDraft(e) { e.style.height = "auto"; e.style.height = Math.min(e.scro
 function fitPanel() { const t = $("#f-title"); if (t) fitTitle(t); document.querySelectorAll("#draft,#pdraft").forEach(fitDraft); document.querySelectorAll(".pchip input:not([type=date])").forEach(fitChip); }
 
 function render() {
-  if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you write on the dots; the page is drawn again when you let go
+  if (held || dots.held() || winDots.held() || typingStep()) return; // a task is in your hand, or you play with the dots; the page is drawn again when you let go
   document.body.classList.toggle("planning", !!S.plan && S.view === "work");
+  if (!S.dpick && !S.dayFor && !S.adding) S.cal = "";
   const app = $("#app"); S.day = addDays(0); S.eve = evening();
-  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.dayFor));
+  document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb")].map(e => [e.className.split(" ")[0], e.scrollTop]) : [];
@@ -3678,7 +3696,7 @@ function render() {
       <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>/</kbd></button>
       ${nav("work", "My Work", "work", S.tasks.filter(t => onList(t) || noDay(t)).length)}${nav("waiting", "Waiting on others", "waiting", theirs.filter(t => !canApprove(t)).length)}
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
-      <button class="connect" data-act="menu"><span class="cdot"></span>Connect Claude</button></aside>
+      <button class="connect" data-act="menu"><span class="cdot${ME_NAME === "Muhammad" && (connCount().ask || connCount().broken) ? " warn" : ""}"></span>Connect Claude${ME_NAME === "Muhammad" && connCount().all ? `<em>${connCount().on} of ${connCount().all}</em>` : ""}</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("waiting", "Waiting", "waiting")}${nav("projects", "Projects", "projects")}</nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
@@ -3838,7 +3856,7 @@ function waitingView(theirs) {
   return PHONE.matches ? top + filter + main : top + wide(filter + main, weekCard(pool, false) + peopleCard(pool, true));
 }
 function projectsView() {
-  const asked = locks().filter(l => l.state === "asked").length, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-tm="notes">Who reads your notes${asked ? ` <em>${asked} waiting for you</em>` : ""}</button>` : "";
+  const cc = connCount(), top = cc.ask || cc.broken, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-act="menu">${cc.on} of ${cc.all} connected to Claude${cc.ask ? ` <em>${cc.ask} waiting for you</em>` : ""}</button>` : "";
   const card = p => {
     const open = S.tasks.filter(t => t.project === p.name && isOpen(t));
     const qo = projQs(p.name).filter(q => q.status === "open").length;
@@ -3852,8 +3870,8 @@ function projectsView() {
   // Projects with nothing open are folded at the end. A question from a chat that waits for you stays on top.
   const busy = p => p.news || S.tasks.some(t => t.project === p.name && isOpen(t)) || projQs(p.name).some(q => q.status === "open");
   const live = S.projects.filter(busy), idle = S.projects.filter(p => !busy(p)), open = (S.folds || []).includes("idle") || !live.length;
-  return head("Projects") + (asked ? notes : "") + (live.length ? `<div class="list projs">${live.map(card).join("")}</div>` : "") +
-    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="list projs">${idle.map(card).join("")}</div>` : "") : "") + (asked ? "" : notes);
+  return head("Projects") + (top ? notes : "") + (live.length ? `<div class="list projs">${live.map(card).join("")}</div>` : "") +
+    (idle.length ? (live.length ? `<button class="dfold lf" data-pw="fold" data-k="idle" aria-expanded="${open}">Nothing open <span class="n">${idle.length}</span><i>${open ? "Hide" : "Show"}</i></button>` : "") + (open ? `<div class="list projs">${idle.map(card).join("")}</div>` : "") : "") + (top ? "" : notes);
 }
 function roadmap(p) {
   const r = p.roadmap || [];
@@ -3940,10 +3958,10 @@ const sameBox = () => (S.same || []).map(({ it, same }, i) => `<div class="twin"
 // When and how important, tapped before you save
 function addOpts() {
   const days = quickDays(), own = S.addDue && !days.some(d => d[1] === S.addDue), pr = S.addPrio || "medium";
-  return `<div class="addo" id="addo"><small>When</small><div class="addw">${days.map(([l, d]) => `<button type="button" class="${S.addDue === d ? "on" : ""}" aria-pressed="${S.addDue === d}" data-pw="addday" data-k="${d}">${l}</button>`).join("")}<label class="${own ? "on" : ""}">${own ? prettyDue(S.addDue) : "Date"}<input type="date" id="adddate" value="${esc(S.addDue)}" aria-label="Pick a date"></label></div>
+  return `<div class="addo" id="addo"><small>When</small><div class="addw">${days.map(([l, d]) => `<button type="button" class="${S.addDue === d ? "on" : ""}" aria-pressed="${S.addDue === d}" data-pw="addday" data-k="${d}">${l}</button>`).join("")}<button type="button" class="${own ? "on" : ""}" aria-expanded="${!!S.cal}" data-cal="${S.cal ? "" : calMonth(S.addDue)}">${own ? prettyDue(S.addDue) : "Date"}</button></div>${S.cal ? calendar(S.addDue, d => `data-pw="addday" data-k="${d}"`) : ""}
     <small>Priority</small><div class="addp">${PRIOS.map(([k, l]) => `<button type="button" class="${pr === k ? "on" : ""}" aria-pressed="${pr === k}" data-pw="addprio" data-k="${k}">${l}</button>`).join("")}</div></div>`;
 }
-const drawAddOpts = () => { const o = $("#addo"); if (o) o.outerHTML = addOpts(); };
+const drawAddOpts = () => { const o = $("#addo"); if (o) o.outerHTML = addOpts(); if (S.cal && $(".addo .cal")) $(".addo .cal").scrollIntoView({ block: "nearest" }); };
 function addSheet() {
   const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? S.added.length ? "Added" : "Not added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
   if (S.added) {
@@ -4106,7 +4124,7 @@ function briefOf(t) {
   const own = isMine(t), free = t.owner === NOBODY, given = isGiven(t), written = !!(t.now && t.now.trim());
   const now = written ? t.now : t.status === "done" ? "Done ✅" : t.status === "hold" ? "On hold." : t.status === "check" ? (lastAi ? String(lastAi.text).split("\n")[0] : "The work is finished.") : t.status === "doing" ? (own ? "In progress." : `${whoText(t)} ${does(t, "is", "are")} working on it.`) : own || free ? "Not started yet." : `With ${whoText(t)}. Not started yet.`;
   const ask = written ? (t.ask || (own && t.giver && t.giver !== ME_NAME && isOpen(t) && due ? `Finish it by ${due}.` : "")) : t.status === "hold" ? "" : t.status === "check" && (own || given) ? "Check the work. Tap Approve if it's good, or tell Claude what to change." : own && t.status !== "done" && due ? `Finish it by ${due}.` : "";
-  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? "The task closes when you tap Approve." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${whoText(t)} ${does(t, "delivers", "deliver")}${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
+  const next = written ? (t.next || "") : t.status === "done" ? "" : t.status === "hold" ? "Reopen it when the work starts again." : t.status === "check" ? own || given ? staysOpen(t) ? "After your OK, the task stays open for the steps that are left." : "The task closes when you tap Approve." : "" : free ? "Someone takes it, or you give it to a person." : !own ? `${whoText(t)} ${does(t, "delivers", "deliver")}${due ? ` by ${due}` : ""}.${given ? " You follow up." : ""}` : due ? `Due ${due}${lateD ? ", now late" : ""}.` : "";
   const what = (t.about && t.about.trim()) || String(t.notes || "").split("\n").map(x => x.trim()).find(x => x && !/^\d{4}-\d{2}-\d{2}:/.test(x) && !/^(updates:?|links?:.*)$/i.test(x)) || "";
   return { ask, now, next, what };
 }
@@ -4222,20 +4240,30 @@ function panel(t) {
 function nextDow(dow, minAdd = 0) { const d = new Date(); d.setDate(d.getDate() + minAdd); while (d.getDay() !== dow) d.setDate(d.getDate() + 1); return iso(d); }
 // The last day picked on the calendar, for any task. It leaves the list once that day has passed.
 const recentDay = () => mem.lastDay >= addDays(0) ? [["Most recent", mem.lastDay]] : [];
+// Our own calendar. The iPhone's date field reports today as soon as it opens, so it saved a date nobody picked.
+// Here only a tap on a day counts. pick(day) gives the attributes of a day's button.
+function calendar(due, pick) {
+  const [y, m] = S.cal.split("-").map(Number), first = new Date(y, m - 1, 1), today = addDays(0), to = n => iso(new Date(y, m - 1 + n, 1)).slice(0, 7);
+  const days = Array.from({ length: new Date(y, m, 0).getDate() }, (_, i) => iso(new Date(y, m - 1, i + 1)));
+  return `<div class="cal"><div class="calh"><button type="button" class="calb" data-cal="">‹ Back</button><b aria-live="polite">${first.toLocaleDateString("en-GB", { month: "short", year: "numeric" })}</b><button type="button" data-cal="${to(-1)}" aria-label="Month before">‹</button><button type="button" data-cal="${to(1)}" aria-label="Next month">›</button></div>
+    <div class="calg">${["M", "T", "W", "T", "F", "S", "S"].map(d => `<small aria-hidden="true">${d}</small>`).join("")}${days.map((d, i) => `<button type="button" class="${[d === due && "on", d === today && "now", d < today && "old"].filter(Boolean).join(" ")}" aria-label="${prettyDue(d)}" aria-pressed="${d === due}" ${d === today ? 'aria-current="date"' : ""} ${i ? "" : `style="grid-column:${(first.getDay() + 6) % 7 + 1}"`} data-calday ${pick(d)}>${i + 1}</button>`).join("")}</div></div>`;
+}
+const calMonth = due => (due > addDays(0) ? due : addDays(0)).slice(0, 7); // the month the calendar opens on
 // solo = opened from a row, with no open task behind it
 function datePick(t, solo) {
+  if (S.cal) return `<div class="dpick calp${solo ? " solo" : ""}" data-act="dpclose"><div class="dsheet" role="dialog" aria-label="Pick a date">${solo ? `<div class="dh">${esc(t.title)}</div>` : ""}${calendar(t.due, d => `data-due="${d}"`)}</div></div>`;
   const opts = [["Today", addDays(0)], ["Tomorrow", addDays(1)], ["This weekend", nextDow(6)], ["Next week", nextDow(1, 1)], ...recentDay()];
   return `<div class="dpick${solo ? ` solo${S.dayNew ? "" : " still"}` : ""}" data-act="dpclose"><div class="dsheet" role="dialog" aria-label="Pick a date"><div class="dh">${solo ? esc(t.title) : "Due date"}</div>
     ${opts.map(([l, d]) => `<button class="pko ${t.due === d ? "on" : ""}" data-due="${d}"><span>${l}</span><em>${prettyDue(d)}</em><i>${t.due === d ? "✓" : ""}</i></button>`).join("")}
-    <label class="pko custom"><span>Custom…</span><em>Pick on the calendar</em><i>›</i><input type="date" id="f-due" data-f="due" value="${esc(t.due)}" aria-label="Pick a date"></label>
+    <button class="pko" data-cal="${calMonth(t.due)}"><span>Custom…</span><em>Pick on the calendar</em><i>›</i></button>
     ${t.due ? `<button class="pko" data-due=""><span>No date</span><em></em><i></i></button>` : ""}</div></div>`;
 }
 function menu() {
   if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>Signed in as ${esc(ME_NAME)}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
     <p class="meta">To connect your Claude, use the address in the message Muhammad sent you. In Claude: Settings → Connectors → Add custom connector.</p>
     <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
-  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">
-    <p class="meta">In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p>
+  return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}"><div class="ph"><span>Connect Claude</span><button class="x" data-act="x">×</button></div><div class="pb">${connBlock()}
+    <div class="tblock"><div class="sec">Connector address</div><p class="meta">You need this only once per Claude account. In Claude: Settings → Connectors → Add custom connector. Name it “My Tasks” and paste this address. Keep it private: it works like a key.</p></div>
     <div class="in mono" id="curl">${esc(S.curl || "…")}</div>
     <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="copy">Copy address</button></div>${backupBlock()}${teamBlock()}</div></section></div>`;
 }
@@ -4322,6 +4350,7 @@ function rowAct(t, kind, r) {
     setTimeout(() => update(t.id, back ? { status: wasStatus(t), doneAt: "" } : { status: "todo", due: addDays(1), doneAt: "" }, back ? `Back in its place${who}, ${t.due ? `due ${prettyDue(t.due)}` : "no date"}` : `Back${who} for tomorrow`), calm ? 0 : 200);
   } else if (kind === "done") {
     if (r && r.classList.contains("completing")) return;
+    if (staysOpen(t)) return update(t.id, { status: "done" }, "Approved ✓"); // the row stays, so it doesn't fold away
     const ok = canApprove(t); if (r) satisfy(r, r); setTimeout(() => update(t.id, { status: "done" }, ok ? "Approved ✓" : cheer()), calm || !r ? 0 : 950);
   } else if (t.status === "hold") reopen(t.id);
   else if (asksDay(t)) { S.dayFor = t.id; S.dayNew = true; render(); }
@@ -4343,7 +4372,7 @@ document.addEventListener("touchmove", e => {
     r.style.background = col; r.classList.add("swiping");
   }
   const kind = dx > 0 ? "done" : "tmr";
-  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? "✓ Done" : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : asksDay(task(sw.r.dataset.open) || {}) ? "Pick a date" : "Tomorrow →";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? (canApprove(task(sw.r.dataset.open) || {}) ? "✓ Approve" : "✓ Done") : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : asksDay(task(sw.r.dataset.open) || {}) ? "Pick a date" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
 }, { passive: true });
 document.addEventListener("touchend", () => {
@@ -4402,6 +4431,8 @@ function putOrder(day, ids) {
 }
 async function update(id, patch, msg) {
   const t = task(id), old = { ...t }; if (patch.owner != null) S.tell = null;
+  const part = patch.status === "done" && msg && approvePart(t); // no msg = an Undo, which puts things back as they were
+  if (part) { patch = { ...patch, ...part }; if (part.status !== "done") { const s = part.steps.find(x => !x.done).t; msg = `Approved ✓ Next: ${s.length > 70 ? s.slice(0, 68).trim() + "…" : s}`; }; }
   Object.assign(t, patch); render();
   try { merge(await api("tasks/" + t.id, "PATCH", patch)); render(); } catch (e) { Object.assign(t, old); render(); if (e.offline) toast("No internet. This was not saved.", () => update(id, patch, msg), "Try again", 12000); return; }
   if (patch.priority) newPlace([t.id]);
@@ -4425,7 +4456,7 @@ async function openTask(id) {
 function closeTask() {
   // A task opened from search closes back to the results
   const back = S.search && (S.open || S.oq); if (!back) { S.search = false; S.sTop = 0; }
-  S.ask = null; S.share = null; S.tell = null; S.notes = false; S.back = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
+  S.ask = null; S.share = null; S.tell = null; S.back = null; S.oq = null; S.qdraft = null; S.newKey = null; stopRec(); S.pick = null; S.dpick = false; S.open = null; S.menu = false; S.adding = false; S.added = null; S.same = null; render();
   if (back && matchMedia("(hover:hover)").matches && $("#sq")) $("#sq").focus();
 }
 
@@ -4444,7 +4475,7 @@ function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
-  const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due]");
+  const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due],[data-cal]");
   if (!el) return; const a0 = el.dataset.act;
   if (!el) return;
   if (el.dataset.ptab) { S.ptab = el.dataset.ptab; remember(); S.anim = "list"; return render(); }
@@ -4465,6 +4496,8 @@ document.addEventListener("click", async e => {
   }
   if (a0 === "dpick") { S.dpick = true; render(); return; }
   if (a0 === "dpclose" && e.target === el) { S.dpick = false; S.dayFor = 0; render(); return; }
+  if (el.dataset.cal !== undefined) { S.cal = el.dataset.cal; return S.adding ? drawAddOpts() : render(); }
+  if (el.dataset.calday !== undefined) { mem.lastDay = el.dataset.due; remember(); }
   if (el.dataset.due !== undefined && S.dayFor) return pickDay(el.dataset.due);
   if (el.dataset.due !== undefined && S.open) { S.dpick = false; return setDay(S.open, el.dataset.due, el.dataset.due ? `Due ${prettyDue(el.dataset.due)}` : "Date removed"); }
   if (a0 === "pick") { S.pick = el.dataset.kind; S.fresh = true; render(); S.fresh = false; return; }
@@ -4505,15 +4538,14 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
-  if (e.target.id === "adddate") { S.addDue = e.target.value; return drawAddOpts(); }
-  if (e.target.id === "f-due") { S.dpick = false; if (e.target.value) { mem.lastDay = e.target.value; remember(); if (S.dayFor) return pickDay(e.target.value); } } const f = e.target.dataset.f; if (f === "due" && S.open && e.target.value) setDay(S.open, e.target.value, "Due date changed"); else if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", due: "Due date changed", owner: "Person changed" }[f] || "Saved"); });
+  const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", owner: "Person changed" }[f] || "Saved"); });
 document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
   if (e.target.id === "dq") { S.dq = e.target.value; $("#dres").innerHTML = doneResults(); return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dayFor) { S.dayFor = 0; render(); } else if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.notes || S.back;
+  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.back;
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
