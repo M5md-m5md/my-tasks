@@ -22,7 +22,7 @@ const winDots = (() => {
       hide(); game.stop(); play.fresh(W, H, { x: cx, y: cy, r: c * Math.sqrt(list.length) + 14, top: HEAD, size: c * .4 }); return grid;
     },
     move(grid, now, still) { if (!born) born = now; if (!still) for (const d of grid) if (!d.bit || d.goal) { const a = d.a + (now - born) * .02, [x, y] = d.goal || [cx + Math.cos(a) * d.r, cy + Math.sin(a) * d.r]; if (d.hop) { d.dx += d.x - x; d.dy += d.y - y; d.hop = false; } d.x = x; d.y = y; } }, // hop: to a new place, but it travels there
-    step, busy: () => game.on() && game.busy(), over(g, col, now) { play.over(g, col, now); game.draw(g, col); follow(g, col, now); }, tap,
+    step, busy: game.busy, over(g, col, now) { play.over(g, col, now); game.draw(g, col); follow(g, col, now); }, tap,
     look(d, now, still) { if (d.bit) return d.size + Math.sin(now * 1.6 + d.x) * .4; const b = still ? 0 : Math.sin((now - born) * 1.2 - d.r / 26) * .5; return (d.task ? c * .4 + b * .6 : 1.7 + b * .4) * (still ? 1 : ease((now - born - .1 - d.r / 260) / .4)); }
   });
   function step(F) {
