@@ -95,12 +95,14 @@ function render() {
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
   const onRow = ae && ae.matches && ae.matches(".main .task[data-open]") ? [ae.dataset.open, rowsNow().indexOf(ae)] : null;
   if (PHONE.matches && S.view === "waiting") S.view = "work"; // laptop only: a phone finds other people's tasks with Search
+  if (!PHONE.matches && S.view === "search") S.view = "work"; // a laptop has the pop-up
   const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
   if (v === "work") main = workView(mine);
   else if (v === "waiting") main = waitingView(theirs);
   else if (v === "projects") main = projectsView();
+  else if (v === "search") main = searchPage(); // search.js
   else if (v.startsWith("p:")) main = projectView(v.slice(2));
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
@@ -109,7 +111,7 @@ function render() {
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot${ME_NAME === "Muhammad" && (connCount().ask || connCount().broken) ? " warn" : ""}"></span>Connect Claude${ME_NAME === "Muhammad" && connCount().all ? `<em>${connCount().on} of ${connCount().all}</em>` : ""}</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
-    <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}<button class="nv" data-act="search">${ICON.search}<span>Search</span></button></nav>
+    <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}${nav("search", "Search", "search")}</nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
   S.dayNew = false;
   if (keepId) { const el = document.getElementById(keepId); if (el && el.value !== undefined) { el.value = keepVal; el.focus(); try { el.setSelectionRange(keepPos, keepPos); } catch (e) {} } }
@@ -427,8 +429,6 @@ function match(fields, words) {
   return { score, where };
 }
 const taskFields = t => [["", t.title], ["", t.project], ["", t.owner], ["", t.about], ["Your part", t.ask], ["Where it is", t.now], ["Next", t.next], ["Details", t.notes], ["Source", srcInfo(t).words], ["Chat", (t.msgs || []).map(m => m.text).join("\n")]];
-// On a phone, a person's name shows what that person has first, the late ones on top (this is where a phone finds what others owe you)
-const personIn = q => { const w = fold(q).trim(); return PHONE.matches && w.length > 1 ? [...new Set(S.tasks.filter(t => t.owner !== NOBODY).flatMap(others))].filter(n => fold(n).startsWith(w)).sort((a, b) => a.length - b.length)[0] || "" : ""; };
 const newest = (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""));
 const MAXHITS = 40;
 function searchResults() {
@@ -440,12 +440,11 @@ function searchResults() {
   }
   const hits = S.tasks.map(t => { const f = taskFields(t), m = String(t.id) === S.sq.trim().replace(/^#/, "") ? { score: 1e6, where: 0 } : match(f, words); return m && { t, f, ...m }; }).filter(Boolean).sort((a, b) => b.score - a.score || newest(a.t, b.t));
   const hitRow = ({ t, f, where }) => row(t, { found: words, sub: [t.owner ? mark(t.owner, words) : "", where > 0 ? `${f[where][0]}: ${snippet(f[where][1], words)}` : !match([["", t.title]], words) && spans(t.about, words).length ? snippet(t.about, words) : ""].filter(Boolean).join(" · ") });
-  const who = personIn(S.sq), theirs = who ? hits.filter(h => isOpen(h.t) && hasOwner(h.t, who)).sort((a, b) => byDue(a.t, b.t)) : [];
   const projects = S.projects.filter(p => match([["", p.name]], words));
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
   const files = S.projects.flatMap(p => (p.files || []).filter(x => match([["", x.title], ["", x.note]], words)).map(x => ({ ...x, project: p.name })));
-  const html = list(`${esc(poss(who))} open tasks`, theirs.map(hitRow)) + list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
-    list(theirs.length ? "Other open tasks" : "Open tasks", hits.filter(h => isOpen(h.t) && !theirs.includes(h)).map(hitRow)) +
+  const html = list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
+    list("Open tasks", hits.filter(h => isOpen(h.t)).map(hitRow)) +
     list("On hold", hits.filter(h => h.t.status === "hold").map(hitRow)) +
     list("Questions", questions.map(qRow)) +
     list("Files", files.map(x => `<a class="task fhit" href="${esc(x.url)}" target="_blank" rel="noopener">${ICON.files}<span class="body t">${mark(x.title, words)}</span><span class="pill">${esc(x.project)}</span></a>`)) +
@@ -458,6 +457,7 @@ function searchSheet() {
     <div class="sres" id="sres">${searchResults()}</div></section></div>`;
 }
 function openSearch() {
+  if (PHONE.matches) return goSearch();
   S.search = true; S.sq = ""; S.fresh = true; render();
   $("#sq").focus(); // same tap, so the phone keyboard opens too
 }
@@ -900,6 +900,7 @@ document.addEventListener("click", async e => {
     render(); return toast(`Claude will draft a follow-up to ${whoText(t)} for you`, () => unsendTask(t.id, true));
   }
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
+  if (el.dataset.view === "search") return goSearch();
   if (el.dataset.view) {
     S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; S.plan = null; remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
@@ -951,7 +952,7 @@ document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
   const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", owner: "Person changed" }[f] || "Saved"); });
-document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
+document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; if (S.view === "search") { S.sIn = ""; return drawSearch(); } $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
   if (e.target.id === "dq") { S.dq = e.target.value; $("#dres").innerHTML = doneResults(); return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
@@ -961,7 +962,7 @@ document.addEventListener("keydown", e => {
   if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
-    if (e.key === "Enter") { e.preventDefault(); const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
+    if (e.key === "Enter") { e.preventDefault(); if (S.view === "search") { noteSearch(); return e.target.blur(); } const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
   }
   if (e.key === "Enter" && e.target.classList && e.target.classList.contains("task") && e.target.dataset.open) { e.preventDefault(); return e.target.click(); }
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }
