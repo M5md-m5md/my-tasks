@@ -101,7 +101,7 @@ const dotField = o => {
   };
 };
 
-const dotPlay = squeeze({ limit: 100, add: 50 }); // fewer extra dots than on the circle: this space is smaller
+const dotPlay = squeeze({ limit: 100, add: 50, tidy: true }); // fewer extra dots than on the circle, and after a burst the neat rows come back alone
 const dots = dotField({
   name: "calm", box: ".op .opn:not(.sub) .obody,.lp .pleft", room: 71, least: .8, fingers: 10, goal: () => dayScore().lit,
   layout(W, H) {

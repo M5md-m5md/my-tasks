@@ -4,8 +4,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
-const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { cal: "", scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
+const S = { cal: "", scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -1025,4 +1025,15 @@ if (opening.wanted()) { S.anim = false; render(); opening.play(() => !!S.tasks |
   load();
 })();
 setInterval(() => { if (document.hidden || held || S.back || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+// The app always opens on My Work. A phone keeps the app in memory, so coming back after a while counts as opening it too:
+// 1 minute on any page, 10 minutes when a task or sheet is open, so you can check a link and return to it. Words you did not send are kept.
+let leftAt = 0;
+function backHome() {
+  const away = leftAt ? Date.now() - leftAt : 0; leftAt = 0;
+  const typing = document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value;
+  const busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.offAsk;
+  if (!PHONE.matches || !S.tasks || held || S.back || S.sending || S.rec || typing || away < (busy ? 10 : 1) * 60e3 || (S.view === "work" && !busy)) return;
+  closePop(); S.search = false; S.sel = null; S.person = ""; S.pf = ""; S.plan = null; S.seeDone = false; S.showDone = false; S.view = "work"; S.anim = false;
+  window.scrollTo(0, 0); if (busy) closeTask(); else render();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { leftAt = Date.now(); return; } backHome(); load(); });

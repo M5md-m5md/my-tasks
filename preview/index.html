@@ -2735,9 +2735,9 @@ document.addEventListener("click", e => {
 // The big play on the circle of finished tasks (empty.js) and on the dots in the open task (dots.js):
 // - 2 or more fingers that close squeeze the dots together, until they are 1 big dot. It stays when you let go, and opens by itself after a while.
 // - Pull the big dot with 1 finger, or pull it apart with 2: it stretches and bursts. Keep squeezing it and it bursts too. Pulling the circle itself far apart also bursts it.
-// - Each burst adds small dots that fill the space from the bottom up, never more than limit. They leave when nobody touches them.
+// - Each burst adds small dots that fill the space from the bottom up, never more than limit. They leave when nobody touches them. tidy = they never land: they shrink away while they fly, and only the first dots are left.
 // Loaded before dots.js and empty.js. dotField (dots.js) calls step before each frame and over after the dots are drawn.
-const squeeze = ({ limit = 220, add = 110 } = {}) => {
+const squeeze = ({ limit = 220, add = 110, tidy = false } = {}) => {
   const STAY = 6, OPEN = 8, TIGHT = .9; // STAY, OPEN: quiet seconds before the small dots leave and the big dot opens. TIGHT: seconds of squeezing the big dot before it bursts
   const clamp = v => Math.max(0, Math.min(1, v)), mix = (a, b, k) => a + (b - a) * k, rnd = (a, b) => a + Math.random() * (b - a);
   let ball = null, spots = [], size = 5, roof = 5, touch = { n: 0 }, quiet = 0, loose = 0, bursts = 0; // touch = how the fingers stood when the last one came or went; loose = 1 right after a burst, then back to 0
@@ -2765,6 +2765,7 @@ const squeeze = ({ limit = 220, add = 110 } = {}) => {
     if (n !== touch.n) touch = { n, R0: R, least: R, grab: n === 1 && ball && Math.hypot(x - ball.x, y - ball.y) < ball.r + 34 ? { x, y } : null };
     quiet = n ? 0 : quiet + dt; loose = Math.max(0, loose - dt / 1.3);
 
+    if (tidy && !ball) for (let i = grid.length - 1; i >= 0; i--) { const d = grid[i]; if (d.bit) { d.s = Math.min(1, loose * 1.5); if (d.s <= 0) grid.splice(i, 1); } }
     // the small dots leave one by one, or stay when you touch again
     if (quiet > STAY && !ball) bursts = 0;
     if (quiet > STAY && !ball) for (let i = grid.length - 1; i >= 0; i--) { const d = grid[i]; if (!d.bit) continue; if (d.wait == null) d.wait = rnd(0, 1.6); if ((d.wait -= dt) < 0 && (d.s = (d.s == null ? 1 : d.s) - dt * 2) <= 0) grid.splice(i, 1); }
@@ -2777,7 +2778,7 @@ const squeeze = ({ limit = 220, add = 110 } = {}) => {
       const close = n > 1 ? clamp((touch.R0 - R) / Math.max(45, touch.R0 - shut)) : 0, apart = n > 1 ? clamp((R - touch.R0) / 105) : 0;
       if (apart >= 1) { burst(F, all, x, y, R); return 1; }
       const lean = close || -apart * .5;
-      for (const d of all) { d.ox = lean ? (x - d.x) * lean : 0; d.oy = lean ? (y - d.y) * lean : 0; d.k = mix(16 + 90 * close + 30 * apart, 2.2, loose); d.drag = mix(4.6 + 9 * close, 1.7, loose); if (!d.wait && d.s < 1) d.s = Math.min(1, d.s + dt * 5); }
+      for (const d of all) { d.ox = lean ? (x - d.x) * lean : 0; d.oy = lean ? (y - d.y) * lean : 0; d.k = mix(16 + 90 * close + 30 * apart, 2.2, loose); d.drag = mix(4.6 + 9 * close, 1.7, loose); if (!(tidy && d.bit) && !d.wait && d.s < 1) d.s = Math.min(1, d.s + dt * 5); }
       if (close > .9) ball = { x, y, r: Math.max(26, Math.min(64, Math.sqrt(all.reduce((s, d) => s + (d.bit ? d.size : size) ** 2, 0)))), s: .35, v: 0, e: 0, ux: 1, uy: 0, tight: 0, one: false };
       return 1 - close;
     }
@@ -2919,7 +2920,7 @@ const dotField = o => {
   };
 };
 
-const dotPlay = squeeze({ limit: 100, add: 50 }); // fewer extra dots than on the circle: this space is smaller
+const dotPlay = squeeze({ limit: 100, add: 50, tidy: true }); // fewer extra dots than on the circle, and after a burst the neat rows come back alone
 const dots = dotField({
   name: "calm", box: ".op .opn:not(.sub) .obody,.lp .pleft", room: 71, least: .8, fingers: 10, goal: () => dayScore().lit,
   layout(W, H) {
@@ -3653,8 +3654,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
-const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ view: S.view, ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { cal: "", scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: mem.view || "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
+const S = { cal: "", scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -4674,5 +4675,16 @@ if (opening.wanted()) { S.anim = false; render(); opening.play(() => !!S.tasks |
   load();
 })();
 setInterval(() => { if (document.hidden || held || S.back || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) load(); });
+// The app always opens on My Work. A phone keeps the app in memory, so coming back after a while counts as opening it too:
+// 1 minute on any page, 10 minutes when a task or sheet is open, so you can check a link and return to it. Words you did not send are kept.
+let leftAt = 0;
+function backHome() {
+  const away = leftAt ? Date.now() - leftAt : 0; leftAt = 0;
+  const typing = document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value;
+  const busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.offAsk;
+  if (!PHONE.matches || !S.tasks || held || S.back || S.sending || S.rec || typing || away < (busy ? 10 : 1) * 60e3 || (S.view === "work" && !busy)) return;
+  closePop(); S.search = false; S.sel = null; S.person = ""; S.pf = ""; S.plan = null; S.seeDone = false; S.showDone = false; S.view = "work"; S.anim = false;
+  window.scrollTo(0, 0); if (busy) closeTask(); else render();
+}
+document.addEventListener("visibilitychange", () => { if (document.hidden) { leftAt = Date.now(); return; } backHome(); load(); });
 </script></body></html>
