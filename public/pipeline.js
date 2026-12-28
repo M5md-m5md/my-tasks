@@ -103,7 +103,12 @@ async function updateLead(id, patch, msg, quiet) {
 function putLead(l) { const i = S.leads.findIndex(x => x.id === l.id); if (i < 0) S.leads.push(l); else S.leads[i] = l; }
 const moveLead = (id, stage) => lead(id).stage !== stage && updateLead(id, { stage }, `${lead(id).name}: ${STAGE[stage]}`);
 const setFollow = (id, d) => lead(id).follow !== d && updateLead(id, { follow: d }, d ? `Follow up ${prettyDue(d)}` : "No follow-up date");
-const removeLead = l => { closeLead(); render(); updateLead(l.id, { archived: true }, `${l.name} moved to the Trash`).then(() => { S.lastSig = null; return load(); }); };
+async function removeLead(l) {
+  const again = () => { S.lastSig = null; return load(); };
+  closeLead(); S.leads = S.leads.filter(x => x.id !== l.id); render();
+  try { await api(`leads/${l.id}`, "PATCH", { archived: true }); } catch (e) { return again(); }
+  await again(); toast(`${l.name} moved to the Trash`, async () => { putLead(await api(`leads/${l.id}`, "PATCH", { archived: false })); render(); again(); });
+}
 function openLead(id) { S.lead = id; S.leadCal = LD.sheet = ""; LD.fresh = true; render(); LD.fresh = false; fitLead(); }
 function closeLead() { const a = document.activeElement; if (a && a.dataset && a.dataset.lf) a.blur(); S.lead = 0; S.leadNew = null; S.leadCal = LD.sheet = ""; } // leaving a box saves it
 async function setPipe(name, on, msg) {

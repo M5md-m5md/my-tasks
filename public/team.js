@@ -375,7 +375,7 @@ function claudePrompt(name) {
     "Before you add a task, check if it's already there. If it is, update it. Small parts of a task go in as steps, not as new tasks.",
     "When I say something moved, update the task: where it is now and what happens next.",
     "When work is finished, move it to Check, so Muhammad Albaloshi can approve it. Don't mark it done yourself.",
-    "Only change my own tasks.",
+    "You can create, edit and reassign any task in the project. Tell me before you change someone else's task, and only remove tasks I made.",
     "If I need a decision from Muhammad Albaloshi, look in the questions list first. If it isn't there, add the question.",
     ...(ps.some(p => hasPipe(p.name)) ? ["Businesses go in the Sales pipeline tab, not in the task list."] : []),
     "Never add personal things. Keep everything short and in plain words."];
