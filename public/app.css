@@ -151,9 +151,6 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
   .side .nv.on svg{color:var(--green)}
   .lab{font-size:12px;font-weight:650;color:var(--dim);text-transform:uppercase;letter-spacing:.05em;margin:18px 10px 4px}
   .lab:empty{margin:8px 0 0}
-  .connect{display:flex;align-items:center;gap:8px;margin-top:auto;font-size:13px;color:var(--dim);padding:8px 10px;border-radius:10px}
-  .connect:hover{background:var(--chip)}
-  .cdot{width:8px;height:8px;border-radius:50%;background:var(--green)}
   .main{margin:0;max-width:820px;padding:34px 48px 80px}
   .vh{margin-top:0}.vh h2{font-size:32px}
   .cards,.files{grid-template-columns:repeat(2,1fr)}
@@ -817,7 +814,7 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .nlist button.quiet{font-weight:500;color:var(--dim)}.conn .nlist>div:last-child{border-bottom:0}.cph{margin:0 0 4px}
 .cpls{border-top:1px solid var(--line);margin-top:8px}.askc+.cpls,.cpls:first-child{border-top:0;margin-top:0}.cpl{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;border-bottom:1px solid var(--line);text-align:start;color:var(--ink)}.cpl b{font-size:15.5px;flex:1;font-weight:600}.cpl em{font-style:normal;font-size:13.5px;color:var(--dim)}.cpl i,.cpb i{font-style:normal;font-size:22px;line-height:1;color:var(--dim)}
 .cphead .x{margin-inline-start:auto}
-.cpb{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);min-height:44px;margin-inline-start:-6px;padding-inline:6px}.connect em{font-style:normal;margin-inline-start:auto}.cdot.warn{background:#F2D04B}
+.cpb{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);min-height:44px;margin-inline-start:-6px;padding-inline:6px}
 .nd2{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--dim)}.nd2.ok{background:#3E9B62;border-color:#3E9B62}.nd2.shut{background:light-dark(#A23B2A,#F29C8C);border-color:light-dark(#A23B2A,#F29C8C)}.wide1{width:100%;min-height:48px;margin-top:6px}
 /* A long press on a button never selects its words or offers Copy. On a touch screen only real text can be copied: messages, notes, your part, and what you type. */
 button,.task,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

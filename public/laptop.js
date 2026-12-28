@@ -73,19 +73,11 @@ document.addEventListener("click", e => {
 document.addEventListener("contextmenu", e => {
   const r = e.target.closest(".main .task[data-open]"), t = r && task(r.dataset.open); if (!t || PHONE.matches || e.pointerType === "touch" || S.sel || e.target.closest("a")) return;
   e.preventDefault(); const open = f => { S.seq = rowsNow().map(x => +x.dataset.open); openTask(t.id); if (f) f(); }, [a, b] = actWords(t), edit = canEdit(t);
-  popMenu({ left: e.clientX, top: e.clientY, bottom: e.clientY }, [["text", "Open", () => open()], ...(edit ? [
-    ["check", a, () => rowAct(t, "done", r)], ["go", b, () => rowAct(t, "tmr", r)],
-    ...(t.status === "done" ? [] : [...(asksDay(t) && t.status !== "hold" ? [] : [["cal", "Pick a date", () => open(() => { S.dpick = true; render(); })]]),
+  popMenu({ left: e.clientX, top: e.clientY, bottom: e.clientY }, [["text", "Open", () => open(), "Enter"], ...(edit ? [
+    ["check", a, () => rowAct(t, "done", r), "D"], ["go", b, () => rowAct(t, "tmr", r), "T"],
+    ...(t.status === "done" ? [] : [...(asksDay(t) && t.status !== "hold" ? [] : [["cal", "Pick a date", () => open(() => { S.dpick = true; render(); }), "C"]]),
       t.priority === "high" ? ["flag", "Normal priority", () => update(t.id, { priority: "medium" }, "Priority: Medium")] : ["flag", "High priority", () => update(t.id, { priority: "high" }, "Priority: High")],
-      ...(t.status === "hold" ? [] : [["clock", "Put on hold", () => update(t.id, { status: "hold" }, "On hold. It's off your open list.")]])])] : []), ...(canRemove(t) ? [["bin", "Move to Trash", () => askTrash(t.title, t.project, () => removeTasks([t.id]))]] : [])], t.title);
-});
-// Up and down walk through the list, Enter opens, D marks done, T moves to tomorrow
-document.addEventListener("keydown", e => {
-  if (PHONE.matches || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || document.querySelector(".veil,.popv,.solo") || !S.tasks) return;
-  const a = document.activeElement, r = a && a.closest && a.closest(".main .task[data-open]"), l = rowsNow(), d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-  if (d && l.length && (r || a === document.body)) { e.preventDefault(); const to = l[r ? Math.max(0, Math.min(l.length - 1, l.indexOf(r) + d)) : d > 0 ? 0 : l.length - 1]; to.focus({ preventScroll: true }); return to.scrollIntoView({ block: "nearest" }); }
-  const k = e.key.toLowerCase(), t = r && task(r.dataset.open); if (!t || e.repeat || !canEdit(t) || t.owner === NOBODY || (k !== "d" && k !== "t")) return;
-  e.preventDefault(); rowAct(t, k === "d" ? "done" : "tmr", r);
+      ...(t.status === "hold" ? [] : [["clock", "Put on hold", () => update(t.id, { status: "hold" }, "On hold. It's off your open list.")]])])] : []), ...(canRemove(t) ? [["bin", "Move to Trash", () => askTrash(t.title, t.project, () => removeTasks([t.id])), "⌫"]] : [])], t.title);
 });
 // The project filter opens as a small menu under its button
 document.addEventListener("click", e => {

@@ -86,6 +86,7 @@ function render() {
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb,.slist")].map(e => [e.classList.contains("slist") ? "slist" : e.className.split(" ")[0], e.scrollTop]) : [];
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
+  const pjTop = ($(".pjs") || {}).scrollTop;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1>${S.want ? `<p class="meta">Sign in to open task ${S.want}. No key? Ask Muhammad for access.</p>` : ""}<input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
     return;
@@ -106,8 +107,8 @@ function render() {
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
       <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>/</kbd></button>
       ${nav("work", "My Work", "work", S.tasks.filter(t => onList(t) || noDay(t)).length)}
-      <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
-      <button class="connect" data-act="menu"><span class="cdot${ME_NAME === "Muhammad" && (connCount().ask || connCount().broken) ? " warn" : ""}"></span>Connect Claude${ME_NAME === "Muhammad" && connCount().all ? `<em>${connCount().on} of ${connCount().all}</em>` : ""}</button></aside>
+      <div class="lab">Projects</div><div class="pjs">${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}</div>
+      ${meBtn()}</aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}${nav("search", "Search", "search")}</nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
@@ -121,15 +122,16 @@ function render() {
   S.anim = false; S.fresh = false;
   const bar = $(".pbar i"); if (bar) requestAnimationFrame(() => { bar.style.width = bar.dataset.w + "%"; });
   fitPanel();
+  if (pjTop) $(".pjs").scrollTop = pjTop;
   if (restore) keepIn.forEach(([c, y]) => { const e = document.querySelector("." + c); if (e) e.scrollTop = y; });
   if ($("#sres")) $("#sres").scrollTop = S.sTop || 0;
   // A newly opened task, or one you just wrote on, shows the latest part of its story first
   if (sent || !keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
-  dots.mount(); winDots.mount(); talkWatch(); notePlace();
+  dots.mount(); winDots.mount(); talkWatch(); notePlace(); keysBack();
 }
 
 function head(title, sub, back, plus, extra = "") {
-  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}${plus ? `<button class="addbtn" ${plus === "project" ? `data-ld="plus" aria-haspopup="menu" aria-label="Add"` : `data-act="add" aria-label="Add a task"`}>${pi("plus")}</button>` : ""}</header>`;
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}${plus ? `<button class="addbtn" ${plus === "project" ? `data-ld="plus" aria-haspopup="menu" aria-label="Add"` : `data-act="add" aria-label="Add a task" title="New task (N)"`}>${pi("plus")}</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found || S.plan);
@@ -622,9 +624,9 @@ function datePick(t, solo) {
     ${t.due ? `<button class="pko" data-due=""><span>No date</span><em></em><i></i></button>` : ""}</div></div>`;
 }
 function menu() {
-  if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>Signed in as ${esc(ME_NAME)}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
+  if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>${PHONE.matches ? `Signed in as ${esc(ME_NAME)}` : "Connect Claude"}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
     <p class="meta">To connect your Claude, use the address in the message Muhammad sent you. In Claude: Settings → Connectors → Add custom connector.</p>
-    <div class="row2"><button class="link" data-act="logout">Sign out</button><button class="btn" data-act="x">Done</button></div></div></section></div>`;
+    <div class="row2">${PHONE.matches ? `<button class="link" data-act="logout">Sign out</button>` : "<span></span>"}<button class="btn" data-act="x">Done</button></div></div></section></div>`;
   const pg = CP[S.cp];
   return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph${pg ? " cphead" : ""}">${pg ? `<button class="cpb" data-tm="cp" data-p="" aria-label="Back to Connect Claude"><i aria-hidden="true">‹</i>${pg[0]}</button>` : "<span>Connect Claude</span>"}<button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb conn">${pg ? pg[1]() : connHome()}</div></section></div>`;
 }
@@ -835,6 +837,8 @@ function startRec(target = "draft") {
 }
 function stopRec() { if (S.rec) { S.rec.stop(); S.rec = null; } }
 
+const signOut = () => major("Sign out?", "Sign out", async () => { await fetch("/x/logout"); S.authed = false; unsent = {}; keepWords("nt", ""); S.menu = false; S.share = null; S.lastSig = null; render(); }, ME_NAME === "Muhammad" ? "You need the password to come back. Words you did not send are lost." : "You need your private link to come back. Words you did not send are lost.");
+async function openMenu(page = "") { S.oq = null; S.menu = true; S.cp = page; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
 document.addEventListener("click", async e => {
   if (swiped) { swiped = false; return; }
   const el = e.target.closest("[data-reopen],[data-q],[data-qstatus],[data-ptab],[data-nudge],[data-view],[data-open],[data-act],[data-status],[data-day],[data-pf],[data-pickv],[data-due],[data-cal]");
@@ -887,7 +891,7 @@ document.addEventListener("click", async e => {
   if (a === "hold") { S.showHold = !S.showHold; return render(); }
   if (a === "search") return openSearch();
   if (a === "add") return openAdd();
-  if (a === "menu") { S.oq = null; S.menu = true; S.cp = el.dataset.cp || ""; S.fresh = true; render(); if (ME_NAME !== "Muhammad") return; const d = await api("connector"); S.curl = d.url || "Not set up yet (add MCP_KEY in Vercel)"; const c = $("#curl"); if (c) c.textContent = S.curl; }
+  if (a === "menu") return openMenu(el.dataset.cp);
   if (a === "copy") navigator.clipboard.writeText($("#curl").textContent).then(() => toast("Copied"));
   if (a === "saved") { S.showSaved = !S.showSaved; render(); }
   if (a === "qsave") { const v = S.qdraft; S.qdraft = null; return qUpdate(S.oq, { answer: v }, v ? "Answer saved" : "Answer cleared"); }
@@ -899,7 +903,7 @@ document.addEventListener("click", async e => {
   }
   if (a === "copysetup") navigator.clipboard.writeText($("#setupmsg").value).then(() => toast("Copied. Send it privately."));
   if (a === "keydone") { S.newKey = null; render(); }
-  if (a === "logout") return major("Sign out?", "Sign out", async () => { await fetch("/x/logout"); S.authed = false; unsent = {}; keepWords("nt", ""); S.menu = false; S.share = null; S.lastSig = null; render(); }, ME_NAME === "Muhammad" ? "You need the password to come back. Words you did not send are lost." : "You need your private link to come back. Words you did not send are lost.");
+  if (a === "logout") return signOut();
 });
 document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
