@@ -62,7 +62,6 @@ function ago(i) {
 // ---------- render ----------
 const ICON = {
   work: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h7"/></svg>',
-  waiting: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.8-3 3-4.6 5.5-4.6S13.7 16 14.5 19"/><path d="M17 7v5l3 2"/></svg>',
   projects: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
   files: '<svg viewBox="0 0 24 24"><path d="M7 3.5h6.5L18 8v12.5H7z"/><path d="M13.5 3.5V8H18"/></svg>',
   mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>',
@@ -94,20 +93,19 @@ function render() {
   if (!S.tasks) { app.innerHTML = `<div class="login"><div class="meta">${S.err || "Loading your board…"}</div></div>`; return; }
   const ae = document.activeElement, keepId = ae && ae.id, keepVal = ae && ae.value, keepPos = ae && ae.selectionStart;
   const onRow = ae && ae.matches && ae.matches(".main .task[data-open]") ? [ae.dataset.open, rowsNow().indexOf(ae)] : null;
-  if (PHONE.matches && S.view === "waiting") S.view = "work"; // laptop only: a phone finds other people's tasks with Search
+  if (S.view === "waiting") S.view = "work"; // that page is gone; an old link opens My Work
   if (!PHONE.matches && S.view === "search") S.view = "work"; // a laptop has the pop-up
-  const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t)), theirs = S.tasks.filter(t => isGiven(t) && isOpen(t));
+  const v = S.view, mine = S.tasks.filter(t => isMine(t) && isOpen(t));
   const nav = (id, label, icon, n) => `<button class="nv ${v === id || (id === "projects" && v.startsWith("p:")) ? "on" : ""}" data-view="${id}">${ICON[icon]}<span>${label}</span>${n ? `<em>${n}</em>` : ""}</button>`;
   let main = "";
   if (v === "work") main = workView(mine);
-  else if (v === "waiting") main = waitingView(theirs);
   else if (v === "projects") main = projectsView();
   else if (v === "search") main = searchPage(); // search.js
   else if (v.startsWith("p:")) main = projectView(v.slice(2));
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
       <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>/</kbd></button>
-      ${nav("work", "My Work", "work", S.tasks.filter(t => onList(t) || noDay(t)).length)}${nav("waiting", "Waiting on others", "waiting", theirs.filter(t => !canApprove(t)).length)}
+      ${nav("work", "My Work", "work", S.tasks.filter(t => onList(t) || noDay(t)).length)}
       <div class="lab">Projects</div>${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}
       <button class="connect" data-act="menu"><span class="cdot${ME_NAME === "Muhammad" && (connCount().ask || connCount().broken) ? " warn" : ""}"></span>Connect Claude${ME_NAME === "Muhammad" && connCount().all ? `<em>${connCount().on} of ${connCount().all}</em>` : ""}</button></aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
@@ -148,9 +146,8 @@ function row(t, opts = {}) {
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
     t.status === "hold" && !opts.found && edit ? `<button class="nudge reopen" data-reopen="${t.id}">Reopen</button>` : "",
     opts.card ? planBtn(t) : "",
-    opts.nudge && t.waiting ? `<button class="nudge busy" data-nudge="${t.id}">Drafting…</button>` : "",
     proj && S.search ? `<span class="pill">${esc(t.project)}</span>` : "",
-    t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : opts.nudge && !t.due ? `<span class="due nod">No date</span>` : "",
+    t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "",
   ].join(""));
   const place = proj && !S.search ? `<span class="pn">${esc(t.project)}</span>` : ""; // the project sits on the right, across from the name
   const box = picking ? `<span class="cbx ${S.sel.includes(t.id) ? "on" : ""}"></span>` : "";
@@ -219,7 +216,7 @@ function workView() {
   if (S.plan) return planView();
   if (PHONE.matches) return phoneWork();
   const { todo, today, rest } = workParts(), ok = undated();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))));
 }
 // Every page is 1 column
@@ -231,12 +228,6 @@ function holdFold(list, opts = {}) {
   return `<button class="dfold hfold" data-act="hold"><span class="dck"></span>On hold <span class="n">${held.length}</span><i>${S.showHold ? "Hide" : "Show"}</i></button>
     ${S.showHold ? `<div class="list">${held.map(t => row(t, { showDue: false, ...opts, sub: esc(t.owner) })).join("")}</div>` : ""}`;
 }
-function waitingView(theirs) {
-  const pool = theirs.filter(t => !canApprove(t) && inPf(t)); // what they finished waits for your OK in the card on top
-  const main = okCard(okFor("waiting"), "waiting") + okCard(okFor("nodate"), "nodate") + waitList(pool) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), top = head("Waiting on others", "", "", true);
-  const filter = `<div class="pwtop end">${projFilter(theirs)}</div>`;
-  return top + wide(filter + main);
-}
 function projectsView() {
   const cc = connCount(), top = cc.ask || cc.broken, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-act="menu">${cc.on} of ${cc.all} connected to Claude${cc.ask ? ` <em>${cc.ask} waiting for you</em>` : ""}</button>` : "";
   const card = p => {
@@ -244,9 +235,8 @@ function projectsView() {
     const qo = projQs(p.name).filter(q => q.status === "open").length;
     const need = open.filter(t => t.status === "check" && (isMine(t) || isGiven(t))).length + qo;
     const late = open.filter(t => t.due && bucket(t.due) === "late").length;
-    const wait = open.filter(t => !isMine(t) && t.owner !== NOBODY).length;
-    // One line per project; the stage and the rest are inside it. A laptop has room for what others have
-    const say = (need ? `<span class="need">${need} need${need > 1 ? "" : "s"} you</span>` : "") + (late ? `<span class="late">${late} late</span>` : "") + (wait && !PHONE.matches ? `<span>${wait} with others</span>` : "");
+    // One line per project; the stage and the rest are inside it
+    const say = (need ? `<span class="need">${need} need${need > 1 ? "" : "s"} you</span>` : "") + (late ? `<span class="late">${late} late</span>` : "");
     return `<button class="prow" data-view="p:${esc(p.name)}"><b>${esc(p.name)}${p.news ? '<u class="nd" title="New reply"></u>' : ""}</b><em>${open.length || ""}</em>${say ? `<small>${say}</small>` : ""}</button>`;
   };
   // Projects with nothing open are folded at the end. A question from a chat that waits for you stays on top.
@@ -340,7 +330,7 @@ function addSheet() {
     const list = S.added.map(task).filter(Boolean);
     return head + `<div class="pb newf">${sameBox()}${!list.length ? "" : `<p class="addok">✓ Added ${list.length} task${list.length > 1 ? "s" : ""}. Tap one to change it.</p>
       <div class="list">${list.map(t => `<div class="task" data-open="${t.id}"><div class="body"><div class="t"><span class="tt">${esc(t.title)}</span></div>
-        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", isMine(t) ? "" : t.owner === NOBODY ? NOBODY : "Waiting on " + whoText(t), t.priority === "high" ? "High" : t.priority === "low" ? "Low" : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>`}
+        <div class="meta2">${[t.project, t.due ? dueLabel(t.due) : "No date", isMine(t) ? "" : t.owner === NOBODY ? NOBODY : whoText(t), t.priority === "high" ? "High" : t.priority === "low" ? "Low" : ""].filter(Boolean).map(esc).join(" · ")}</div></div></div>`).join("")}</div>`}
       <div class="row2">${list.length ? `<button class="link" data-act="undoadd">Undo</button>` : "<span></span>"}<button class="btn" data-act="x">Done</button></div></div></section></div>`;
   }
   return head + `<form class="pb newf" id="add">
@@ -902,11 +892,14 @@ document.addEventListener("click", async e => {
   if (a === "saved") { S.showSaved = !S.showSaved; render(); }
   if (a === "qsave") { const v = S.qdraft; S.qdraft = null; return qUpdate(S.oq, { answer: v }, v ? "Answer saved" : "Answer cleared"); }
   if (a === "qcancel") { S.qdraft = null; render(); }
-  if (a === "qremove") { const id = S.oq; S.oq = null; S.qdraft = null; return qUpdate(id, { archived: true }, `Q${id} removed`); }
-  if (a === "toff") { const m = await api(`team/${encodeURIComponent(el.dataset.name)}`, "PATCH", { off: !(S.team.find(x => x.name === el.dataset.name) || {}).off }); S.team = S.team.map(x => x.name === m.name ? m : x); render(); toast(m.off ? `${m.name} can't sign in now` : `${m.name} can sign in again`, async () => { const r = await api(`team/${encodeURIComponent(m.name)}`, "PATCH", { off: !m.off }); S.team = S.team.map(x => x.name === r.name ? r : x); render(); }); }
+  if (a === "qremove") { const id = S.oq, q = qById(id); return askTrash(q.text, "", () => { S.oq = null; S.qdraft = null; return qUpdate(id, { archived: true }, `Q${id} removed`); }); }
+  if (a === "toff") {
+    const n = el.dataset.name, off = !(S.team.find(x => x.name === n) || {}).off, go = async () => { const m = await api(`team/${encodeURIComponent(n)}`, "PATCH", { off }); S.team = S.team.map(x => x.name === m.name ? m : x); render(); toast(m.off ? `${m.name} can't sign in now` : `${m.name} can sign in again`, async () => { const r = await api(`team/${encodeURIComponent(m.name)}`, "PATCH", { off: !m.off }); S.team = S.team.map(x => x.name === r.name ? r : x); render(); }); };
+    return major(off ? `Switch off ${n}?` : `Switch on ${n}?`, off ? "Switch off" : "Switch on", go, off ? `${n} and their Claude can't open My Tasks until you switch them on again. Their tasks stay.` : `${n} and their Claude can open the shared projects again, with the same link.`);
+  }
   if (a === "copysetup") navigator.clipboard.writeText($("#setupmsg").value).then(() => toast("Copied. Send it privately."));
   if (a === "keydone") { S.newKey = null; render(); }
-  if (a === "logout") { await fetch("/x/logout"); S.authed = false; unsent = {}; keepWords("nt", ""); S.menu = false; S.share = null; S.lastSig = null; render(); }
+  if (a === "logout") return major("Sign out?", "Sign out", async () => { await fetch("/x/logout"); S.authed = false; unsent = {}; keepWords("nt", ""); S.menu = false; S.share = null; S.lastSig = null; render(); }, ME_NAME === "Muhammad" ? "You need the password to come back. Words you did not send are lost." : "You need your private link to come back. Words you did not send are lost.");
 });
 document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
@@ -941,9 +934,12 @@ document.addEventListener("submit", async e => {
   }
   if (f.id === "tadd") {
     const name = f.n.value.trim(), share = f.dataset.share || ""; if (!name) return f.n.focus();
-    const r = await api("team", "POST", { name, ...(share ? { projects: [share], share, isNew: true } : {}) });
-    S.team = [...S.team.filter(x => x.name.toLowerCase() !== r.name.toLowerCase()), { name: r.name, projects: r.projects, created: r.created, off: false }];
-    S.newKey = r; if (share) await load(); render(); return;
+    const make = async () => {
+      const r = await api("team", "POST", { name, ...(share ? { projects: [share], share, isNew: true } : {}) });
+      S.team = [...S.team.filter(x => x.name.toLowerCase() !== r.name.toLowerCase()), { name: r.name, projects: r.projects, created: r.created, off: false }];
+      S.newKey = r; if (share) await load(); render();
+    }, old = !share && S.team.find(x => x.name.toLowerCase() === name.toLowerCase());
+    return old ? major(`New key for ${old.name}?`, "New key", make, "The old key and link stop working.") : make();
   }
   if (f.id === "add") {
     stopRec();

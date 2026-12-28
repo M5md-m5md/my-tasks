@@ -1,6 +1,6 @@
 "use strict";
-// The lists: My Work (cards on top for what is late or has no date, then today in your order, the rest folded) and, on a laptop, Waiting (late first, then people).
-// The phone page of My Work is here; workView() in app.js lays out the same parts on a laptop, and waitingView() is there too. A phone has no Waiting page: Search finds other people's tasks.
+// The lists: My Work (cards on top for what is late or has no date, then today in your order, the rest folded).
+// The phone page of My Work is here; workView() in app.js lays out the same parts on a laptop. Other people's tasks are in their project and in Search.
 // Loaded before app.js; styles are in phone.css and laptop.css.
 const inPf = t => !S.pf || t.project === S.pf;
 // Finished work that waits for your OK sits under its day, like any other task. With no day, it goes in the yellow card on top, with every other task of yours that has no date.
@@ -49,16 +49,16 @@ async function saveOrder(ids) {
   S.ordering--;
 }
 
-// What a card on top holds: "late" and "work" (no date) are yours, "waiting" (finished) and "nodate" are other people's, "reply" = an answer for you on their task, "p:Name" = what one project has for your OK
+// What a card on top holds: "late" and "work" (no date) are yours, "reply" = an answer for you on their task, "p:Name" = what one project has for your OK
 const isLate = t => !!t.due && t.due < addDays(0);
 // A task that looks like another one waits for your choice: Merge or Keep both
 const twinOf = t => t.twin && t.status !== "done" ? task(t.twin.id) : null;
 const theirNoDate = t => isGiven(t) && isOpen(t) && !canApprove(t) && !t.due;
-// Claude answered you on a task you gave someone, like a reminder you asked for. On a phone this card is the only place that says so.
+// Claude answered you on a task you gave someone, like a reminder you asked for. This card on My Work says so.
 const answered = t => newReply(t) && isGiven(t) && isOpen(t) && !canApprove(t);
-const okFor = where => where === "reply" ? S.tasks.filter(t => answered(t) && inPf(t)).sort(byDue) : where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where === "nodate" ? S.tasks.filter(t => theirNoDate(t) && inPf(t)).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated().filter(t => where === "work" || (noDay(t) && !isMine(t)));
-const CARD = { reply: ["has a new reply", "have a new reply"], twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"], nodate: ["needs a date", "need a date"] };
-const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "nodate" || where === "reply" ? row(t, { sub: esc(whoText(t)), showDue: where === "reply" }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
+const okFor = where => where === "reply" ? S.tasks.filter(t => answered(t) && inPf(t)).sort(byDue) : where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated();
+const CARD = { reply: ["has a new reply", "have a new reply"], twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"] };
+const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "reply" ? row(t, { sub: esc(whoText(t)) }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
 function okCard(list, where) {
   if (!list.length) return "";
   const open = S.okList === where, n = list.length, say = CARD[where] || ["needs your OK", "need your OK"];
@@ -122,16 +122,6 @@ function phoneWork() {
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + (today.length ? "" : `<div class="wslot"></div>`);
 }
 // A task 2 people share shows under each of them, with the other name on it
-const withLine = (t, n) => { const l = ownersOf(t).filter(x => x !== n); return l.length ? `With ${esc(andList(l))}` : ""; };
-// Waiting: the late ones first, whoever has them. The rest is folded by person, the busiest first.
-function waitList(pool) {
-  if (!pool.length) return `<div class="empty"><b>All clear</b><span>Nobody owes you anything.</span></div>`;
-  const late = pool.filter(isLate).sort(byDue), rest = pool.filter(t => !isLate(t)).sort(byDue), open = S.folds || [];
-  const people = [...new Set(rest.flatMap(ownersOf))].map(p => [p, rest.filter(t => hasOwner(t, p))]).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-  return (late.length ? `<div class="sec late" id="wlate">Late <span class="n">${late.length}</span></div><div class="list">${late.map(t => row(t, { nudge: true, sub: esc(whoText(t)) })).join("")}</div>` : "") +
-    (people.length ? `<div class="sec">${late.length ? "Everything else" : "By person"} <span class="n">${rest.length}</span></div><div class="list">${people.map(([p, l]) => { const on = open.includes("w:" + p); return `<button class="pfold" id="who-${esc(p)}" data-pw="fold" data-k="w:${esc(p)}" aria-expanded="${on}">${face(p, "s")}<b>${esc(p)}</b><em>${l.length}</em>${l.some(t => t.news) ? '<u class="nd" title="New reply"></u>' : ""}<i>${on ? "Hide" : "Show"}</i></button>${on ? l.map(t => row(t, { nudge: true, sub: withLine(t, p) })).join("") : ""}`; }).join("")}</div>` : "");
-}
-
 // The 2 choices on the open task. Merge keeps the older task, with everything from both.
 function twinBox(t) {
   const k = twinOf(t); if (!k) return "";
@@ -259,7 +249,8 @@ document.addEventListener("click", async e => {
   if (k === "planok") { const t = task(v), p = t && planOf(t); return p && setDay(t.id, p.due, `Due ${prettyDue(p.due)}`); }
   if (k === "moveleft") return askMoveLeft();
   if (k === "twinsee") return openTask(v);
-  if (k === "twinmerge" || k === "twinkeep") return twinChoice(k);
+  if (k === "twinmerge") { const old = twinOf(task(S.open)); return major("Merge these 2 tasks?", "Merge", () => twinChoice(k), `This task goes into ${quoted(old.title)}, with its steps and messages. Only that one stays on the list.`); }
+  if (k === "twinkeep") return twinChoice(k);
   if (k === "sameuse" || k === "sameadd") return sameChoice(k, +v);
   if (k === "road") { S.road = S.road === v ? "" : v; return render(); }
   if (k === "addday") { S.addDue = S.addDue === v ? "" : v; S.cal = ""; return drawAddOpts(); }

@@ -513,16 +513,13 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .slist{display:grid}
 
 
-.due.nod{color:var(--dim);opacity:.7}
 .nudge{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:600}
-.nudge.busy{color:var(--ink)}
-@media (hover:hover){.task .nudge:not(.busy){opacity:0;transition:opacity .15s}.task:hover .nudge{opacity:1}.nudge:hover{color:var(--ink);border-color:var(--dim)}}
+@media (hover:hover){.task .nudge{opacity:0;transition:opacity .15s}.task:hover .nudge{opacity:1}.nudge:hover{color:var(--ink);border-color:var(--dim)}}
 @media (min-width:900px){.pill{max-width:190px}}
 @media (min-width:1180px){.wcol .road{margin-top:0}}
 @media (hover:hover){[data-theme=d] .list .task:hover{background:rgba(255,255,255,.05)}}
 [data-theme=d] .list .nudge{color:rgba(255,255,255,.82);border-color:rgba(255,255,255,.22)}
 @media (hover:hover){[data-theme=d] .list .nudge:hover{background:#F2D04B;border-color:#F2D04B;color:#1D2023}}
-@media (max-width:899px){.due.nod{display:none}}
 /* ---------- shared questions ---------- */
 .ptabs{margin:2px -2px 6px}
 .main .dtabs.ptabs{display:flex!important}
@@ -775,7 +772,7 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .pop{max-height:calc(100vh - 20px);overflow:auto;scrollbar-width:none}.pop em{margin-inline-start:auto;padding-inline-start:16px;font-style:normal;opacity:.6;font-variant-numeric:tabular-nums}
 .popv.shade{display:grid;place-items:center;padding:20px;background:light-dark(rgba(20,30,28,.35),rgba(0,0,0,.55));animation:fadein .15s ease-out}
 .sure{width:100%;max-width:340px;padding:24px 18px 18px;border-radius:24px;text-align:center;background:light-dark(#F7F9FA,#30343A);color:light-dark(#1B1E21,#EEF0F2);box-shadow:0 20px 50px -10px rgb(0 0 0/.5);animation:popm .16s cubic-bezier(.2,.8,.2,1)}
-.sure b{display:block;font-size:18px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.sure div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
+.sure b{display:block;font-size:18px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}.sure p{margin:8px 0 0;font-size:15px;line-height:1.45;opacity:.75;overflow-wrap:anywhere}.sure div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:20px}
 .sure button{min-height:48px;border-radius:16px;font-size:16px;font-weight:600;color:inherit;background:light-dark(rgba(20,25,30,.08),rgba(255,255,255,.1))}.sure .yes{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}
 .sure button:focus-visible{outline:2px solid light-dark(#1B1E21,#F2D04B);outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.popv.shade,.sure{animation:none}}
@@ -841,9 +838,6 @@ button,.task,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-select:non
 /* late tasks: the card on top */
 .okc.latec{background:light-dark(#F4C9C0,#55302A)}.okc.latec .okt small{color:light-dark(#7C2A1C,#FFB4A6)}.sec.late{color:light-dark(#A3301D,#FF9C8A)}
 /* Waiting: one line per person */
-.pfold{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;padding:0 16px;font-size:16px;text-align:start}.pfold~.pfold{border-top:1px solid var(--line)}
-.pfold b{font-weight:600}.pfold em{font-style:normal;color:var(--dim)}.pfold i{margin-inline-start:auto;font-style:normal;font-size:14px;font-weight:600;color:var(--dim)}
-.pfold .nd{width:8px;height:8px;border-radius:50%;background:#F2D04B}
 /* the add sheet: when, and how important */
 .addo{display:grid;gap:7px}.addo small{font-size:13.5px;color:var(--dim)}.addo .addp{margin-bottom:2px}
 .addw{display:flex;gap:6px;margin-bottom:7px}.addp{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
