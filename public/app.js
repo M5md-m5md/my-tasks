@@ -84,7 +84,7 @@ function render() {
   document.documentElement.classList.toggle("lock", !!(S.oq || S.open || S.adding || S.menu || S.pick || S.search || S.ask || S.share || S.tell || S.dayFor || S.noTask || leadOpen()));
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
-  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb,.slist")].map(e => [e.classList.contains("slist") ? "slist" : e.className.split(" ")[0], e.scrollTop]) : [];
+  const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb,.slist")].map(e => [e.classList.contains("slist") ? "slist" : e.className.split(" ")[0], e.matches(".pchat") && e.scrollTop + e.clientHeight > e.scrollHeight - 6 ? 1e6 : e.scrollTop]) : [];
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
   const pjTop = ($(".pjs") || {}).scrollTop;
   if (!S.authed) {
@@ -558,9 +558,9 @@ function eventLine(h) {
   return parts.length ? `${who} ${parts.join(", ")}.` : "";
 }
 function story(t) {
-  const items = [], tm = at => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const items = [], mineOnly = onlyYou(t), tm = at => new Date(at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
   const s = srcInfo(t), hs = t.history && t.history.length ? t.history : [{ at: t.created, by: t.by, text: "Created" }], start = hs[0].at || t.created;
-  if (s.words) items.push({ at: start, html: `<div class="msg ${isMade(t) ? "me" : "ai"} story"><div class="bub">${linkify(esc(s.words)).replace(/\n/g, "<br>")}</div><small>${isMade(t) ? "You" : esc(t.maker)}${s.chat && !/^You typed/.test(s.chat) ? ` · ${esc(s.chat.replace(/\.$/, ""))}` : ""}</small></div>` });
+  if (s.words) items.push({ at: start, html: `<div class="msg ${isMade(t) ? "me" : "ai"} story"><div class="bub">${linkify(esc(s.words)).replace(/\n/g, "<br>")}</div><small>${isMade(t) ? "You" : esc(t.maker)}${s.chat && !/^You typed/.test(s.chat) ? ` · ${esc(s.chat.replace(/\.$/, ""))}` : ""}${ME_NAME === "Muhammad" ? mineOnly : ""}</small></div>` });
   const first = [`New task: ${t.title}.`, t.about && t.about !== t.title ? (/[.!?]$/.test(t.about) ? t.about : t.about + ".") : "", whoLine(t)].filter(Boolean);
   items.push({ at: start, html: `<div class="msg ai story"><div class="bub">${first.map(esc).join("<br>")}</div><small>${hs[0].by === "Start" ? "Added at the start" : hs[0].by === ME_NAME ? "You added it" : `${esc(hs[0].by || "Claude")} added it`} · ${tm(start)}</small></div>` });
   let lastEv = null;
@@ -568,8 +568,9 @@ function story(t) {
     const ev = { at: h.at, by: h.by, move: /^\w+ moved it to \w[\w ]*\.$/.test(l), html: `<div class="evt">${esc(l)} <small>${tm(h.at)}</small></div>` };
     if (lastEv && lastEv.move && ev.move && lastEv.by === ev.by && iso(new Date(lastEv.at)) === iso(new Date(ev.at)) && items[items.length - 1] === lastEv) items[items.length - 1] = ev; else items.push(ev);
     lastEv = ev; });
-  noteUps(t.notes).forEach(([d, x]) => items.push({ at: d ? d + "T08:00:00Z" : start, html: `<div class="msg ai story"><div class="bub">${linkify(esc(x))}</div><small>Claude · update</small></div>` }));
-  (t.msgs || []).forEach(m => items.push({ at: m.at, html: `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${linkify(esc(m.text)).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${tm(m.at)}</small></div>` }));
+  noteUps(t.notes).forEach(([d, x]) => items.push({ at: d ? d + "T08:00:00Z" : start, html: `<div class="msg ai story"><div class="bub">${linkify(esc(x))}</div><small>Claude · update${mineOnly}</small></div>` }));
+  (t.msgs || []).forEach(m => items.push({ at: m.at, html: `<div class="msg ${m.from === "Claude" ? "ai" : "me"}"><div class="bub">${linkify(esc(m.text)).replace(/\n/g, "<br>")}</div><small>${m.from === "Claude" ? "Claude" : "You"}${m.voice ? " · voice note" : ""} · ${tm(m.at)}${mineOnly}</small></div>` }));
+  talkOf("task", t.id).forEach(c => items.push({ at: c.at, html: talkItem(c, tm) }));
   items.forEach((x, i) => x.i = i);
   items.sort((a, b) => String(a.at).localeCompare(String(b.at)) || a.i - b.i);
   let day = "";
@@ -837,7 +838,7 @@ function startRec(target = "draft") {
   if (!SR) { toast("Voice works in Safari and Chrome. On iPhone you can also tap the mic on your keyboard."); return; }
   const r = new SR(); r.continuous = true; r.interimResults = true; r.lang = navigator.language || "en-US";
   const box = $("#" + target), base = (box.value ? box.value + " " : "");
-  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; const b = $("#" + target); if (b) { b.value = base + s; S[target] = b.value; if (target !== "pdraft") keepWords(target === "nt" ? "nt" : S.open, b.value); } };
+  r.onresult = e => { let s = ""; for (const res of e.results) s += res[0].transcript; const b = $("#" + target); if (b) { b.value = base + s; S[target] = b.value; if (target !== "pdraft") keepWords(target === "nt" ? "nt" : S.open, b.value); if (target === "draft") drawTo(); } };
   r.onend = () => { S.rec = null; document.querySelectorAll(".mic").forEach(m => m.classList.remove("rec")); };
   r.onerror = e => { if (e.error !== "aborted" && e.error !== "no-speech") toast("Couldn't use the mic. Check the browser's mic permission."); };
   r.start(); S.rec = r; S.voice = true; const m = $(target === "pdraft" ? "[data-act=pmic]" : "[data-act=mic]"); if (m) m.classList.add("rec");
@@ -981,7 +982,7 @@ document.addEventListener("submit", async e => {
     let sent = false, err; try { merge(await api(`tasks/${id}/msg`, "POST", { text, voice: S.voice })); sent = true; } catch (e) { err = e; }
     S.sending = 0; if (!S.authed) return;
     if (!sent) { S.notSent = id; render(); return toast(err.offline ? "No internet. Your words are saved here." : `${err.message || "Not sent"}. Your words are saved here.`, () => resend(id), "Send again", 12000); }
-    S.voice = false; keepWords(id, ""); if (S.open === id) { S.draft = ""; if ($("#draft")) $("#draft").value = ""; S.fresh = "msg"; }
+    S.voice = false; keepWords(id, ""); if (TO[id]) TO[id].hint = ""; if (S.open === id) { S.draft = ""; if ($("#draft")) $("#draft").value = ""; S.fresh = "msg"; }
     render(); toast("Sent to Claude", () => unsendTask(id, true));
   }
 });

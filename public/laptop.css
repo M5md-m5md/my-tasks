@@ -117,9 +117,6 @@ body:has(.lp) .toast{bottom:14px}
 /* a narrow window: the link waits for the mouse, so the name gets the room */
 @media(hover:hover) and (max-width:1100px){.main .task .rt .rowork{display:none}}
 
-/* Claude (only you) and Comments (the project) on the right of a task */
-.lchead .ltabs{flex:1;display:flex;gap:4px}.lchead .ltabs button{width:auto;height:34px;padding:0 13px;border-radius:12px;display:flex;align-items:center;gap:6px;font-size:14.500px;font-weight:600;color:var(--q)}.lchead .ltabs button.on{background:var(--chip);color:var(--ink)}.ltabs em{font-style:normal;font-weight:500}
-.lwho{flex:none;margin:0;padding:4px 20px 0 22px;font-size:12.500px;color:var(--dim)}.ltabs .nd{width:8px;height:8px;border-radius:50%;background:#D9A400}
 .lproj .tko{display:none}
 
 /* Every page has the same width, so the buttons on top never move. The list is the page: no boxes beside it */

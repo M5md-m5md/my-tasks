@@ -29,7 +29,7 @@ const PI = {
 const prioWord = (t, medium) => t.priority === "high" ? "High" : t.priority === "low" ? "Low" : medium;
 const pi = n => `<svg viewBox="0 0 24 24" aria-hidden="true">${PI[n]}</svg>`;
 const M = { pg: "", sheet: "", steps: false, adding: false, status: false, id: null, anim: "", words: {} }; // pg: "" (the task) or "chat"; sheet: "" (closed), "menu", "about" or "rest"; steps: the list is open; adding: you add the first step; words: a step you typed but did not add yet
-const mReset = id => Object.assign(M, { pg: "", sheet: "", steps: false, adding: false, status: false, id });
+const mReset = id => { if (!S.draft) delete TO[id]; Object.assign(M, { pg: "", sheet: "", steps: false, adding: false, status: false, id }); };
 const mBtn = (k, inner, cls = "", extra = "") => `<button class="${cls}" data-mo="${k}" ${extra}>${inner}</button>`;
 const mClose = () => `<button class="ox" data-act="x" aria-label="Close">${pi("x")}</button>`;
 const mDay = d => !d ? "No date" : d === addDays(0) ? "today" : d === addDays(1) ? "tomorrow" : prettyDue(d);
@@ -60,7 +60,7 @@ function mMain(t, edit) {
   if (!isMine(t)) return mBtn("talk", pi("chat") + "Comment", "omain"); // someone else's: you can change it, but Mark done is not the first thing to offer
   return two(b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Mark done"));
 }
-const changeHint = () => canApprove(task(S.open)) ? "What should change?" : task(S.open).owner === "Claude" ? "Message Claude…" : "What's the update?";
+const changeHint = () => canApprove(task(S.open)) ? "What should change?" : task(S.open).owner === "Claude" ? "" : "What's the update?";
 // Claude answered something you wrote, and you have not opened the chat since. Claude's own updates do not count.
 const newReply = t => { const m = t.msgs || []; return !!(t.news && m.length && m[m.length - 1].from === "Claude" && m.some(x => x.from !== "Claude")); };
 const markSeen = t => api(`tasks/${t.id}/seen`, "POST").then(merge).catch(() => {});
@@ -149,9 +149,18 @@ function mSheet(t, edit) {
     : `<div class="ogrp otext">${mText(t)}${mBtn("rest", `<span>Details and history</span>${pi("go")}`, "abl")}</div>${edit ? "" : `<div class="ogrp">${mRow(false, "Status", `<i class="sd ${t.status}"></i>${WORD[t.status]}`, "")}${mRow(false, "Priority", prioWord(t, "Medium"), "")}</div>`}`;
   return `<div class="dpick${M.anim ? "" : " still"}" data-mo="shut"><div class="dsheet abt" role="dialog" aria-label="${name}"><div class="shh">${mBtn(rest ? "about" : "more", pi("back"), "oback", 'aria-label="Back"')}<b>${name}</b>${mBtn("shutx", pi("x"), "ox", 'aria-label="Close"')}</div><div class="shb">${body}</div></div></div>`;
 }
+const mChatName = t => alone(t.project) ? "Claude" : "Chat";
+// 1 list and 1 box for Claude and the team. The line above the box says who will see the message (talk.js)
 const mTalk = t => `<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
-  ${S.notSent === t.id && S.draft ? `<p class="nosend">Not sent yet. Your words are saved here.</p>` : ""}<form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
-const mChat = t => mHead("Claude", "Only you see this") + mTalk(t);
+  ${S.notSent === t.id && S.draft ? `<p class="nosend">Not sent yet. Your words are saved here.</p>` : ""}${sayLine(t)}<form class="composer tkf" id="say" data-on="task" data-id="${t.id}">${alone(t.project) ? "" : '<div class="tkp" id="talkp"></div>'}<textarea id="draft" rows="1" placeholder="${esc(sayHint(t))}" aria-label="Message">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
+const mChat = t => mHead(mChatName(t), alone(t.project) ? "Only you see this" : "") + mTalk(t);
+// What a button that opens the chat is for: "talk" = the team, "chat" = Claude, "change" = an update or a change
+function mSay(k) {
+  const t = task(S.open), hint = k === "change" ? changeHint() : "";
+  if (S.draft) setTo(t.id, (TO[t.id] || {}).to || "", hint); // words you already typed keep their reader
+  else setTo(t.id, k === "talk" ? "team" : k === "chat" || t.owner === "Claude" ? "claude" : "", hint);
+  if ($("#sayto")) drawTo(); else if ($("#draft")) $("#draft").placeholder = sayHint(t);
+}
 const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span>${s === "check" ? "<em>Waiting for your OK</em>" : ""}<i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
 
 // While you type a step on the task, only the list of steps is drawn again. The box stays where it is, so the keyboard never closes by itself.
@@ -201,7 +210,7 @@ function phonePanel(t) {
   if (M.id !== t.id || S.fresh === true) mReset(t.id);
   const edit = canEdit(t), seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(t.id), behind = at < 0 || M.pg ? 0 : Math.min(2, seq.length - 1 - at);
   const fresh = S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : "";
-  return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim === " up" ? "" : M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "chat" ? mChat(t) : M.pg === "talk" ? mHead("Comments", talkWho(t.project)) + talkPage(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}${M.sheet ? mSheet(t, edit) : ""}</section></div></div>`;
+  return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim === " up" ? "" : M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "chat" ? mChat(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}${M.sheet ? mSheet(t, edit) : ""}</section></div></div>`;
 }
 
 // A long list opens at the next open step
@@ -223,9 +232,8 @@ document.addEventListener("click", e => {
   if (k === "status") return show({ status: true });
   if (k === "steps") { show({ steps: !stepsOpen(task(S.open)), adding: false }); return toNext(); }
   if (k === "addstep") { show({ sheet: "", steps: true, adding: true }); const i = $("#stepi"); if (i) i.focus({ preventScroll: true }); return; }
-  if (k === "talk") return show({ pg: "talk", sheet: "" }, " inr");
   if (k === "back") { stopRec(); if (M.pg === "chat" && task(S.open).news) markSeen(task(S.open)); return show({ pg: "" }, " inl"); }
   if (task(S.open).news) markSeen(task(S.open));
-  show({ pg: "chat", sheet: "" }, " inr");
-  if (k === "change") { const d = $("#draft"); d.placeholder = changeHint(); d.focus({ preventScroll: true }); }
+  mSay(k); show({ pg: "chat", sheet: "" }, " inr");
+  if (k === "change") $("#draft").focus({ preventScroll: true });
 });

@@ -976,9 +976,14 @@ body:has(.ldo) .toast{z-index:55}
 .tkn{font-weight:650}.tk0,.tkw{margin:0;font-size:14px;color:var(--dim)}.tk0{padding:18px 6px;text-align:center}
 .msg small button{font:inherit;color:inherit;text-decoration:underline;padding:6px 2px;margin:-6px 0}
 .tkf{position:relative}.tkf .mic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round}
-.tkp{position:absolute;z-index:6;inset-inline:12px;bottom:100%;display:grid;border-radius:16px;overflow:auto;max-height:220px;background:light-dark(#fff,#30343A);box-shadow:0 0 0 1px var(--line),0 12px 30px rgb(0 0 0/.25)}.tkp:empty{display:none}
+.tkp{position:absolute;z-index:6;inset-inline:12px;bottom:100%;display:grid;border-radius:16px;overflow:auto;max-height:220px;background:light-dark(#fff,#30343A);box-shadow:0 0 0 1px var(--line),0 12px 30px rgb(0 0 0/.25)}.tkp:empty{display:none}#say .tkp{bottom:calc(100% + 42px)}
 .tkp button{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;font-size:15px;font-weight:550;text-align:start}.tkp button+button{border-top:1px solid var(--line)}.tkp p{margin:0;padding:12px 14px;font-size:14px;color:var(--dim)}
 @media(hover:hover){.tkp button:hover{background:var(--chip)}}
+/* 1 chat for Claude and the team: the line above the box says who will see the message */
+.sayto{flex:none;display:flex;align-items:center;gap:6px;padding:6px 14px 0}.sayto>span{flex:1;min-width:0;display:flex}.sayto button{display:flex;align-items:center;gap:7px;min-width:0;min-height:34px;padding:0 11px;border-radius:12px;font-size:13.5px;font-weight:600;color:var(--dim)}
+.sayto svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.900;stroke-linecap:round;stroke-linejoin:round}.sayto button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sayto .team{background:#F2D04B;color:#1B1E21}.sayto>button{width:40px;padding:0;justify-content:center}.sayto>button svg{width:19px;height:19px}
+@media(hover:hover){.sayto button:not(.team):hover{background:var(--chip);color:var(--ink)}}@media(max-width:899px){.sayto button{min-height:42px;font-size:14.5px}}
+.cmby{display:flex;align-items:center;gap:7px;margin-bottom:3px;font-size:13.5px;font-weight:650}.oy svg{width:11px;height:11px;margin-inline-start:6px;vertical-align:-1px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round}
 .tkb{display:flex;flex-direction:column;gap:12px;min-height:max(100%,300px)}.tkb .composer{margin-top:auto;padding:0!important;border:0;position:sticky!important;bottom:0}.tkb .tkp{inset-inline:0}
 
 .addj{display:flex;flex-wrap:wrap;gap:6px}
