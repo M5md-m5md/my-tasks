@@ -986,3 +986,7 @@ body.planning .tabs{display:none}
 .tno::after{content:"";position:absolute;z-index:1;inset:-14px -14px -10px -8px}
 .tno svg,.lp .tno svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
 @media(hover:hover){.tno:hover{color:var(--ink)}}
+
+/* People in Share and Your team: New link and Remove under the name */
+.shr{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}.shr>div{flex:1;min-width:0}.shr b{display:block;overflow-wrap:anywhere}.swb{padding:10px 0 10px 10px;line-height:0}.swb .sw{display:block}
+.teamacts{display:flex;gap:18px}.teamacts button{padding:5px 0;font-size:13.5px;color:var(--dim);text-decoration:underline;text-underline-offset:3px}.teamacts button:hover{color:var(--ink)}
