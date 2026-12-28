@@ -122,15 +122,16 @@ async function addStep(id, text) {
 }
 // ---------- a small menu at a spot on the page: items are [icon, label, what it does, a number] ----------
 let popFresh = false; // the finger that opened it is still down, so its click does not count
-function popMenu(box, items, name) {
+// top = a line above the choices, such as who is signed in
+function popMenu(box, items, name, top = "") {
   closePop(); const v = document.createElement("div"); v.className = "popv";
-  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${items.map(([icon, label, , n], i) => `<button role="menuitem" class="${/^(Delete|Move to Trash)$/.test(label) ? "del" : ""}" data-i="${i}">${icon ? pi(icon) : "<svg></svg>"}${esc(label)}${n == null ? "" : `<em>${n}</em>`}</button>`).join("")}</div>`;
+  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${top}${items.map(([icon, label, , n], i) => `<button role="menuitem" class="${/^(Delete|Move to Trash)$/.test(label) ? "del" : ""}" data-i="${i}">${icon ? pi(icon) : "<svg></svg>"}${esc(label)}${n == null ? "" : `<em>${n}</em>`}</button>`).join("")}</div>`;
   document.body.append(v); const m = v.firstChild, w = m.offsetWidth, h = m.offsetHeight, up = box.bottom + h + 12 > innerHeight && box.top - h > 12;
   m.style.left = Math.max(10, Math.min(innerWidth - w - 10, box.left)) + "px"; m.style.top = Math.max(10, Math.min(innerHeight - h - 10, up ? box.top - h - 4 : box.bottom + 4)) + "px"; m.style.transformOrigin = up ? "20% 100%" : "20% 0";
   v.addEventListener("click", e => { e.stopPropagation(); if (popFresh) return; const b = e.target.closest("[data-i]"); closePop(); if (b) items[+b.dataset.i][2](); });
   v.addEventListener("contextmenu", e => { e.preventDefault(); e.stopPropagation(); if (!popFresh) closePop(); });
 }
-function closePop() { document.querySelectorAll(".popv").forEach(x => x.remove()); document.querySelectorAll(".stp.held").forEach(x => x.classList.remove("held")); }
+function closePop() { document.querySelectorAll(".popv").forEach(x => x.remove()); document.querySelectorAll(".stp.held").forEach(x => x.classList.remove("held")); keysBack(); }
 document.addEventListener("pointerdown", () => { popFresh = false; }, true);
 document.addEventListener("click", e => { if (popFresh) { popFresh = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener("keydown", e => {
@@ -360,7 +361,7 @@ function connHome() {
   const row = n => { const c = connFor(n), l = lockFor(n), soon = connSoon(c);
     return `<div><span class="nd2 ${soon ? "" : "shut"}"></span><p><b>${esc(n)}</b><small>${esc(c.why)}</small></p>${soon ? "" : c.state === "off" ? `<button data-tm="lockyes" data-id="${l.id}">Allow again</button>` : `<button data-tm="connfix" data-p="${esc(n)}" aria-label="Copy the fix for ${esc(n)}">Copy fix</button>`}</div>`; };
   return `${askCards()}${no.length ? `<div class="nlist">${no.map(row).join("")}</div>` : ""}${no.some(n => !connSoon(connFor(n)) && connFor(n).state !== "off") ? `<p class="meta cph">Copy fix, then paste it in that project's Claude chat.</p>` : ""}
-    <div class="cpls">${cpLine("on", `${cc.on} connected`, "", `<span class="nd2 ${cc.on ? "ok" : ""}"></span>`)}${cpLine("backup", "Backup", S.backup ? dayTime(S.backup.at) : "None yet", backupOld() ? `<span class="nd2 shut"></span>` : "")}${cpLine("team", "Your team", (S.team || []).length || "")}${cpLine("address", "Connector address")}</div>${OUT}`;
+    <div class="cpls">${cpLine("on", `${cc.on} connected`, "", `<span class="nd2 ${cc.on ? "ok" : ""}"></span>`)}${cpLine("backup", "Backup", S.backup ? dayTime(S.backup.at) : "None yet", backupOld() ? `<span class="nd2 shut"></span>` : "")}${cpLine("team", "Your team", (S.team || []).length || "")}${cpLine("address", "Connector address")}</div>${PHONE.matches ? OUT : ""}`;
 }
 function connPage() {
   const yes = connNames().filter(n => connFor(n).on), free = connNames().filter(n => !lockFor(n)), all = S.locks && S.locks.all;

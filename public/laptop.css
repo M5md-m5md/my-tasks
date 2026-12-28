@@ -129,3 +129,20 @@ body:has(.lp) .toast{bottom:14px}
 .roadl b{font-weight:600}.roadl span{color:var(--dim)}.roadl i{font-style:normal;font-size:13.5px;font-weight:600;color:var(--dim)}.roadl:hover i{color:var(--ink)}
 .filesb{padding:0 16px}.filesb em{font-style:normal;font-weight:500;color:var(--dim)}
 .main .ptools{margin-top:12px}
+
+/* The profile button stays at the bottom left; the project list scrolls above it (keys.js) */
+.side{overflow:hidden!important;padding-bottom:12px!important}.pjs{flex:1;min-height:0;overflow:auto;scrollbar-width:none;display:grid;gap:2px;align-content:start}.pjs::-webkit-scrollbar{display:none}.side>*{flex:none}.side>.pjs{flex:1 1 0}
+.meb{display:flex;align-items:center;gap:10px;margin-top:8px;padding:8px 10px;border-radius:14px;text-align:start;font-size:14.5px}.meb:hover{background:var(--chip)}
+.meb b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.meb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.meb .nd,.pop em .nd{display:inline-block;width:8px;height:8px;border-radius:50%;background:#F2D04B}.pop em .nd{margin-inline-end:7px}
+.meh{display:flex;align-items:center;gap:12px;min-width:240px;padding:11px 14px 13px;margin-bottom:5px;border-bottom:1px solid var(--line)}.meh p{margin:0}.meh b{display:block;font-size:15.5px;font-weight:600}.meh small{font-size:13px;opacity:.65}
+/* the list of shortcuts */
+.keysp{width:100%;max-width:860px;max-height:calc(100vh - 40px);overflow:auto;padding:22px 28px 26px;border-radius:24px;background:light-dark(#F7F9FA,#2B2F33);color:light-dark(#1B1E21,#EEF0F2);box-shadow:0 20px 50px -10px rgb(0 0 0/.5);animation:popm .16s cubic-bezier(.2,.8,.2,1)}
+.keysp header{display:flex;align-items:center;margin-bottom:10px}.keysp header b{flex:1;font-size:21px;font-weight:650;letter-spacing:-.01em}.keysp header button{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:light-dark(rgba(20,25,30,.07),rgba(255,255,255,.09))}.keysp header svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.keysp>div{display:grid;grid-template-columns:1fr 1fr;gap:0 44px}.keysp h3{margin:0;font-size:14.5px;font-weight:600;line-height:26px}.keysp p{margin:0 0 2px;font-size:13px;line-height:1.4;opacity:.65}.keysp dl{margin:0}
+.keysp dl div{display:flex;align-items:center;gap:16px;min-height:37px;border-top:1px solid light-dark(rgba(20,25,30,.08),rgba(255,255,255,.08))}.keysp dl div:first-child{border-top:0}
+.keysp dt{flex:1;font-size:14.5px}.keysp dd{margin:0;display:flex;gap:5px}
+.keysp kbd{font:inherit;font-size:13px;font-weight:600;min-width:27px;height:26px;padding:0 8px;display:grid;place-items:center;border-radius:8px;background:light-dark(#fff,rgba(255,255,255,.1));box-shadow:0 0 0 1px light-dark(rgba(20,25,30,.14),rgba(255,255,255,.12)),0 1.5px 0 light-dark(rgba(20,25,30,.16),rgba(0,0,0,.4))}
+/* reached with the keys, inside a list */
+.pko:focus-visible,.dsheet button:focus-visible{outline:2px solid light-dark(#1B1E21,#F2D04B);outline-offset:-2px}
+@media(prefers-reduced-motion:reduce){.keysp{animation:none}}
