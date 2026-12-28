@@ -334,5 +334,6 @@ ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400)
 }
 { const u=(await x(me,'team','POST',{name:'Viewer One'})).d, V=(await x('','login','POST',{password:u.key})).c;
   await x(V,'prefs','POST',{plv:'board',lay:'week'}); const a=(await x(V,'all')).d.prefs, b=(await x(me,'all')).d.prefs; ok('a default view is saved for 1 person only',a.plv==='board'&&a.lay==='week'&&!b.plv,{a,b});
+  await x(V,'prefs','POST',{fold:{'w:week':1,'p:A:done':0}}); ok('closed headings are kept, next to the default view',(await x(V,'prefs','POST',{plv:'board'})).d.fold['w:week']===1); ok('bad headings are refused',(await x(V,'prefs','POST',{fold:'x'})).s===400); ok('opening all of them clears the list',!Object.keys((await x(V,'prefs','POST',{fold:{}})).d.fold).length);
   ok('an unknown view is refused',(await x(V,'prefs','POST',{plv:'pie'})).s===400); ok('a default can be taken back',!('plv' in (await x(V,'prefs','POST',{plv:''})).d)); ok('no sign-in, no prefs',(await x('','prefs','POST',{plv:'board'})).s===401); }
 console.log(fails ? `${fails} failed` : 'All passed'); process.exit(fails ? 1 : 0);

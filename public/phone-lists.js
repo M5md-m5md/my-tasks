@@ -58,7 +58,7 @@ const theirNoDate = t => isGiven(t) && isOpen(t) && !canApprove(t) && !t.due;
 const answered = t => newReply(t) && isGiven(t) && isOpen(t) && !canApprove(t);
 const okFor = where => where === "reply" ? S.tasks.filter(t => answered(t) && inPf(t)).sort(byDue) : where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated();
 const CARD = { reply: ["has a new reply", "have a new reply"], twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"] };
-const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "reply" ? row(t, { sub: esc(whoText(t)) }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), work: noDay(t), showDue: false, card: where });
+const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "reply" ? row(t, { sub: esc(whoText(t)) }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), showDue: false, card: where });
 function okCard(list, where) {
   if (!list.length) return "";
   const open = S.okList === where, n = list.length, say = CARD[where] || ["needs your OK", "need your OK"];
@@ -107,9 +107,10 @@ function workParts() {
   const todo = S.tasks.filter(t => onList(t) || noDay(t)), open = todo.filter(t => inPf(t) && !needsDay(t)), today = dueOn(addDays(0), open);
   return { todo, open, today, rest: open.filter(t => !today.includes(t)).sort(byDue) };
 }
-const todayList = (today, rest, ok) => today.length || rest.length || ok.length ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${today.length || !PHONE.matches ? planBtnFor("Plan", evening() || !today.length ? 1 : 0) : ""}${today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : ""}</div>` +
-    (today.length ? `<div class="list">${today.map(t => row(t, { showDue: false, ord: today.length > 1 })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.some(t => !isLate(t)) ? "Your other tasks are below." : rest.length ? "Your late tasks are above." : "Pick a day for the tasks above."}</span></div>`)
-  : `<div class="empty"><b>All clear</b><span>Tap + to add a task.</span></div>`;
+const todayBtns = today => (today.length || !PHONE.matches ? planBtnFor("Plan", evening() || !today.length ? 1 : 0) : "") + (today.length && evening() ? `<button class="moveb" data-pw="moveleft">Move ${today.length > 1 ? "all " : ""}to tomorrow</button>` : "");
+const todayRows = (today, rest) => today.length ? `<div class="list">${today.map(t => row(t, { showDue: false, ord: today.length > 1 })).join("")}</div>` : `<div class="empty"><b>Nothing due today</b><span>${rest.some(t => !isLate(t)) ? "Your other tasks are below." : rest.length ? "Your late tasks are above." : "Pick a day for the tasks above."}</span></div>`;
+const todayList = (today, rest, ok) => !today.length && !rest.length && !ok.length ? `<div class="empty"><b>All clear</b><span>Tap + to add a task.</span></div>`
+  : PHONE.matches ? `<div class="sec" id="today">Today <span class="n">${today.length}</span>${todayBtns(today)}</div>` + todayRows(today, rest) : sect("today", "Today", today, () => todayRows(today, rest), "", todayBtns(today));
 // Nothing due today on a phone: 1 line, and your finished tasks as dots in the space under the folds (empty.js)
 function emptyLine(rest, ok) {
   const all = !rest.length && !ok.length;

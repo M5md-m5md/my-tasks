@@ -26,9 +26,9 @@ function stepView(name, v) {
   const day = s => s && s.due ? `<span class="due ${stepLate(s) ? "late" : ""}">${leadDay(s.due)}</span>` : "";
   const line = ({ l, s }) => `<div class="task ldr" role="button" tabindex="0" data-ld="open" data-id="${l.id}"><div class="body"><div class="t"><span class="tt">${esc(l.name)}</span></div></div>${PHONE.matches
     ? `<span class="by">${s ? esc(s.t) : ""}</span>${stepLate(s) && !onHold(l, v) ? day(s) : ""}` : `<span class="by">${s ? esc(s.t) : ""}</span><span class="by wh">${s ? esc(whoShort(s)) : ""}</span><span class="by cnt">${doneCount(l, v)}</span><span class="by day">${onHold(l, v) ? "" : day(s)}</span>${s && !onHold(l, v) ? `<div class="rq"><button data-ld="next" data-id="${l.id}" tabindex="-1">Mark done</button><button data-ld="tmr" data-id="${l.id}" tabindex="-1">Tomorrow</button></div>` : ""}`}</div>`;
-  const list = x => `<div class="list">${x.map(line).join("")}</div>`, sec = (label, x, cls = "") => x.length ? `<div class="sec ${cls}">${esc(label)} <span class="n">${x.length}</span></div>${list(x)}` : "";
-  const fold = (k, label, x) => x.length ? `<button class="dfold lf" data-st="fold" data-k="${k}" aria-expanded="${!!S[k]}">${label} <span class="n">${x.length}</span><i>${S[k] ? "Hide" : "Show"}</i></button>${S[k] ? list(x) : ""}` : "";
-  return `<div class="ldlist stlist">${sec("Late", live.filter(x => stepLate(x.s)), "late")}${parts.map(p => sec(p, live.filter(x => x.s.part === p && !stepLate(x.s)))).join("")}${fold("showHeld", "On hold", held)}${fold("showFin", "Finished", fin)}</div>`;
+  const list = x => `<div class="list">${x.map(line).join("")}</div>`, sec = (k, label, x, cls = "") => x.length ? sect(`${v.key}:${k}`, esc(label), x, () => list(x), cls) : "";
+  const fold = (k, label, x) => !PHONE.matches ? sec(k === "showHeld" ? "hold" : "finished", label, x) : x.length ? `<button class="dfold lf" data-st="fold" data-k="${k}" aria-expanded="${!!S[k]}">${label} <span class="n">${x.length}</span><i>${S[k] ? "Hide" : "Show"}</i></button>${S[k] ? list(x) : ""}` : "";
+  return `<div class="ldlist stlist">${sec("late", "Late", live.filter(x => stepLate(x.s)), "late")}${parts.map(p => sec("part " + p, p, live.filter(x => x.s.part === p && !stepLate(x.s)))).join("")}${fold("showHeld", "On hold", held)}${fold("showFin", "Finished", fin)}</div>`;
 }
 // The same quick actions as on every row: 1 = the next step is done, 2 = its day becomes tomorrow
 const stepSwipe = (l, v, kind) => !nextStep(l, v) || onHold(l, v) ? "" : kind === "done" ? `✓ ${nextStep(l, v).t}` : "Tomorrow";

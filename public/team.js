@@ -52,11 +52,11 @@ function projectView(name) {
   const tab = (k, label, n) => `<button class="${cur === k ? "on" : ""}" data-ptab="${k}">${label}${n ? ` <em>${n}</em>` : ""}</button>`;
   const tabs = asks || pipe || own.length ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}${own.map(v => tab("v:" + v.key, esc(v.name), openClients(name, v).length)).join("")}</div>` : "";
   const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
-  const nf = (p.files || []).length, files = !PHONE.matches && nf ? `<button class="shareb filesb" data-tm="files" aria-haspopup="menu">Files <em>${nf}</em></button>` : "";
-  const hd = head(name, "", "projects", "project", files + share) + tabs;
-  if (cur === "q") return hd + questionsView(p, qs) + trashFold(name);
+  const hd = head(name, "", "projects", "project", share, dotsMenu(name)) + tabs; // more.js
+  const bin = PHONE.matches ? trashFold(name) : ""; // a laptop has the Trash behind the 3 dots
+  if (cur === "q") return hd + questionsView(p, qs) + bin;
   if (mine) return hd + stepView(name, mine); // steps.js
-  if (cur === "pipe") return hd + pipeView(name) + trashFold(name); // pipeline.js
+  if (cur === "pipe") return hd + pipeView(name) + bin; // pipeline.js
 
   if (S.person && !ppl.includes(S.person)) S.person = "";
   const all = every.filter(inScope), open = all.filter(isOpen), done = all.filter(t => t.status === "done").sort(newest), lay = layOf();
@@ -67,20 +67,20 @@ function projectView(name) {
   const scope = !PHONE.matches ? "" : `<div class="scope">${SCOPES.map(([k, l]) => `<button class="${S.scope === k ? "on" : ""}" data-tm="scope" data-k="${k}">${l}<em>${n[k]}</em></button>`).join("")}</div>` +
     (S.scope === "all" && team ? `<div class="ppl">${ppl.map(x => `<button class="${S.person === x ? "on" : ""}" data-tm="person" data-n="${esc(x)}">${face(x, "s")}${x === ME_NAME ? "Me" : esc(x)}<em>${count(t => hasOwner(t, x))}</em></button>`).join("")}</div>` : "");
   const tools = `<div class="ptools"><div class="lays">${LAYS.filter(l => l[0] !== "board" || !PHONE.matches).map(([k, l]) => `<button class="${lay === k ? "on" : ""}" data-tm="lay" data-k="${k}">${l}</button>`).join("")}</div>${viewBtn("lay", "gby")}
-    ${whose}${lay === "list" ? `<button class="gbtn" data-tm="gby">${PHONE.matches ? "Group by" : "By"} <b>${gby[1]}</b><i></i></button><button class="gbtn" data-tm="sel">${S.sel ? "Cancel" : "Select"}</button>` : ""}</div>`;
+    ${whose}${lay === "list" ? `<button class="gbtn" data-tm="gby">${PHONE.matches ? "Group by" : "By"} <b>${gby[1]}</b><i></i></button>${PHONE.matches ? `<button class="gbtn" data-tm="sel">${S.sel ? "Cancel" : "Select"}</button>` : ""}` : ""}</div>`;
   const top = roadmap(p) + scope + tools;
-  if (lay === "board") return hd + top + board(all) + trashFold(name);
-  if (lay === "week") return hd + top + week(open, ppl) + trashFold(name);
+  if (lay === "board") return hd + top + board(all) + bin;
+  if (lay === "week") return hd + top + week(open, ppl) + bin;
 
   const o = { noProject: true, face: team && S.scope === "all" && !S.person };
-  const sec = (label, l, x = {}, cls = "") => l.length ? `<div class="sec ${cls}">${label} <span class="n">${l.length}</span></div><div class="list">${l.map(t => row(t, { ...o, ...x })).join("")}</div>` : "";
-  const st = s => open.filter(t => t.status === s).sort(byDue), oks = PHONE.matches || S.sel ? [] : okFor("p:" + name).filter(t => open.includes(t)), byDay = gby[0] === "date", check = okCard(oks, "p:" + name) + sec("Check", st("check").filter(t => !oks.includes(t) && !(byDay && placed(t))), { noCheck: true }, "check");
-  const main = gby[0] === "person" ? [...ppl, NOBODY].map(x => sec(`${face(x, "s")}${esc(nameOf(x))}`, open.filter(t => hasOwner(t, x)).sort(byDue), { face: false }, "whos")).join("")
-    : gby[0] === "status" ? check + sec("Doing", st("doing")) + sec("To do", st("todo"))
+  const sec = (k, label, l, x = {}, cls = "") => l.length ? sect(k, label, l, () => `<div class="list">${l.map(t => row(t, { ...o, ...x })).join("")}</div>`, cls) : "";
+  const st = s => open.filter(t => t.status === s).sort(byDue), oks = PHONE.matches || S.sel ? [] : okFor("p:" + name).filter(t => open.includes(t)), byDay = gby[0] === "date", check = okCard(oks, "p:" + name) + sec("check", "Check", st("check").filter(t => !oks.includes(t) && !(byDay && placed(t))), { noCheck: true }, "check");
+  const main = gby[0] === "person" ? [...ppl, NOBODY].map(x => sec("who " + x, `${face(x, "s")}${esc(nameOf(x))}`, open.filter(t => hasOwner(t, x)).sort(byDue), { face: false }, "whos")).join("")
+    : gby[0] === "status" ? check + sec("doing", "Doing", st("doing")) + sec("todo", "To do", st("todo"))
     : check + grouped(open.filter(t => t.status !== "check" || placed(t)), o);
   const empty = S.scope === "none" ? `<div class="empty"><b>Every task has a person</b><span>Tasks with no person show here.</span></div>` : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`;
   return hd + wide(top + (main || empty) + holdFold(all, o) +
-    (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") + trashFold(name) +
+    (!PHONE.matches ? sec("done", "Completed", done) : done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") + bin +
     (PHONE.matches ? filesBlock(p) : "")) + selBar();
 }
 function mini(t, showFace) {
@@ -484,7 +484,6 @@ document.addEventListener("click", async e => {
   if (k === "person") { S.person = S.person === d.n ? "" : d.n; S.sel = null; return redraw(); }
   if (k === "wkone") { S.scope = d.n === NOBODY ? "none" : d.n === ME_NAME ? "mine" : "all"; S.person = S.scope === "all" ? d.n : ""; S.lay = "list"; return redraw(); }
   if (k === "lay") { S.lay = d.k; S.sel = null; return redraw(); }
-  if (k === "files") { const r = el.getBoundingClientRect(); return popMenu({ left: r.left, top: r.top, bottom: r.bottom + 4 }, proj(S.view.slice(2)).files.map(f => ["text", f.title, () => window.open(f.url, "_blank", "noopener")]), "Files"); }
   if (k === "whose") {
     const p = S.view.slice(2), r = el.getBoundingClientRect(), set = (s, x = "") => () => { S.scope = s; S.person = x; S.sel = null; redraw(); }, n = f => S.tasks.filter(t => t.project === p && isOpen(t) && f(t)).length;
     return popMenu({ left: r.left, top: r.top, bottom: r.bottom }, [["all", "Everyone", () => true], ["mine", "My tasks", isMine], ["none", "Unassigned", t => t.owner === NOBODY]].map(([s, l, f]) => [S.scope === s && !S.person ? "check" : "", l, set(s), n(f)])
