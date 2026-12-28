@@ -66,16 +66,37 @@ async function hall(key) {
   await ensureSeed();
   const flat = (await redis("HGETALL", key)) || [];
   const out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i]));
-  return out;
+  return key === "mt:projects" ? out.filter(p => !isOldName(p)) : out.map(nowIn);
+}
+// ---------- renamed and archived projects ----------
+// A project keeps its old names in `was`. Everything that was saved under an old name (tasks, businesses, questions, codes, keys) and
+// everything that still asks for it (a Claude chat, an open page) is read as the new name, right here. So a rename changes 1 record.
+// `away` on a project = archived: canSeeProject says no to everyone, which hides its tasks, businesses, questions and Trash too.
+let oldNames = new Map(), awayNames = new Set(); // read again at the start of every request
+async function readNames() {
+  const all = (await redis("HGETALL", "mt:projects")) || [], next = new Map(), away = new Set();
+  for (let i = 1; i < all.length; i += 2) { const p = JSON.parse(all[i]); if (p.away) away.add(p.name.toLowerCase()); if (p.was) for (const n of [...p.was, p.name]) next.set(n.toLowerCase(), p.name); }
+  oldNames = next; awayNames = away;
+}
+const nowName = n => oldNames.get(String(n || "").trim().toLowerCase()) || n;
+const isOldName = p => { const n = oldNames.get(p.name.toLowerCase()); return !!n && n.toLowerCase() !== p.name.toLowerCase(); };
+const isAway = name => awayNames.has(String(name || "").toLowerCase());
+const nowNames = v => Array.isArray(v) ? v.map(nowName) : typeof v !== "string" ? v : nowName(v) !== v || !v.includes(",") ? nowName(v) : v.split(",").map(x => nowName(x.trim())).join(",");
+// Any record or request that names projects: project, projects, saw, and the lists inside a request
+function nowIn(x) {
+  if (!oldNames.size || !x || typeof x !== "object") return x;
+  for (const k of ["project", "projects", "saw", "share"]) if (x[k]) x[k] = nowNames(x[k]);
+  for (const k of ["tasks", "updates"]) if (Array.isArray(x[k])) x[k].forEach(nowIn);
+  return x;
 }
 async function oneTask(id) {
   await ensureSeed();
   const v = await redis("HGET", "mt:tasks", Number(id));
   if (!v) throw new UserError(`No task with id ${id}.`);
-  return JSON.parse(v);
+  return nowIn(JSON.parse(v));
 }
 async function getProject(name) {
-  await ensureSeed();
+  await ensureSeed(); name = nowName(clean(name, 60));
   const v = await redis("HGET", "mt:projects", clean(name, 60).toLowerCase());
   return v ? JSON.parse(v) : { name: clean(name, 60), roadmap: [], files: [] };
 }
@@ -92,7 +113,7 @@ async function log(who, what) {
 // they lead, stays theirs alone while it holds tasks. It takes no new ones.
 const same = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
 const leadOf = p => p.lead || ME;
-const canSeeProject = (who, p) => same(leadOf(p), who) || (p.members || []).some(m => same(m, who));
+const canSeeProject = (who, p) => !p.away && (same(leadOf(p), who) || (p.members || []).some(m => same(m, who)));
 const ownerName = t => t.owner || ME, giverName = t => t.giver || ME, makerName = t => t.maker || ME;
 const splitNames = s => String(s || "").split(/\s*(?:[,;&]|\band\b)\s*/i).filter(Boolean);
 const owners = t => t.owner === NOBODY ? [] : splitNames(ownerName(t));
@@ -196,7 +217,11 @@ async function setOrder(who, a) {
 }
 // The view each person's pages open on, on a laptop
 const VIEWS = { plv: ["list", "board"], lay: ["list", "board", "week"], gby: ["date", "status", "person"] };
-async function myPrefs(who) { try { return JSON.parse(await redis("HGET", "mt:prefs", who) || "{}") || {}; } catch (e) { return {}; } }
+async function myPrefs(who) {
+  let p = {}; try { p = JSON.parse(await redis("HGET", "mt:prefs", who) || "{}") || {}; } catch (e) {}
+  if (p.fold && oldNames.size) p.fold = Object.fromEntries(Object.entries(p.fold).map(([k, v]) => { const n = [...oldNames.keys()].find(o => k.toLowerCase().startsWith(`p:${o}:`)); return [n ? `p:${nowName(n)}${k.slice(2 + n.length)}` : k, v]; }));
+  return p;
+}
 async function setPrefs(who, a) {
   const p = await myPrefs(who);
   for (const k in VIEWS) if (a && k in a) { if (!a[k]) delete p[k]; else if (VIEWS[k].includes(a[k])) p[k] = a[k]; else throw new UserError("That view does not exist."); }
@@ -344,7 +369,7 @@ async function suggestMerge(a) {
 // Changes on private lists stay out of the shared log
 async function logTask(who, what, t) { if (leadOf(await getProject(t.project)) === ME) await log(who, what); }
 async function placeFor(person, name, map) {
-  const n = clean(name, 60), p = map.get(n.toLowerCase());
+  const n = nowName(clean(name, 60)), p = map.get(n.toLowerCase()); if (p && p.away && same(leadOf(p), person)) throw new UserError(awayText(p.name));
   if (person === ME) { if (p && !canSeeProject(ME, p)) throw new UserError(`${p.name} is a private list.`); return p ? p.name : n || "General"; }
   if (p && canSeeProject(person, p) && !same(leadOf(p), person)) return p.name;
   const shared = [...map.values()].filter(x => canSeeProject(person, x) && !same(leadOf(x), person)).map(x => x.name);
@@ -382,7 +407,7 @@ function handOver(t, before, a, person) {
 // colleagues). The mark goes away when that task's own lines change, or when Claude says why it is still right. A mark nobody
 // answered comes back in the next inbox check and in the nightly look_again. On trial in 1 project since 27 Dec 2026.
 const LOOK_IN = ["majlis"], LOOK_REST = 20 * 60e3; // the inbox check leaves a fresh mark alone, because the chat that made it is still busy
-const looksAt = name => LOOK_IN.includes(String(name).toLowerCase());
+const looksAt = name => LOOK_IN.some(n => same(nowName(n), name));
 const LOOK_HOW = "Something changed that may make these tasks out of date. Read each one now. If its lines (now, ask, next) are old, fix them with update_task. If it is still right, call look_again with still_right: its id and why. If it is no longer needed or is the same work, ask Muhammad on that task (ask) or use suggest_merge: never remove it, mark it done or change its deadline yourself. Answer every task; the site keeps asking until you do.";
 async function marks() { const flat = (await redis("HGETALL", "mt:look")) || [], out = new Map(); for (let i = 0; i < flat.length; i += 2) out.set(Number(flat[i]), JSON.parse(flat[i + 1])); return out; }
 async function markRelated(t, said, ticked) {
@@ -398,7 +423,7 @@ const lookCard = (t, m) => ({ id: t.id, title: t.title, status: t.status, owner:
 // Marked tasks that are still open: by = only the ones these tasks caused, rested = leave out fresh ones
 async function marked({ by, project, rested } = {}) {
   const m = await marks(); if (!m.size) return [];
-  return (await hall("mt:tasks")).filter(t => { const k = m.get(t.id); return k && !t.archived && t.status !== "done" && looksAt(t.project) && (!by || by.includes(k.id)) && (!project || project(t.project)) && (!rested || Date.now() - Date.parse(k.at) > LOOK_REST); }).map(t => lookCard(t, m.get(t.id)));
+  return (await hall("mt:tasks")).filter(t => { const k = m.get(t.id); return k && !t.archived && !isAway(t.project) && t.status !== "done" && looksAt(t.project) && (!by || by.includes(k.id)) && (!project || project(t.project)) && (!rested || Date.now() - Date.parse(k.at) > LOOK_REST); }).map(t => lookCard(t, m.get(t.id)));
 }
 const withRelated = async (out, ids) => { const l = await marked({ by: ids.map(Number) }); return l.length ? { ...out, related: { what_to_do: LOOK_HOW, tasks: l } } : out; };
 async function stillRight(list) {
@@ -526,7 +551,8 @@ async function postMessage(person, id, text, extra = {}, who = person) {
   await saveTask(t); if (person === ME) await log(who, `${who === "Claude" ? "replied on" : "wrote to Claude on"} “${t.title}”`);
   return viewTask(t, person);
 }
-async function hisProject(name) { const p = await getProject(name); if (leadOf(p) !== ME) throw new UserError(`${p.name} is a private list.`); return p; }
+const awayText = name => `${name} is archived. Muhammad can bring it back on My Tasks, under Archived projects.`;
+async function hisProject(name) { const p = await getProject(name); if (p.away) throw new UserError(awayText(p.name)); if (leadOf(p) !== ME) throw new UserError(`${p.name} is a private list.`); return p; }
 async function projectMessage(who, name, text, extra = {}) {
   const body = clean(text, 8000);
   if (!body) throw new UserError("Message is empty.");
@@ -567,6 +593,25 @@ async function shareProject(name, person, on) {
   await saveProject(p); await log(ME, `${on ? "shared" : "stopped sharing"} ${p.name} with ${m.name}`);
   return p;
 }
+// A new name. Nothing else has to change: the old name leads to this project from now on (see nowName)
+const renameProject = (name, to) => oneAtATime(async () => {
+  const v = clean(to, 60).replace(/[,\s]+/g, " ").trim(), known = (await listProjects()).find(p => same(p.name, nowName(clean(name, 60)))), p = known && await hisProject(known.name), old = known && known.name;
+  if (!p) throw new UserError(`There is no project called ${name}.`);
+  if (!v) throw new UserError("Write the new name.");
+  if (v === old) return p;
+  const all = await hall("mt:projects"), taken = all.find(x => !same(x.name, old) && [x.name, ...(x.was || [])].some(n => same(n, v))) || (await hall("mt:tasks")).map(t => ({ name: t.project })).find(x => same(x.name, v) && !same(x.name, old));
+  if (taken) throw new UserError(same(taken.name, v) ? `${taken.name} is already a project${taken.away ? ", in Archived projects" : ""}. Pick another name.` : `${v} was the old name of ${taken.name}. Pick another name.`);
+  p.was = [...(p.was || []).filter(n => !same(n, v) && !same(n, old)), old]; p.name = v; await saveProject(p);
+  if (!same(old, v)) await redis("HDEL", "mt:projects", old.toLowerCase());
+  await readNames(); await log(ME, `renamed ${old} to ${v}`); return p;
+});
+// Archive: the project and all in it is hidden for everyone, and comes back exactly as it was
+async function archiveProject(name, on) {
+  const p = await getProject(name); if (leadOf(p) !== ME || !(p.away || (await listProjects()).some(x => same(x.name, p.name)))) throw new UserError(`There is no project called ${name}.`);
+  if (on) p.away = now(); else delete p.away;
+  await saveProject(p); await readNames(); await log(ME, `${on ? "archived" : "brought back"} ${p.name}`); return { name: p.name };
+}
+const awayList = async () => { const t = await hall("mt:tasks"); return (await hall("mt:projects")).filter(p => p.away && leadOf(p) === ME).map(p => ({ name: p.name, at: p.away, open: t.filter(x => !x.archived && x.status !== "done" && same(x.project, p.name)).length })).sort((a, b) => b.at.localeCompare(a.at)); };
 async function unsendProject(name) {
   const p = await hisProject(name); const gone = dropPending(p);
   await saveProject(p); await log(ME, `cancelled an update for ${p.name}`);
@@ -581,9 +626,9 @@ async function listProjects(who = ME) {
   return [...names.values()].map(p => ({ ...show(p), open: tasks.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status !== "done" && t.status !== "hold").length, on_hold: tasks.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status === "hold").length })).sort((a, b) => b.open - a.open || a.name.localeCompare(b.name));
 }
 
-const leads = leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue, normLink, log, saveProject, listProjects, getProject, leadOf, oneAtATime, ME, goneMark: (l, by, p) => goneMark(by, peopleOf(p), same, now(), l.history && l.history[0] && same(l.history[0].by, by) && Date.now() - Date.parse(l.created) < 120e3) }); // api/_leads.js
+const leads = leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue, normLink, log, saveProject, listProjects, getProject, leadOf, oneAtATime, ME, nowIn, goneMark: (l, by, p) => goneMark(by, peopleOf(p), same, now(), l.history && l.history[0] && same(l.history[0].by, by) && Date.now() - Date.parse(l.created) < 120e3) }); // api/_leads.js
 const trash = trashKit({ hall, UserError, same, clean, ME, projectMap, metaOf, canSeeProject, viewTask, save: (key, x) => redis("HSET", key, x.id, JSON.stringify(x)) }); // api/_trash.js
-const talk = talkKit({ redis, hall, UserError, same, clean, now, ME, projectMap, metaOf, canSeeProject, leadOf, log }); // api/_talk.js
+const talk = talkKit({ redis, hall, UserError, same, clean, now, ME, projectMap, metaOf, canSeeProject, leadOf, log, nowIn }); // api/_talk.js
 const isTalkTool = name => TALK_TOOLS.some(x => x.name === name);
 // How many tasks still sit on old private lists. Only the number: what they are stays with the person
 async function privateCount() { const map = await projectMap(), n = {}; for (const t of await hall("mt:tasks")) { const p = metaOf(map, t.project); if (!t.archived && t.status !== "done" && leadOf(p) !== ME) n[leadOf(p)] = (n[leadOf(p)] || 0) + 1; } return { open_tasks_on_private_lists: n }; }
@@ -606,9 +651,9 @@ const saveQ = q => redis("HSET", "mt:questions", q.id, JSON.stringify(q));
 async function oneQ(id) {
   const v = await redis("HGET", "mt:questions", Number(id));
   if (!v) throw new UserError(`No question with number ${id}.`);
-  return JSON.parse(v);
+  return nowIn(JSON.parse(v));
 }
-async function allQ() { const flat = (await redis("HGETALL", "mt:questions")) || []; const out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i])); return out.filter(q => !q.archived).sort((a, b) => a.id - b.id); }
+async function allQ() { const flat = (await redis("HGETALL", "mt:questions")) || []; const out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i])); return out.map(nowIn).filter(q => !q.archived && !isAway(q.project)).sort((a, b) => a.id - b.id); }
 // rough "same question?" check: share of meaningful words in common
 const STOP = new Set("the a an and or but if then than that this these those what which who whom whose when where why how is are was were be been being do does did can could should would will shall may might must have has had of in on at to for from by with about into over under as it its we our us you your they their them he she his her i me my not no yes any all each every some more most other such only own same so too very just also there here out up down off again once per via vs etc please let lets get got make made need needs want".split(" "));
 const words = s => new Set(String(s || "").toLowerCase().replace(/[^a-z0-9\u0600-\u06ff\s]/g, " ").split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)).map(w => w.replace(/(ing|ed|es|s)$/, "")));
@@ -637,7 +682,7 @@ async function inMaster(text) {
 async function addQuestion(who, a, allowed, names) {
   const text = clean(a.question || a.text, 2000);
   if (!text) throw new UserError("Write the question in `question`.");
-  const project = clean(a.project, 60) || "Majlis";
+  const project = nowName(clean(a.project, 60) || "Majlis"); if (isAway(project)) throw new UserError(awayText(project));
   if (allowed && !allowed.includes(project.toLowerCase())) throw new UserError(`You can ask questions in: ${(names || allowed).join(", ")}.`);
   const list = await allQ();
   const same = similarQ(text, list.filter(q => q.project.toLowerCase() === project.toLowerCase()));
@@ -678,7 +723,7 @@ async function listQuestions(a = {}, allowed) {
 // It signs them in to the website and connects their Claude. It opens their own list, the tasks of projects shared with
 // them (project.members), and questions in m.projects.
 // Redis hash mt:team: name(lowercase) -> { name, hash, projects[], created, off, gone, saw[] }. Only the hash of a key is kept.
-async function teamAll() { const flat = (await redis("HGETALL", "mt:team")) || []; const out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i])); return out.sort((a, b) => a.name.localeCompare(b.name)); }
+async function teamAll() { const flat = (await redis("HGETALL", "mt:team")) || []; const out = []; for (let i = 1; i < flat.length; i += 2) out.push(nowIn(JSON.parse(flat[i]))); return out.sort((a, b) => a.name.localeCompare(b.name)); }
 const teamList = async () => (await teamAll()).filter(m => !m.gone); // a removed person stays on file, only so Undo and the spelling of the name keep working
 async function teamByKey(key) {
   if (!key || key.length < 20) return null;
@@ -695,7 +740,7 @@ async function makeTeamKey(name, projects, isNew) {
   if (known) name = known.name; // a new key keeps the spelling their tasks use
   const proj = (Array.isArray(projects) ? projects : String(projects || "").split(",")).map(p => clean(p, 60)).filter(Boolean);
   const key = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("");
-  const m = { name, hash: await sha(`team:${key}`), projects: proj.length ? proj : old ? old.projects : ["Majlis"], created: now(), off: false };
+  const m = { name, hash: await sha(`team:${key}`), projects: proj.length ? proj : old ? old.projects : [nowName("Majlis")], created: now(), off: false };
   await redis("HSET", "mt:team", name.toLowerCase(), JSON.stringify(m)); await log(ME, `made a key for ${name}`);
   return { ...m, key };
 }
@@ -764,7 +809,7 @@ async function setLock(id, a) {
   }
   return locksPublic();
 }
-const times = async key => { const reg = await redis("HGETALL", key) || [], out = {}; for (let i = 0; i < reg.length; i += 2) out[reg[i]] = reg[i + 1]; return out; };
+const times = async key => { const reg = await redis("HGETALL", key) || [], out = {}; for (let i = 0; i < reg.length; i += 2) { const n = lcp(nowName(reg[i])); if (!(out[n] > reg[i + 1])) out[n] = reg[i + 1]; } return out; };
 async function locksPublic(projects) {
   const names = (projects || await listProjects()).map(p => p.name), last = await times("mt:postmen"), refused = await times("mt:refused"), all = await allLocked(), list = (await lockList()).map(({ hash, ...l }) => l);
   return { all, last, list, conn: Object.fromEntries(names.map(n => [lcp(n), connOf(n, list, last[lcp(n)], refused[lcp(n)])])) };
@@ -875,6 +920,7 @@ const TOOLS = [
 ];
 const INSTRUCTIONS = `Muhammad's work board: every task across all his projects, used by Claude chats in any project as his personal assistant. Muhammad does not type tasks himself: after a meeting or a brainstorm, add the action items with add_tasks (project, about, due date and owner when known). Tasks with an owner other than Muhammad are ones he is following up on: track their due dates and remind him. Statuses: todo, doing, hold (On hold), check (finished, waiting for his OK), done (only after he approves). When work is paused, set status hold, say in now why and until when, clear the old due date, clear ask unless he must still decide something, and don't chase it; when it starts again, set it back to todo or doing. Keep each project's roadmap (set_roadmap) and key links (add_file) current. Muhammad is not technical. Every task card must answer at a glance: where it is (now), what he must check or decide (ask), what happens next (next). Use plain words: no variable names, IDs, deploy codes or jargon; say what it means for him. Every task records where it came from: always set source_text (the exact words that started it), source_chat (the Claude project and chat name, or the meeting) and source (the link, when you have one). Muhammad opens the Source section of a task to see this. When a task moves to check, set link to the finished work, so he can open it from the task before he approves. Muhammad never types Details himself: they are a short summary of the task that you write and keep current. Write details, about and replies in the Majlis voice: the point in the first line; one idea per line; short sentences (25 words or fewer) in active voice and simple present or past tense; common words, no greetings, filler, idioms or slang; always the word \"task\"; numbers as digits, dates as \"Thu 17 Dec\", times as \"2:00 PM\"; make any ask obvious, and put its deadline in due, never in the words, so a task has 1 date; bring a fix with every problem. When you add tasks, give each a notes summary (what it is, why, who). Keep each task's details current: whenever you learn something about a task (background, decisions, who's involved, links, what's left), save it with add_note or notes, so any chat can answer questions about it later; read get_task before answering about a task. When you work on a task, post a short update with reply_on_task. Each morning, write a short brief with set_brief. The site compares every new task with all tasks, open, on hold, in check, done and removed. If add_tasks answers not_added, never reword the title to get past it: update the task that is there, or reopen it if the work is needed again. When something is finished, sent or decided, look at every open task it touches, not only the main one. If an answer holds related, handle each task in it before you go on: fix its lines, or say with look_again why it is still right. Fix facts yourself; merging, removing, a new deadline and done are his. Each task has a priority: high, medium (the normal one) or low. Set it when you add a task only if it is clearly high or low. Muhammad can also drag the tasks of today or a later day into his own order: list_tasks shows it as place_today or place_that_day. When suggesting what to do first, follow place_today, then priority. When he asks for a nudge on someone else's task, draft a polite follow-up message he can send himself (never send it). Notes are locked per project: read and answer only the notes of the project this chat looks after, with its own code (see inbox). If the site refuses, stop and tell Muhammad; never look for another way in. Check inbox for messages he left on tasks and for whole-project updates (one message covering many tasks: apply them with update_tasks/add_tasks, then reply_on_project with what changed). Colleagues can also add their own tasks in projects he shares: giver says who gave a task. A task whose owner and giver are both a colleague is their own work, so don't chase it unless he asks. Use steps for a task with several parts, after when it can't start before another task is done, and repeat for daily, weekly or monthly work. Dates are Dubai time (UTC+4). ${LEAD_HOW} ${STEP_HOW}`;
 async function runTool(name, a = {}) {
+  nowIn(a);
   const who = "Claude";
   const onStep = stepCall(name, a); if (onStep) return steps.tool(ME, who, ...onStep);
   const onLead = leadCall(name, a); if (onLead) return leadTool(leads, ME, who, ...onLead);
@@ -910,7 +956,7 @@ async function runTool(name, a = {}) {
     const all = await listTasks(), want = name => mine.includes(lcp(name)), bare = mine.filter(n => !ring.locked(n));
     await redis("HSET", "mt:postmen", ...mine.flatMap(n => [n, now()])); // the site shows when each project was last checked
     const t = all.filter(x => x.waiting && want(x.project));
-    const p = (await hall("mt:projects")).filter(x => x.waiting && want(x.name));
+    const p = (await hall("mt:projects")).filter(x => x.waiting && !x.away && want(x.name));
     const slack = await tellsToSend(want), look = await marked({ project: want, rested: true });
     return { count: t.length + p.length + slack.length + look.length, ...(look.length ? { look_again: { what_to_do: `${LOOK_HOW} These are not notes from Muhammad, so don't reply on the task.`, tasks: look } } : {}), ...(bare.length ? { no_lock_yet: `${bare.join(", ")} has no lock yet, so this still works without a code. It will stop when Muhammad locks the rest. ${ASK_HOW}` } : {}), ...(slack.length ? { slack_to_send: slack, slack_how: TELL_HOW } : {}),
       tasks: t.map(x => ({ id: x.id, title: x.title, project: x.project, status: x.status, due: x.due, owner: x.owner, details: x.notes || "", source: x.source, source_chat: x.source_chat || "", source_text: x.source_text || "", conversation: x.msgs })),
@@ -947,17 +993,18 @@ async function runTool(name, a = {}) {
   throw new UserError(`Unknown tool ${name}.`);
 }
 async function runTeamTool(m, name, a = {}) {
+  nowIn(a);
   const onStep = stepCall(name, a); if (onStep) return steps.tool(m.name, m.name, ...onStep);
   const onLead = leadCall(name, a); if (onLead) return leadTool(leads, m.name, m.name, ...onLead);
   if (name === "list_trash") return trash.tool(m.name, a);
   if (isTalkTool(name)) return talk.tool(m.name, name, a);
   const allowed = m.projects.map(p => p.toLowerCase());
   const mineQ = async id => { const q = await oneQ(id); if (!allowed.includes(q.project.toLowerCase()) || q.archived) throw new UserError(`No question with number ${id}.`); return q; };
-  if (name === "add_question") return addQuestion(m.name, { ...a, project: a.project || m.projects[0] || "Majlis" }, allowed, m.projects);
+  if (name === "add_question") return addQuestion(m.name, { ...a, project: a.project || m.projects[0] || "" }, allowed, m.projects);
   if (name === "list_questions") return listQuestions(a, allowed);
   if (name === "get_question") { const q = await mineQ(a.number ?? a.id); const { notes, ...rest } = qOut(q, true); return rest; }
   if (name === "list_projects") {
-    const qs = await allQ(), seen = await listProjects(m.name), names = [...new Set([...seen.map(p => p.name), ...m.projects.filter(p => !seen.some(x => same(x.name, p)))])];
+    const qs = await allQ(), seen = await listProjects(m.name), names = [...new Set([...seen.map(p => p.name), ...m.projects.filter(p => !isAway(p) && !seen.some(x => same(x.name, p)))])];
     return names.map(n => { const p = seen.find(x => x.name === n), q = allowed.includes(n.toLowerCase()) ? qs.filter(x => same(x.project, n)) : null;
       return { name: n, tasks_shared: !!p, ...(p ? { roadmap: p.roadmap, people: [p.lead, ...p.members], open: p.open, on_hold: p.on_hold, views: p.views, ...pipeHow(p) } : {}), ...(q ? { questions: Object.fromEntries(QSTATUS.map(s => [QWORD[s], q.filter(x => x.status === s).length])) } : {}) }; });
   }
@@ -1063,6 +1110,7 @@ async function whoIs(req) {
   return m && eq(c.slice(dot + 1), await memberToken(m)) ? m.name : null;
 }
 async function site(req, url, path) {
+  const at = path.match(/^projects\/(.+)(\/[a-z]+)$/); if (at) path = `projects/${encodeURIComponent(nowName(decodeURIComponent(at[1])))}${at[2]}`; // a page that still has the old name
   const signIn = v => Response.json({ ok: true }, { headers: { "Set-Cookie": `mt=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=7776000${url.protocol === "https:" ? "; Secure" : ""}` } });
   if (path === "login" && req.method === "POST") {
     const { password = "" } = await req.json().catch(() => ({})), given = String(password).trim();
@@ -1079,45 +1127,47 @@ async function site(req, url, path) {
     if (path === "all" && req.method === "GET") {
       const mine = who === ME, team = mine ? await teamList() : [];
       const projects = await listProjects(who);
-      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), prefs: await myPrefs(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
+      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), prefs: await myPrefs(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic), away: mine ? await awayList() : undefined });
     }
-    if (path === "prefs" && req.method === "POST") return Response.json(await setPrefs(who, await req.json()));
-    if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
+    if (path === "prefs" && req.method === "POST") return Response.json(await setPrefs(who, nowIn(await req.json())));
+    if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, nowIn(await req.json())));
     // Moves several tasks at once: today's leftovers to tomorrow, and back with Undo
-    if (path === "move" && req.method === "POST") { const { items } = await req.json(), out = []; for (const x of (Array.isArray(items) ? items : []).slice(0, 100)) out.push(await updateTask(who, Number(x.id), { due: x.due || "" })); return Response.json(out); }
-    if (path === "tasks" && req.method === "POST") { const { force, different, ...b } = await req.json(); return Response.json(await createTask(who, b, who, { force: !!force })); }
-    if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(who, m[1], await req.json()));
-    if ((m = path.match(/^tasks\/(\d+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await postMessage(who, m[1], b.text, { voice: b.voice })); }
+    if (path === "move" && req.method === "POST") { const { items } = nowIn(await req.json()), out = []; for (const x of (Array.isArray(items) ? items : []).slice(0, 100)) out.push(await updateTask(who, Number(x.id), { due: x.due || "" })); return Response.json(out); }
+    if (path === "tasks" && req.method === "POST") { const { force, different, ...b } = nowIn(await req.json()); return Response.json(await createTask(who, b, who, { force: !!force })); }
+    if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(who, m[1], nowIn(await req.json())));
+    if ((m = path.match(/^tasks\/(\d+)\/msg$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await postMessage(who, m[1], b.text, { voice: b.voice })); }
     if ((m = path.match(/^tasks\/(\d+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendTask(who, m[1]));
     if ((m = path.match(/^tasks\/(\d+)\/seen$/)) && req.method === "POST") return Response.json(await seenTask(who, m[1]));
-    if ((m = path.match(/^projects\/(.+)\/view$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await leads.setView(who, decodeURIComponent(m[1]), b.view, !!b.on)); }
-    if (path === "trash/seen" && req.method === "POST") { const b = await req.json(); return Response.json(await trash.seen(who, b.items, !!b.back)); }
-    if (path === "comments" && req.method === "POST") return Response.json(await talk.add(who, await req.json()));
-    if (path === "comments/seen" && req.method === "POST") { const b = await req.json(); return Response.json(await talk.seen(who, b.ids, !!b.back)); }
-    if ((m = path.match(/^comments\/(\d+)$/)) && req.method === "PATCH") return Response.json(await talk.off(who, m[1], (await req.json()).off));
-    if (path === "leads" && req.method === "POST") { const { project, ...b } = await req.json(); return Response.json((await leads.add(who, project, [b])).added[0]); }
-    if ((m = path.match(/^leads\/(\d+)$/)) && req.method === "PATCH") { const b = await req.json(); return Response.json(b.view ? await steps.change(who, m[1], b) : await leads.update(who, m[1], b)); }
+    if ((m = path.match(/^projects\/(.+)\/view$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await leads.setView(who, decodeURIComponent(m[1]), b.view, !!b.on)); }
+    if (path === "trash/seen" && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await trash.seen(who, b.items, !!b.back)); }
+    if (path === "comments" && req.method === "POST") return Response.json(await talk.add(who, nowIn(await req.json())));
+    if (path === "comments/seen" && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await talk.seen(who, b.ids, !!b.back)); }
+    if ((m = path.match(/^comments\/(\d+)$/)) && req.method === "PATCH") return Response.json(await talk.off(who, m[1], (nowIn(await req.json())).off));
+    if (path === "leads" && req.method === "POST") { const { project, ...b } = nowIn(await req.json()); return Response.json((await leads.add(who, project, [b])).added[0]); }
+    if ((m = path.match(/^leads\/(\d+)$/)) && req.method === "PATCH") { const b = nowIn(await req.json()); return Response.json(b.view ? await steps.change(who, m[1], b) : await leads.update(who, m[1], b)); }
     if (who !== ME) return Response.json({ error: "Only Muhammad can do this." }, { status: 403 }); // everything below is his
-    if ((m = path.match(/^tasks\/(\d+)\/merge$/)) && req.method === "POST") { const b = await req.json(); return Response.json(b.undo ? await unmergeTask(m[1]) : await mergeTask(m[1])); }
-    if ((m = path.match(/^tasks\/(\d+)\/apart$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await keepApart(m[1], b.back)); }
-    if ((m = path.match(/^tasks\/(\d+)\/tell$/)) && req.method === "POST") { const b = await req.json(); return Response.json(b.cancel ? await cancelTell(m[1]) : await approveTell(m[1], b)); }
-    if ((m = path.match(/^projects\/(.+)\/share$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await shareProject(decodeURIComponent(m[1]), b.name, !!b.on)); }
+    if ((m = path.match(/^projects\/(.+)\/rename$/)) && req.method === "POST") return Response.json({ name: (await renameProject(decodeURIComponent(m[1]), (nowIn(await req.json())).to)).name });
+    if ((m = path.match(/^projects\/(.+)\/archive$/)) && req.method === "POST") return Response.json(await archiveProject(decodeURIComponent(m[1]), !!(nowIn(await req.json())).on));
+    if ((m = path.match(/^tasks\/(\d+)\/merge$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(b.undo ? await unmergeTask(m[1]) : await mergeTask(m[1])); }
+    if ((m = path.match(/^tasks\/(\d+)\/apart$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await keepApart(m[1], b.back)); }
+    if ((m = path.match(/^tasks\/(\d+)\/tell$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(b.cancel ? await cancelTell(m[1]) : await approveTell(m[1], b)); }
+    if ((m = path.match(/^projects\/(.+)\/share$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await shareProject(decodeURIComponent(m[1]), b.name, !!b.on)); }
     if ((m = path.match(/^projects\/(.+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendProject(decodeURIComponent(m[1])));
-    if ((m = path.match(/^projects\/(.+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await projectMessage(ME, decodeURIComponent(m[1]), b.text, { voice: b.voice })); }
+    if ((m = path.match(/^projects\/(.+)\/msg$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await projectMessage(ME, decodeURIComponent(m[1]), b.text, { voice: b.voice })); }
     if ((m = path.match(/^projects\/(.+)\/seen$/)) && req.method === "POST") { const pr = await hisProject(decodeURIComponent(m[1])); if (pr.news) { pr.news = false; await saveProject(pr); } return Response.json(pr); }
-    if ((m = path.match(/^questions\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateQuestion(ME, m[1], await req.json()));
-    if (path === "questions" && req.method === "POST") { const b = await req.json(); const r = await addQuestion(ME, b); return Response.json(await oneQ(r.number)); }
-    if (path === "locks" && req.method === "POST") { const b = await req.json(); await redis("HSET", "mt:meta", "lockall", b.all ? "1" : ""); await log(ME, b.all ? "locked the notes of every project" : "unlocked the projects that have no code"); return Response.json(await locksPublic()); }
-    if ((m = path.match(/^locks\/(\d+)$/)) && req.method === "POST") return Response.json(await setLock(m[1], await req.json()));
+    if ((m = path.match(/^questions\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateQuestion(ME, m[1], nowIn(await req.json())));
+    if (path === "questions" && req.method === "POST") { const b = nowIn(await req.json()); const r = await addQuestion(ME, b); return Response.json(await oneQ(r.number)); }
+    if (path === "locks" && req.method === "POST") { const b = nowIn(await req.json()); await redis("HSET", "mt:meta", "lockall", b.all ? "1" : ""); await log(ME, b.all ? "locked the notes of every project" : "unlocked the projects that have no code"); return Response.json(await locksPublic()); }
+    if ((m = path.match(/^locks\/(\d+)$/)) && req.method === "POST") return Response.json(await setLock(m[1], nowIn(await req.json())));
     if (path === "backup" && req.method === "GET") return asFile(await makeBackup());
     if (path === "restore" && req.method === "POST") return Response.json(await restore(await req.json()));
     if (path === "team" && req.method === "GET") return Response.json({ team: (await teamList()).map(teamPublic), base: `${url.origin}/mcp/` });
     if (path === "team" && req.method === "POST") {
-      const b = await req.json(), r = await makeTeamKey(b.name, b.projects, b.isNew);
+      const b = nowIn(await req.json()), r = await makeTeamKey(b.name, b.projects, b.isNew);
       if (b.share) await shareProject(b.share, r.name, true);
       return Response.json({ ...teamPublic(r), key: r.key, url: `${url.origin}/mcp/${r.key}`, site: `${url.origin}/#key=${r.key}` });
     }
-    if ((m = path.match(/^team\/(.+)$/)) && req.method === "PATCH") { const b = await req.json(), n = decodeURIComponent(m[1]); return Response.json(teamPublic(await ("gone" in b ? setTeamGone(n, b.gone) : setTeamOff(n, b.off)))); }
+    if ((m = path.match(/^team\/(.+)$/)) && req.method === "PATCH") { const b = nowIn(await req.json()), n = decodeURIComponent(m[1]); return Response.json(teamPublic(await ("gone" in b ? setTeamGone(n, b.gone) : setTeamOff(n, b.off)))); }
     if (path === "connector") return Response.json({ url: process.env.MCP_KEY ? `${url.origin}/mcp/${process.env.MCP_KEY}` : "" });
   } catch (e) {
     if (e instanceof SameError) return Response.json({ error: e.message, same: e.same }, { status: 409 });
@@ -1128,7 +1178,7 @@ async function site(req, url, path) {
 }
 
 async function handle(req) {
-  const url = new URL(req.url);
+  const url = new URL(req.url); await readNames();
   const key = url.searchParams.get("mcp");
   if (key !== null) {
     if (process.env.MCP_KEY && eq(key, process.env.MCP_KEY)) return mcp(req);

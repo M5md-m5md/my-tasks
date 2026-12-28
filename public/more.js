@@ -38,6 +38,7 @@ function projMenu(name, box) {
     ...(some ? [["check", "Select several", () => { S.ptab = "tasks"; S.lay = "list"; S.sel = []; remember(); S.anim = "list"; render(); }]] : []),
     ["down", "Export to Excel", () => hasPipe(name) ? popMenu(box, [["check", "Tasks", () => exportTasks(name)], ["board", "Sales pipeline", () => exportPipe(name)]], "Export") : exportTasks(name)],
     ["bin", "Trash", () => trashPanel(name), tr || null],
+    ...(ME_NAME === "Muhammad" ? [["pen", "Rename project", () => renamePanel(name)], ["box", "Archive project", () => askArchive(name)]] : []),
   ];
 }
 document.addEventListener("click", e => {
@@ -56,6 +57,42 @@ function trashPanel(name) {
   pagePanel("Trash", name, () => { const l = trashIn(name); return l.length ? l.map(x => trashRow(x)).join("") : `<p class="pgn">Nothing here. What you remove from this project can be restored from here.</p>`; },
     (b, fill) => { if (b.dataset.tr !== "back") return; b.disabled = true; restoreItem(b.dataset.kind, +b.dataset.id).finally(fill); });
 }
+
+// ---------- rename and archive, only for Muhammad ----------
+function renamePanel(name) {
+  closePop(); const v = document.createElement("div"); v.className = "popv shade";
+  v.innerHTML = `<form class="sure ren" role="dialog" aria-modal="true" aria-label="Rename project"><b>Rename project</b><input class="in" name="n" maxlength="60" value="${esc(name)}" aria-label="New name" autocomplete="off"><p>${colleagues(name).length ? "Everyone in it sees the new name. " : ""}Your Claude chats can keep using the old one.</p><p class="bad" role="alert" hidden></p><div><button type="button" data-no>Cancel</button><button class="yes">Rename</button></div></form>`;
+  document.body.append(v); const f = v.firstElementChild; f.n.select();
+  v.addEventListener("click", e => { e.stopPropagation(); if (e.target === v || e.target.closest("[data-no]")) closePop(); });
+  f.addEventListener("submit", async e => {
+    e.preventDefault(); e.stopPropagation(); const to = f.n.value.trim(), bad = f.querySelector(".bad"), yes = f.querySelector(".yes"); if (!to || to === name) return closePop();
+    yes.disabled = true;
+    try { const now = await setName(name, to); closePop(); toast(`Renamed to ${now}`, () => setName(now, name)); }
+    catch (err) { clearToast(); bad.textContent = err.message; bad.hidden = false; yes.disabled = false; f.n.focus(); }
+  });
+}
+async function setName(from, to) {
+  const { name } = await api(`projects/${encodeURIComponent(from)}/rename`, "POST", { to });
+  if (S.view === "p:" + from) { S.projects = S.projects.map(p => p.name === from ? { ...p, name } : p); S.view = "p:" + name; } // stay on the page
+  if (S.pf === from) S.pf = name;
+  S.lastSig = ""; await load(); render(); return name;
+}
+function askArchive(name) {
+  const n = S.tasks.filter(t => t.project === name && t.status !== "done").length, all = colleagues(name);
+  sure(`Archive ${name}?`, "Archive", () => setAway(name, true), `It goes away for ${all.length ? "everyone in it" : "you"}${n ? `, with its ${n} open ${n === 1 ? "task" : "tasks"}` : ""}. Nothing is deleted. You can bring it back from Archived projects, on the left.`);
+}
+async function setAway(name, on) {
+  await api(`projects/${encodeURIComponent(name)}/archive`, "POST", { on });
+  if (on && S.view === "p:" + name) S.view = "work"; if (on && S.pf === name) S.pf = "";
+  S.lastSig = ""; await load(); if (!on) S.view = "p:" + name; render(); if (on) toast(`${name} is archived`, () => setAway(name, false)); else toast(`${name} is back`);
+}
+// 1 quiet line under the projects, only when there is something in it
+const awayBtn = () => (S.away || []).length ? `<button class="pj away" data-away><span>Archived projects</span><em>${S.away.length}</em></button>` : "";
+document.addEventListener("click", e => {
+  if (!e.target.closest("[data-away]")) return; e.stopImmediatePropagation();
+  pagePanel("Archived projects", "Nothing here is deleted", () => S.away.map(p => `<div class="trow"><div class="body"><div class="t"><span class="tt">${esc(p.name)}</span></div><div class="fsub">${p.open ? `${p.open} open ${p.open === 1 ? "task" : "tasks"}. ` : ""}Archived ${ago(p.at)}</div></div><button class="tg" data-back="${esc(p.name)}">Bring back</button></div>`).join(""),
+    b => { if (!b.dataset.back) return; closePop(); setAway(b.dataset.back, false).catch(err => toast(err.message)); });
+});
 
 // ---------- who changed what ----------
 // Only changes that matter to the whole project. What was written in your part, the details, the source or a chat is never named here.

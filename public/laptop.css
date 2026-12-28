@@ -164,3 +164,5 @@ body:has(.lp) .toast{bottom:14px}
 .pgp .trow .tg{min-height:38px;padding:0 16px;border-radius:12px;font-size:14px;font-weight:600;background:light-dark(rgba(20,25,30,.08),rgba(255,255,255,.1));color:inherit}
 body:has(.pgp) .toast{z-index:70}
 @media(prefers-reduced-motion:reduce){.dayb svg{transition:none}}
+.pj.away{margin-top:6px;opacity:.6}.pj.away:hover{opacity:1}
+.ren .in{width:100%;margin:14px 0 4px;min-height:46px;font-size:16px}.ren .bad{color:light-dark(#B3261E,#FFB4A8)}.ren .yes:disabled{opacity:.5}

@@ -2,13 +2,13 @@
 // They are not the chat with Claude: that chat stays private to each person and is stored on the task itself.
 // Stored in Redis hash mt:talk (id -> JSON), numbered by mt:talkseq. `on` is "task" or "lead", `of` is its id.
 const MAX = 4000;
-export function talkKit({ redis, hall, UserError, same, clean, now, ME, projectMap, metaOf, canSeeProject, leadOf, log }) {
+export function talkKit({ redis, hall, UserError, same, clean, now, ME, projectMap, metaOf, canSeeProject, leadOf, log, nowIn }) {
   const save = c => redis("HSET", "mt:talk", c.id, JSON.stringify(c));
   const HASH = { task: "mt:tasks", lead: "mt:leads" };
   const people = p => [leadOf(p), ...(p.members || [])];
   const has = (list, who) => (list || []).some(n => same(n, who));
   async function thing(who, on, id) {
-    const v = HASH[on] && await redis("HGET", HASH[on], Number(id)), x = v && JSON.parse(v), p = x && metaOf(await projectMap(), x.project);
+    const v = HASH[on] && await redis("HGET", HASH[on], Number(id)), x = v && nowIn(JSON.parse(v)), p = x && metaOf(await projectMap(), x.project);
     if (!x || !canSeeProject(who, p)) throw new UserError(`No ${on === "lead" ? "lead" : "task"} with id ${Number(id) || ""}.`);
     return { x, p };
   }

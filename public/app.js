@@ -23,7 +23,7 @@ let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || 
 function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; S.prefs = { ...d.prefs, ...(S.folding ? { fold: S.prefs.fold } : {}) }; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me; if (!S.placed) { S.placed = true; openPlace(); }
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.away = d.away || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; S.prefs = { ...d.prefs, ...(S.folding ? { fold: S.prefs.fold } : {}) }; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me; if (!S.placed) { S.placed = true; openPlace(); }
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); openWanted(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -107,7 +107,7 @@ function render() {
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
       <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>${CMD} K</kbd></button>
       ${nav("work", "My Work", "work", S.tasks.filter(t => onList(t) || noDay(t)).length)}
-      <div class="lab">Projects</div><div class="pjs">${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}</div>
+      <div class="lab">Projects</div><div class="pjs">${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}${awayBtn()}</div>
       ${keysBtn()}${meBtn()}</aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}${nav("search", "Search", "search")}</nav>
