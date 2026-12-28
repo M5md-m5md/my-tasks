@@ -38,8 +38,10 @@ Then in any chat: "what's on my list?", "add a task to send the hotel list, proj
 
 - **Refresh** stays on the same page, tab, view and open task (kept in this browser tab for 5 minutes). A fresh open is still My Work.
 - **Back and Forward** in the browser go through the pages you opened.
-- **Just the list** (his choice, 28 Dec 2026): a laptop page is 1 column with no boxes beside it. Files is a button on top of a project, the roadmap is 1 line that opens, and whose tasks you see is 1 menu (`whose` in `public/team.js`).
+- **Just the list** (his choice, 28 Dec 2026): a laptop page is 1 column with no boxes beside it. Files sit behind the 3 dots of a project, the roadmap is 1 line that opens, and whose tasks you see is 1 menu (`whose` in `public/team.js`).
 - **Default view:** "Make this my default" shows next to List, Board and Week while you look at another view than your own. It is saved per person (Redis `mt:prefs`, site address `prefs`), so colleagues keep theirs.
+- **Headings with a small arrow** (his pick, 28 Dec 2026; `sect()` in `public/more.js`): every day, status, person and pipeline stage opens and closes from its name, on My Work and in projects. What you close stays closed for you until you open it (`fold` in `mt:prefs`). On hold, Completed, Finished and Rejected start closed. A dot on a closed one means a new reply inside.
+- **The 3 dots of a project** (`projMenu()` in `public/more.js`), the same on every tab: Files, History, Select several, Export to Excel, Trash. His rule: what you need every day stays on the page, what you need once a month goes in the dots. History and the Excel file never hold Details, Source, "your part" or a chat.
 
 ## Good to know
 

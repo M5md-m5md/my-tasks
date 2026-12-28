@@ -200,6 +200,11 @@ async function myPrefs(who) { try { return JSON.parse(await redis("HGET", "mt:pr
 async function setPrefs(who, a) {
   const p = await myPrefs(who);
   for (const k in VIEWS) if (a && k in a) { if (!a[k]) delete p[k]; else if (VIEWS[k].includes(a[k])) p[k] = a[k]; else throw new UserError("That view does not exist."); }
+  // Headings that are closed (1) or open (0) and don't start that way. The page sends the whole list (public/more.js)
+  if (a && a.fold !== undefined) {
+    if (!a.fold || typeof a.fold !== "object" || Array.isArray(a.fold)) throw new UserError("That is not a list of headings.");
+    p.fold = Object.fromEntries(Object.entries(a.fold).slice(-400).map(([k, v]) => [clean(k, 160), v ? 1 : 0]));
+  }
   await redis("HSET", "mt:prefs", who, JSON.stringify(p)); return p;
 }
 const REPEATS = ["", "day", "week", "month"];
