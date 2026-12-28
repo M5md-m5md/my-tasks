@@ -42,11 +42,13 @@ const SCOPES = [["mine", "My tasks"], ["all", "Everyone"], ["none", "Unassigned"
 const LAYS = [["list", "List"], ["board", "Board"], ["week", "Week"]], GROUPS = [["date", "Date"], ["status", "Status"], ["person", "Person"]];
 const inScope = t => S.scope === "mine" ? isMine(t) : S.scope === "none" ? t.owner === NOBODY : !S.person || hasOwner(t, S.person);
 const layOf = () => S.lay === "board" && PHONE.matches ? "list" : S.lay;
+// The tab you see: "tasks", "q" (questions), "pipe" (sales pipeline) or "v:…" (a view with steps, such as Onboarding)
+const tabOf = name => viewsOn(name).some(v => "v:" + v.key === S.ptab) || (S.ptab === "pipe" && hasPipe(name)) || (S.ptab === "q" && (projQs(name).length || isShared(name))) ? S.ptab : "tasks";
 function projectView(name) {
   const p = proj(name), ppl = peopleIn(name), joined = members(name), team = ppl.length > 1;
   const every = S.tasks.filter(t => t.project === name), count = f => every.filter(t => isOpen(t) && f(t)).length;
   const qs = projQs(name), qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
-  const pipe = hasPipe(name), asks = qs.length || isShared(name), own = viewsOn(name), mine = own.find(v => "v:" + v.key === S.ptab), cur = mine ? S.ptab : S.ptab === "pipe" && pipe ? "pipe" : S.ptab === "q" && asks ? "q" : "tasks";
+  const pipe = hasPipe(name), asks = qs.length || isShared(name), own = viewsOn(name), cur = tabOf(name), mine = own.find(v => "v:" + v.key === cur);
   const tab = (k, label, n) => `<button class="${cur === k ? "on" : ""}" data-ptab="${k}">${label}${n ? ` <em>${n}</em>` : ""}</button>`;
   const tabs = asks || pipe || own.length ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}${own.map(v => tab("v:" + v.key, esc(v.name), openClients(name, v).length)).join("")}</div>` : "";
   const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
@@ -222,8 +224,9 @@ function teamSheets() {
   const off = S.offAsk && locks().find(l => l.id === S.offAsk);
   if (off) return wrap(`Disconnect ${esc(andList(off.projects))}?`, `<p class="suret">Claude stops reading and answering your notes there. You can allow it again later.</p>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Cancel</button><button class="btn" data-tm="lockoffgo" data-id="${off.id}">Take back</button></div>`);
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
+  if (S.ask && S.ask.q) return wrap("New question", `<form class="newq" id="newq"><textarea class="in" id="nqt" rows="3" aria-label="Question" placeholder="What do you want to ask?" maxlength="1500">${esc(S.ask.q.text)}</textarea><textarea class="in" id="nqc" rows="2" aria-label="Background" placeholder="Background, if it helps (optional)" maxlength="2000">${esc(S.ask.q.context)}</textarea></form>`, `<div class="whogo"><button class="btn" form="newq">Add question</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
-  if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`);
+  if (S.ask) return wrap(esc(S.ask.title), `${S.ask.note ? `<p class="meta asknote">${esc(S.ask.note)}</p>` : ""}<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`, S.ask.foot ? `<div class="whogo"><button class="btn" data-tm="askfoot">${esc(S.ask.foot[0])}</button></div>` : "");
   if (leadOpen()) return leadSheet(wrap);
   if (!S.share) return "";
   const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
@@ -235,6 +238,16 @@ function teamSheets() {
     ${addPerson(p)}<button class="tmwhy" data-tm="why" aria-expanded="${!!S.shareWhy}">What can they see?</button>${S.shareWhy ? `<ul class="tmwhyl"><li>They see the roadmap and every task here.</li><li>They can add, edit and reassign any task.</li><li>They can remove only tasks they made.</li><li>Your Details, Source and Claude chat stay private.</li></ul>` : ""}`);
 }
 const ask = (title, opts) => { S.ask = { title, opts }; render(); };
+// A new question for a project. Words you did not send are kept, like a new task
+function newQuestion(project) { S.ask = { q: { project, text: unsent.nq || "", context: "" } }; render(); const t = $("#nqt"); if (t) t.focus(); }
+document.addEventListener("input", e => { const q = S.ask && S.ask.q; if (!q) return; if (e.target.id === "nqt") keepWords("nq", q.text = e.target.value); if (e.target.id === "nqc") q.context = e.target.value; });
+document.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && /^nq[tc]$/.test(e.target.id)) { e.preventDefault(); $("#newq").requestSubmit(); } });
+document.addEventListener("submit", async e => {
+  if (e.target.id !== "newq") return; e.preventDefault(); e.stopImmediatePropagation();
+  const { project, text, context } = S.ask.q, b = $(".whogo .btn"); if (!text.trim()) return $("#nqt").focus(); if (b.disabled) return; b.disabled = true;
+  let q; try { q = await api("questions", "POST", { project, question: text.trim(), context: context.trim() }); } catch (x) { b.disabled = false; return; } // your words stay in the box
+  keepWords("nq", ""); S.questions = [...S.questions.filter(x => x.id !== q.id), q]; S.ask = null; render(); toast(`Question ${q.id} added`, () => qUpdate(q.id, { archived: true }));
+});
 // Who does it: tick 1 person or several, then the button. "Nobody yet" stands alone.
 const inOrder = l => [...l].sort((a, b) => (b === ME_NAME) - (a === ME_NAME)); // your own name comes first
 // p = a project, or several when the tasks come from more than one
@@ -508,6 +521,7 @@ document.addEventListener("click", async e => {
     ask("Project", names.map(n => ({ label: n, on: n === t.project, run: () => n !== t.project && askProject(t, n, "Project changed") }))); if (ME_NAME === "Muhammad") { S.ask.newProj = id; render(); } return; }
   if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
   if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownersOf(x)[0], on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
+  if (k === "askfoot") { const go = S.ask.foot[1]; S.ask = null; render(); return go(); }
   if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
   if (k === "step") { const x = task(S.open), s = x.steps.map((y, i) => i === +d.i ? { ...y, done: !y.done } : y); return update(x.id, { steps: s }, s.every(y => y.done) ? "All steps done" : s[+d.i].done ? "Step done" : "Step open again"); }
   if (k === "stepm") return stepMenu(el);

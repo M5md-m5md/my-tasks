@@ -146,3 +146,6 @@ body:has(.lp) .toast{bottom:14px}
 /* reached with the keys, inside a list */
 .pko:focus-visible,.dsheet button:focus-visible{outline:2px solid light-dark(#1B1E21,#F2D04B);outline-offset:-2px}
 @media(prefers-reduced-motion:reduce){.keysp{animation:none}}
+/* Shortcuts, right above the profile */
+.side .keysb{margin-top:8px}.side .keysb+.meb{margin-top:2px}.side .keysb svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.keysb kbd{font:inherit;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:6px;padding:0 7px}
+.keysb u{text-decoration:none;margin-inline-start:9px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:650;background:#F2D04B;color:#1B1E21}

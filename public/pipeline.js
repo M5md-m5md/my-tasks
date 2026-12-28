@@ -119,6 +119,11 @@ async function setPipe(name, on, msg) {
 }
 const askTab = (tab, name, run) => major(`Remove the ${tab} tab?`, "Remove", run, `${colleagues(name).length ? `It goes away for everyone in ${name}. ` : ""}Nothing in it is lost. Add it again with + and New view.`);
 function newLead() { S.leadNew = { name: "", contact: "", phone: "" }; render(); const i = $("#ln-name"); if (i) i.focus(); }
+// The first thing + offers, and what the N key opens: it follows the page and the tab you are on
+function newHere() {
+  if (!S.view.startsWith("p:") || S.plan) return openAdd(); const name = S.view.slice(2), tab = tabOf(name);
+  return tab === "q" ? newQuestion(name) : tab === "pipe" ? newLead() : tab === "tasks" ? openAdd() : pickClient(name, stepTab());
+}
 const stageItems = l => Object.entries(STAGE).map(([k, w]) => [k === l.stage ? "check" : "", w, () => moveLead(l.id, k)]);
 const dayItems = l => [...[["Today", addDays(0)], ["Tomorrow", addDays(1)], ["Next week", nextDow(1, 1)]].map(([w, d]) => [d === l.follow ? "check" : "", w, () => setFollow(l.id, d), short(d)]),
   ["cal", "Custom…", () => { if (S.lead !== l.id) openLead(l.id); S.leadCal = calMonth(l.follow); leadShow("cal"); }], ...(l.follow ? [["x", "No date", () => setFollow(l.id, "")]] : [])];
@@ -128,10 +133,13 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.ld, id = +d.id, name = S.view.slice(2), l = lead(S.lead), r = el.getBoundingClientRect();
   if (k === "shut" && e.target !== el) return; e.stopImmediatePropagation();
   if (k === "plus") {
-    const on = hasPipe(name), here = on && S.ptab === "pipe", own = stepTab();
-    return popMenu({ left: r.right - 190, top: r.top, bottom: r.bottom + 4 }, [...(here ? [["person", "New business", newLead]] : []), ["check", "New task", openAdd], ["board", "New view", () =>
-      ask("New view", [{ label: "Sales pipeline", sub: on ? "Already a tab" : "Clients by stage", on, run: () => { if (!on) return setPipe(name, true, "Sales pipeline added"); S.ptab = "pipe"; remember(); render(); } }, ...customOf(name).map(v => ({ label: v.name, sub: viewOn(name, v) ? "Already a tab" : "The steps of each active client", on: viewOn(name, v), run: () => { if (!viewOn(name, v)) return setCustom(name, v, true); S.ptab = "v:" + v.key; remember(); render(); } }))])],
-      ...(here && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => askTab("Sales pipeline", name, () => setPipe(name, false, "Tab removed. Its businesses are kept."))]] : []), ...(own && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => askTab(own.name, name, () => setCustom(name, own, false))]] : [])], "Add");
+    const tab = tabOf(name), own = stepTab(), lead1 = leadOf(name) === ME_NAME, on = hasPipe(name);
+    const off = own ? () => askTab(own.name, name, () => setCustom(name, own, false)) : () => askTab("Sales pipeline", name, () => setPipe(name, false, "Tab removed. Its businesses are kept."));
+    const drop = tab !== "tasks" && tab !== "q" && lead1 ? [["x", "Remove this tab", off]] : [], first = tab === "tasks" || tab === "q" ? [] : [["person", own ? "Add a client" : "New business", newHere]];
+    if (!PHONE.matches && (tab === "q" || (first.length && !drop.length))) return newHere(); // only 1 thing to offer, so no menu
+    if (!PHONE.matches && first.length) return popMenu({ left: r.right - 190, top: r.top, bottom: r.bottom + 4 }, [...first, ...drop], "Add");
+    return popMenu({ left: r.right - 190, top: r.top, bottom: r.bottom + 4 }, [...(own ? [] : first), ["check", "New task", openAdd], ["board", "New view", () =>
+      ask("New view", [{ label: "Sales pipeline", sub: on ? "Already a tab" : "Clients by stage", on, run: () => { if (!on) return setPipe(name, true, "Sales pipeline added"); S.ptab = "pipe"; remember(); render(); } }, ...customOf(name).map(v => ({ label: v.name, sub: viewOn(name, v) ? "Already a tab" : "The steps of each active client", on: viewOn(name, v), run: () => { if (!viewOn(name, v)) return setCustom(name, v, true); S.ptab = "v:" + v.key; remember(); render(); } }))])], ...drop], "Add");
   }
   if (k === "open") return openLead(id);
   if (k === "next") return leadAct(id, "done");

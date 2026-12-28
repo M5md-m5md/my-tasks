@@ -34,6 +34,14 @@ function stepView(name, v) {
 const stepSwipe = (l, v, kind) => !nextStep(l, v) || onHold(l, v) ? "" : kind === "done" ? `✓ ${nextStep(l, v).t}` : "Tomorrow";
 function stepAct(l, v, kind) { const s = stepSwipe(l, v, kind) && nextStep(l, v); if (!s) return; if (navigator.vibrate) navigator.vibrate(12); if (kind === "done") tickStep(l, v, s); else setStep(l, v, s, { due: addDays(1) }, `${s.t}: tomorrow`); }
 
+// Nobody types a new client here. The clients are the Active businesses of the Sales pipeline, so + lets you pick one of those, or takes you to the pipeline
+function pickClient(name, v) {
+  const l = clientsIn(name, v).sort((a, b) => a.name.localeCompare(b.name));
+  ask(`${v.name}: pick a client`, l.map(x => ({ label: x.name, sub: onHold(x, v) ? "On hold" : nextStep(x, v) ? `${doneCount(x, v)} done` : "Finished", run: () => openLead(x.id) })));
+  Object.assign(S.ask, { note: `${l.length ? "These are the Active businesses in your Sales pipeline. They are all here already." : "No business is Active yet."} To add another one, move it to Active in the Sales pipeline.`, foot: ["Open the Sales pipeline", () => { S.ptab = "pipe"; remember(); S.anim = "list"; render(); }] });
+  render(); if (!PHONE.matches) focusSheet();
+}
+
 // ---------- 1 open client ----------
 const viewNow = l => l && customOf(l.project).find(v => v.key === S.leadAs);
 const stepNow = (l, v) => stepsOf(l, v).find(s => s.id === S.stepSel) || nextStep(l, v) || stepsOf(l, v)[v.steps.length - 1];

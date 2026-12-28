@@ -105,10 +105,10 @@ function render() {
   else if (v.startsWith("p:")) main = projectView(v.slice(2));
   app.innerHTML = `<div class="layout">
     <aside class="side"><div class="brand"><i></i>My Tasks</div>
-      <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>/</kbd></button>
+      <button class="nv sfind" data-act="search">${ICON.search}<span>Search</span><kbd>${CMD} K</kbd></button>
       ${nav("work", "My Work", "work", S.tasks.filter(t => onList(t) || noDay(t)).length)}
       <div class="lab">Projects</div><div class="pjs">${S.projects.map(p => `<button class="pj ${v === "p:" + p.name ? "on" : ""}" data-view="p:${esc(p.name)}"><span>${p.news ? `<span class="dot news"></span>` : ""}${esc(p.name)}</span><em>${p.open || ""}</em></button>`).join("")}</div>
-      ${meBtn()}</aside>
+      ${keysBtn()}${meBtn()}</aside>
     <main class="main${S.anim === true ? " enter" : S.anim === "list" ? " swap" : ""}">${main}</main>
     <nav class="tabs">${nav("work", "My Work", "work")}${nav("projects", "Projects", "projects")}${nav("search", "Search", "search")}</nav>
   </div>${S.oq ? qPanel(qById(S.oq)) : S.open ? panel(task(S.open)) : S.adding ? addSheet() : S.menu ? menu() : S.pick ? pickSheet() : S.search ? searchSheet() : ""}${teamSheets()}${S.dayFor && task(S.dayFor) ? datePick(task(S.dayFor), true) : ""}`;
@@ -125,13 +125,14 @@ function render() {
   if (pjTop) $(".pjs").scrollTop = pjTop;
   if (restore) keepIn.forEach(([c, y]) => { const e = document.querySelector("." + c); if (e) e.scrollTop = y; });
   if ($("#sres")) $("#sres").scrollTop = S.sTop || 0;
+  if (S.search && S.view !== "search") drawHit();
   // A newly opened task, or one you just wrote on, shows the latest part of its story first
   if (sent || !keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
   dots.mount(); winDots.mount(); talkWatch(); notePlace(); keysBack();
 }
 
 function head(title, sub, back, plus, extra = "") {
-  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}${plus ? `<button class="addbtn" ${plus === "project" ? `data-ld="plus" aria-haspopup="menu" aria-label="Add"` : `data-act="add" aria-label="Add a task" title="New task (N)"`}>${pi("plus")}</button>` : ""}</header>`;
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}${plus ? `<button class="addbtn" ${plus === "project" ? `data-ld="plus" aria-label="Add" ${PHONE.matches ? "" : 'title="Add (N)"'}` : `data-act="add" aria-label="Add a task" ${PHONE.matches ? "" : 'title="New task (N)"'}`}>${pi("plus")}</button>` : ""}</header>`;
 }
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found || S.plan);
@@ -382,8 +383,13 @@ function match(fields, words) {
 const taskFields = t => [["", t.title], ["", t.project], ["", t.owner], ["", t.about], ["Your part", t.ask], ["Where it is", t.now], ["Next", t.next], ["Details", t.notes], ["Source", srcInfo(t).words], ["Chat", (t.msgs || []).map(m => m.text).join("\n")]];
 const newest = (a, b) => String(b.updated || "").localeCompare(String(a.updated || ""));
 const MAXHITS = 40;
+const projHit = (p, words) => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`;
 function searchResults() {
   const words = queryWords(S.sq || "");
+  if (S.onlyProj) { // the page you are on comes last, so Enter always takes you somewhere
+    const l = S.projects.filter(p => match([["", p.name]], words)), here = p => S.view === "p:" + p.name; l.sort((a, b) => here(a) - here(b));
+    return l.length ? `<div class="sec">Projects <span class="n">${l.length}</span></div><div class="list">${l.map(p => projHit(p, words)).join("")}</div>` : `<div class="empty"><b>No project found</b><span>Try fewer letters.</span></div>`;
+  }
   const list = (label, rows, cls = "") => rows.length ? `<div class="sec">${label} <span class="n">${rows.length}</span></div><div class="list ${cls}">${rows.slice(0, MAXHITS).join("")}</div>${rows.length > MAXHITS ? `<p class="dhint">Showing the first ${MAXHITS}. Add a word to narrow it down.</p>` : ""}` : "";
   if (!words.length) {
     const recent = S.tasks.filter(isOpen).sort(newest).slice(0, 6);
@@ -394,7 +400,7 @@ function searchResults() {
   const projects = S.projects.filter(p => match([["", p.name]], words));
   const questions = (S.questions || []).filter(q => !q.archived && match([["", q.text], ["", `Q${q.id}`], ["", q.asked_by], ["", q.answer], ["", q.context]], words));
   const files = S.projects.flatMap(p => (p.files || []).filter(x => match([["", x.title], ["", x.note]], words)).map(x => ({ ...x, project: p.name })));
-  const html = list("Projects", projects.map(p => `<button class="task fhit" data-view="p:${esc(p.name)}">${ICON.projects}<span class="body t">${mark(p.name, words)}</span><span class="due">${p.open || 0} open</span></button>`)) +
+  const html = list("Projects", projects.map(p => projHit(p, words))) +
     list("Open tasks", hits.filter(h => isOpen(h.t)).map(hitRow)) +
     list("On hold", hits.filter(h => h.t.status === "hold").map(hitRow)) +
     list("Questions", questions.map(qRow)) +
@@ -403,21 +409,22 @@ function searchResults() {
   return html || `<div class="empty"><b>Nothing found</b><span>Try fewer words or a different one.</span></div>`;
 }
 function searchSheet() {
-  return `<div class="veil sveil" data-act="close"><section class="panel spanel${S.fresh === true ? " opening" : ""}" role="dialog" aria-label="Search">
-    <div class="sbox">${ICON.search}<input id="sq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search tasks, people, projects…" aria-label="Search" value="${esc(S.sq || "")}"><button class="x" data-act="x" aria-label="Close search">×</button></div>
+  return `<div class="veil sveil" data-act="close"><section class="panel spanel${S.fresh === true ? " opening" : ""}" role="dialog" aria-label="${S.onlyProj ? "Go to a project" : "Search"}">
+    <div class="sbox">${ICON.search}<input id="sq" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${S.onlyProj ? "Go to a project…" : "Search tasks, people, projects…"}" aria-label="${S.onlyProj ? "Go to a project" : "Search"}" value="${esc(S.sq || "")}"><button class="x" data-act="x" aria-label="Close search">×</button></div>
     <div class="sres" id="sres">${searchResults()}</div></section></div>`;
 }
-function openSearch() {
+function openSearch(onlyProj = false) {
   if (PHONE.matches) return goSearch();
-  S.search = true; S.sq = ""; S.fresh = true; render();
+  S.search = true; S.onlyProj = onlyProj; S.sq = ""; S.hit = S.sTop = 0; S.fresh = true; render();
+  $("#sq").value = ""; // a redraw keeps what was typed, for example when ⌘B follows ⌘K
   $("#sq").focus(); // same tap, so the phone keyboard opens too
 }
+// 1 result is always selected, the top one first. Enter opens it; the arrows and the mouse move it
 const searchHits = () => [...document.querySelectorAll("#sres .task")];
-function pickHit(d) {
-  const all = searchHits(); if (!all.length) return;
-  const i = all.findIndex(x => x.classList.contains("sel")), n = Math.max(0, Math.min(all.length - 1, i + d));
-  all.forEach((x, k) => x.classList.toggle("sel", k === n)); all[n].scrollIntoView({ block: "nearest" });
-}
+function drawHit() { const all = searchHits(); S.hit = Math.max(0, Math.min(all.length - 1, S.hit || 0)); all.forEach((x, k) => x.classList.toggle("sel", k === S.hit)); return all[S.hit]; }
+function pickHit(d) { S.hit = (S.hit || 0) + d; const x = drawHit(); if (!x) return; if (S.hit) x.scrollIntoView({ block: "nearest" }); else $("#sres").scrollTop = 0; }
+let hitAt = "";
+document.addEventListener("mousemove", e => { const at = e.screenX + "," + e.screenY, x = at !== hitAt && e.target.closest && e.target.closest("#sres .task"); hitAt = at; if (x && !x.classList.contains("sel")) { S.hit = searchHits().indexOf(x); drawHit(); } }, { passive: true });
 
 // ---------- turn a prompt into tasks ----------
 const WD = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
@@ -905,17 +912,17 @@ document.addEventListener("change", e => {
   const sel = e.target.dataset.sel;
   if (sel === "pf") { S.pf = e.target.value; S.anim = "list"; return render(); }
   const f = e.target.dataset.f; if (f && S.open) update(S.open, { [f]: e.target.value }, { title: "Title changed", project: "Project changed", owner: "Person changed" }[f] || "Saved"); });
-document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; if (S.view === "search") { S.sIn = ""; return drawSearch(); } $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; return; }
+document.addEventListener("input", e => { if (e.target.id === "sq") { S.sq = e.target.value; if (S.view === "search") { S.sIn = ""; return drawSearch(); } $("#sres").innerHTML = searchResults(); $("#sres").scrollTop = 0; S.hit = 0; drawHit(); return; }
   if (e.target.id === "dq") { S.dq = e.target.value; $("#dres").innerHTML = doneResults(); return; }
   if (e.target.id === "qans") { const was = S.qdraft; S.qdraft = e.target.value; if (was == null || (was === qById(S.oq).answer) !== (S.qdraft === qById(S.oq).answer)) render(); return; } if (e.target.id === "draft" || e.target.id === "pdraft" || e.target.id === "nt") { S[e.target.id] = e.target.value; if (e.target.id !== "pdraft") keepWords(e.target.id === "nt" ? "nt" : S.open, e.target.value); e.target.style.height = "auto"; e.target.style.height = Math.min(e.target.scrollHeight, 160) + "px"; }
   if (e.target.id === "f-title") fitTitle(e.target); else if (e.target.closest && e.target.closest(".pchip") && e.target.type !== "date") fitChip(e.target); });
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && S.dayFor) { S.dayFor = 0; render(); } else if (e.key === "Escape" && S.dpick) { S.dpick = false; render(); } else if (e.key === "Escape" && (S.oq || S.open || S.menu || S.adding || S.pick || S.search)) closeTask();
-  const typing = ["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName), busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.back || leadOpen();
-  if (S.authed && S.tasks && !busy && ((e.key === "/" && !typing) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k"))) { e.preventDefault(); return openSearch(); }
+  const busy = S.open || S.oq || S.menu || S.adding || S.pick || S.search || S.ask || S.share || S.tell || S.back || leadOpen();
+  if (S.authed && S.tasks && !busy && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); return openSearch(); }
   if (e.target.id === "sq" && !e.isComposing) {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); return pickHit(e.key === "ArrowDown" ? 1 : -1); }
-    if (e.key === "Enter") { e.preventDefault(); if (S.view === "search") { noteSearch(); return e.target.blur(); } const sel = $("#sres .task.sel"); if (sel) sel.click(); else if (matchMedia("(hover:hover)").matches && S.sq.trim() && searchHits()[0]) searchHits()[0].click(); else e.target.blur(); return; }
+    if (e.key === "Enter") { e.preventDefault(); if (S.view === "search") { noteSearch(); return e.target.blur(); } const sel = $("#sres .task.sel"); if (sel) sel.click(); else e.target.blur(); return; }
   }
   if (e.key === "Enter" && e.target.classList && e.target.classList.contains("task") && e.target.dataset.open) { e.preventDefault(); return e.target.click(); }
   if (S.open && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !["INPUT", "TEXTAREA", "SELECT"].includes((document.activeElement || {}).tagName)) { e.preventDefault(); stepTask(e.key === "ArrowRight" ? 1 : -1); }

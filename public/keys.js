@@ -1,28 +1,31 @@
 "use strict";
 // Laptop only: the profile button at the bottom left with its small menu, and every keyboard shortcut.
 // KEYS is the list people read, so a new shortcut needs a line there and a line in the code below.
-// Plain letters on purpose: they never clash with the browser or the Mac. Loaded before app.js; styles are at the end of laptop.css.
+// Plain letters on purpose, so they do not clash with the browser or the Mac. Only ⌘K and ⌘B (his pick) and ⌘Z use the command key. Loaded before app.js; styles are at the end of laptop.css.
 const MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent), CMD = MAC ? "⌘" : "Ctrl";
 const KEYS = [
-  ["Anywhere", "", [[["?"], "This list"], [["/"], "Search"], [["N"], "New task"], [["H"], "My Work"], [["J"], "Jump to a project"], [["←", "→"], "The tab before or after"], [["V"], "Change the view: List, Board, Week"], [[CMD, "Z"], "Undo, while the Undo button shows"], [["Esc"], "Close or go back"]]],
+  ["Anywhere", "N adds what fits the tab you are on.", [[["?"], "Open shortcuts"], [[CMD, "K"], "Search"], [[CMD, "B"], "Go to a project"], [["N"], "New task, question or business"], [["H"], "My Work"], [["←", "→"], "The tab before or after"], [[CMD, "Z"], "Undo, while the Undo button shows"], [["Esc"], "Close or go back"]]],
   ["On a task", "Point at it with the mouse, reach it with ↑ ↓, or open it.", [[["↑", "↓"], "Move through the list"], [["Enter"], "Open"], [["D"], "Done or Approve"], [["T"], "Tomorrow"], [["C"], "Pick a date"], [["S"], "Status"], [["P"], "Priority"], [["W"], "Who does it"], [["M"], "Message Claude"], [["L"], "Copy the link"], [["⌫"], "Move to Trash, asks first"], [["←", "→"], "Task before or after, when 1 is open"], [[MAC ? "⌥" : "Alt", "↑", "↓"], "Move it up or down in your day"]]],
 ];
 
 // ---------- the profile button ----------
 const needsLook = () => ME_NAME === "Muhammad" && (connCount().ask || connCount().broken);
 const meBtn = () => `<button class="meb" data-me aria-haspopup="menu" aria-label="${esc(ME_NAME)}, your profile">${face(ME_NAME)}<b>${esc(ME_NAME)}</b>${needsLook() ? `<u class="nd" title="Connect Claude needs you"></u>` : ""}${pi("up")}</button>`;
+// Shortcuts stands right above it, marked New until this person opened the list once on this computer
+let keysNew = true; try { keysNew = !localStorage.getItem("mt.keys"); } catch (e) {}
+const keysBtn = () => `<button class="nv keysb" data-keys aria-label="Shortcuts">${pi("keys")}<span>Shortcuts${keysNew ? "<u>New</u>" : ""}</span><kbd>?</kbd></button>`;
 function meMenu(b) {
   const r = b.getBoundingClientRect(), his = ME_NAME === "Muhammad", cc = connCount();
   popMenu({ left: r.left, top: r.top, bottom: r.bottom }, [
-    ["keys", "Shortcuts", showKeys, "?"],
     ["link", "Connect Claude", () => openMenu(), his && cc.all ? `${needsLook() ? '<u class="nd"></u>' : ""}${cc.on} of ${cc.all}` : null],
     ...(his ? [["team", "Your team", () => openMenu("team"), (S.team || []).length || null]] : []),
     ["out", "Sign out", signOut]], "Your profile", `<div class="meh">${face(ME_NAME)}<p><b>${esc(ME_NAME)}</b><small>${his ? "This is your board" : "On Muhammad's board"}</small></p></div>`);
 }
-document.addEventListener("click", e => { const b = e.target.closest("[data-me]"); if (b) { e.stopImmediatePropagation(); meMenu(b); } });
+document.addEventListener("click", e => { if (e.target.closest("[data-keys]")) { e.stopImmediatePropagation(); return showKeys(); } const b = e.target.closest("[data-me]"); if (b) { e.stopImmediatePropagation(); meMenu(b); } });
 
 // ---------- the list of shortcuts ----------
 function showKeys() {
+  if (keysNew) { keysNew = false; try { localStorage.setItem("mt.keys", "1"); } catch (e) {} const u = $(".keysb u"); if (u) u.remove(); }
   closePop(); const v = document.createElement("div"); v.className = "popv shade";
   v.innerHTML = `<section class="keysp" role="dialog" aria-modal="true" aria-label="Shortcuts"><header><b>Shortcuts</b><button aria-label="Close">${pi("x")}</button></header><div>${KEYS.map(([name, hint, l]) => `<section><h3>${name}</h3>${hint ? `<p>${hint}</p>` : ""}<dl>${l.map(([k, what]) => `<div><dt>${what}</dt><dd>${k.map(x => `<kbd>${x}</kbd>`).join("")}</dd></div>`).join("")}</dl></section>`).join("")}</div></section>`;
   document.body.append(v); v.querySelector("button").focus({ preventScroll: true, focusVisible: false });
@@ -75,13 +78,8 @@ const TASKKEYS = {
   del(t, r) { if (!canRemove(t)) return toast("Only the person who made this task can remove it."); noteRow(r); askTrash(t.title, t.project, () => { if (S.open === t.id) closeTask(); removeTasks([t.id]); }); },
 };
 const PAGEKEYS = {
-  n: () => openAdd(),
+  n: () => newHere(),
   h: () => $(".side [data-view=work]").click(),
-  j() {
-    const at = $(".side .lab").getBoundingClientRect();
-    popMenu({ left: $(".side").getBoundingClientRect().right + 12, top: at.top, bottom: at.top }, S.projects.map(p => [S.view === "p:" + p.name ? "check" : "", p.name, () => { const b = [...document.querySelectorAll(".pj")].find(x => x.dataset.view === "p:" + p.name); if (b) b.click(); }, p.open || null]), "Jump to a project"); focusMenu();
-  },
-  v() { const l = [...document.querySelectorAll(".lays button")], i = l.findIndex(b => b.matches(".on")); if (l.length) l[(i + 1) % l.length].click(); },
 };
 function sideTab(d) {
   const l = [...(document.querySelector(".pdays,.ptabs,.pwtop .wseg") || { children: [] }).children].filter(b => b.matches("button")), i = l.findIndex(b => b.matches(".on,[aria-pressed=true]"));
@@ -109,10 +107,14 @@ function sheetKey(e, s) {
 
 // Letters on an Arabic (or any other) keyboard work by the place of the key
 const keyOf = e => { const k = e.key || ""; if (k === "؟") return "?"; if (k.length !== 1 || k.charCodeAt(0) < 128) return k.length === 1 ? k.toLowerCase() : k;
-  const c = (e.code || "").match(/^Key([A-Z])$/); return c ? c[1].toLowerCase() : e.code === "Slash" ? (e.shiftKey ? "?" : "/") : k; };
+  const c = (e.code || "").match(/^Key([A-Z])$/); return c ? c[1].toLowerCase() : e.code === "Slash" && e.shiftKey ? "?" : k; };
 document.addEventListener("keydown", e => {
   if (PHONE.matches || !S.tasks || !S.authed || e.isComposing || e.defaultPrevented) return;
   const k = keyOf(e), stop = () => { e.preventDefault(); e.stopImmediatePropagation(); }, pop = document.querySelector(".popv");
+  if ((MAC ? e.metaKey : e.ctrlKey) && (k === "k" || k === "b") && !e.shiftKey && !e.altKey) { // the search pop-up, and the same one with only projects
+    const over = document.querySelector(".veil,.solo"); if (pop || (over && !over.matches(".sveil"))) return;
+    stop(); return e.repeat || (over && !!S.onlyProj === (k === "b")) ? undefined : openSearch(k === "b");
+  }
   if (typing()) return;
   if ((MAC ? e.metaKey : e.ctrlKey) && k === "z" && !e.shiftKey && !e.altKey) { if (!pop && undoKey()) stop(); return; }
   if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -133,7 +135,6 @@ document.addEventListener("keydown", e => {
       to.focus({ preventScroll: true }); return to.scrollIntoView({ block: "nearest" });
     }
     if ((k === "ArrowLeft" || k === "ArrowRight") && !e.repeat) { if (sideTab(k === "ArrowRight" ? 1 : -1)) stop(); return; }
-    if (k === "/") { stop(); return openSearch(); }
     if (k === "Enter" && row && (row === document.activeElement || document.activeElement === document.body)) { stop(); return openRow(row); }
     if (PAGEKEYS[k]) { stop(); return e.repeat ? undefined : PAGEKEYS[k](); }
   }
