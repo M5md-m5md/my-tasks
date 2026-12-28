@@ -983,3 +983,11 @@ body:has(.ldo) .toast{z-index:55}
 
 .addj{display:flex;flex-wrap:wrap;gap:6px}
 .newq{display:grid;gap:10px}.newq textarea{resize:none;line-height:1.4}.asknote{margin:0 6px 10px}
+/* your own picture: the face, the row on a phone, and the pop-up to move and zoom it */
+.face.pic{background-size:cover;background-position:center}
+.mepic{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;margin-bottom:12px;text-align:start;color:var(--ink)}.mepic>.face{width:44px;height:44px;font-size:18px}.mepic span:not(.face){flex:1;min-width:0}.mepic b,.mepic small{display:block}.mepic b{font-size:16px;font-weight:600}.mepic small{font-size:13.5px;color:var(--dim)}.mepic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;color:var(--dim)}
+.picb{display:grid;justify-items:center;gap:20px;width:100%;max-width:340px;padding:24px 18px 18px;border-radius:24px;background:light-dark(#F7F9FA,#30343A);color:light-dark(#1B1E21,#EEF0F2);box-shadow:0 20px 50px -10px rgb(0 0 0/.5);animation:popm .16s cubic-bezier(.2,.8,.2,1)}
+.picb>b{font-size:18px;font-weight:600}.picbig{width:180px;height:180px;border-radius:50%;background-size:cover}.crop{width:240px;height:240px;border-radius:50%;touch-action:none;cursor:grab;box-shadow:0 0 0 2px #F2D04B}.crop:active{cursor:grabbing}.picb input{width:240px;height:28px;margin:0;accent-color:#F2D04B}
+.picb footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.picb button{min-height:48px;border-radius:16px;font-size:16px;font-weight:600;color:inherit;background:light-dark(rgba(20,25,30,.08),rgba(255,255,255,.1))}.picb .yes{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}
+.picb button:focus-visible{outline:2px solid light-dark(#1B1E21,#F2D04B);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.picb{animation:none}}
