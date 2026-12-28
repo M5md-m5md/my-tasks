@@ -13,6 +13,7 @@ import { leadsKit, leadTool, leadCall, LEAD_TOOLS, LEAD_HOW, LEAD_OLD_CHATS } fr
 import { stepsKit, stepCall, stepHow, STEP_TOOLS, STEP_HOW } from "./_steps.js";
 import { trashKit, goneMark, TRASH_TOOL } from "./_trash.js";
 import { talkKit, TALK_TOOLS } from "./_talk.js";
+import { picturesKit } from "./_pictures.js";
 
 const STATUSES = ["todo", "doing", "hold", "check", "done"];
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
@@ -584,6 +585,7 @@ async function listProjects(who = ME) {
 const leads = leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue, normLink, log, saveProject, listProjects, getProject, leadOf, oneAtATime, ME, goneMark: (l, by, p) => goneMark(by, peopleOf(p), same, now(), l.history && l.history[0] && same(l.history[0].by, by) && Date.now() - Date.parse(l.created) < 120e3) }); // api/_leads.js
 const trash = trashKit({ hall, UserError, same, clean, ME, projectMap, metaOf, canSeeProject, viewTask, save: (key, x) => redis("HSET", key, x.id, JSON.stringify(x)) }); // api/_trash.js
 const talk = talkKit({ redis, hall, UserError, same, clean, now, ME, projectMap, metaOf, canSeeProject, leadOf, log }); // api/_talk.js
+const pictures = picturesKit({ redis, UserError, same, log }); // api/_pictures.js
 const isTalkTool = name => TALK_TOOLS.some(x => x.name === name);
 // How many tasks still sit on old private lists. Only the number: what they are stays with the person
 async function privateCount() { const map = await projectMap(), n = {}; for (const t of await hall("mt:tasks")) { const p = metaOf(map, t.project); if (!t.archived && t.status !== "done" && leadOf(p) !== ME) n[leadOf(p)] = (n[leadOf(p)] || 0) + 1; } return { open_tasks_on_private_lists: n }; }
@@ -1079,8 +1081,10 @@ async function site(req, url, path) {
     if (path === "all" && req.method === "GET") {
       const mine = who === ME, team = mine ? await teamList() : [];
       const projects = await listProjects(who);
-      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), prefs: await myPrefs(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
+      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), prefs: await myPrefs(who), pics: await pictures.list(who, projects, mine), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
     }
+    if (path === "picture" && req.method === "POST") return Response.json(await pictures.save(who, (await req.json()).data)); // always your own
+    if ((m = path.match(/^pic\/([0-9a-f]{24})$/)) && req.method === "GET") return await pictures.show(m[1], await pictures.list(who, who === ME ? [] : await listProjects(who), who === ME));
     if (path === "prefs" && req.method === "POST") return Response.json(await setPrefs(who, await req.json()));
     if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
     // Moves several tasks at once: today's leftovers to tomorrow, and back with Undo
