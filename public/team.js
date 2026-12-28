@@ -46,12 +46,13 @@ function projectView(name) {
   const p = proj(name), ppl = peopleIn(name), joined = members(name), team = ppl.length > 1;
   const every = S.tasks.filter(t => t.project === name), count = f => every.filter(t => isOpen(t) && f(t)).length;
   const qs = projQs(name), qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
-  const pipe = hasPipe(name), asks = qs.length || isShared(name), cur = S.ptab === "pipe" && pipe ? "pipe" : S.ptab === "q" && asks ? "q" : "tasks";
+  const pipe = hasPipe(name), asks = qs.length || isShared(name), own = viewsOn(name), mine = own.find(v => "v:" + v.key === S.ptab), cur = mine ? S.ptab : S.ptab === "pipe" && pipe ? "pipe" : S.ptab === "q" && asks ? "q" : "tasks";
   const tab = (k, label, n) => `<button class="${cur === k ? "on" : ""}" data-ptab="${k}">${label}${n ? ` <em>${n}</em>` : ""}</button>`;
-  const tabs = asks || pipe ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}</div>` : "";
+  const tabs = asks || pipe || own.length ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}${own.map(v => tab("v:" + v.key, esc(v.name), openClients(name, v).length)).join("")}</div>` : "";
   const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
   const hd = head(name, "", "projects", "project", share) + tabs;
   if (cur === "q") return hd + questionsView(p, qs) + trashFold(name);
+  if (mine) return hd + stepView(name, mine); // steps.js
   if (cur === "pipe") return hd + pipeView(name) + trashFold(name); // pipeline.js
 
   if (S.person && !ppl.includes(S.person)) S.person = "";

@@ -36,9 +36,9 @@ function pipeView(name) {
 // Quick actions, the same from a swipe, a button under the mouse and a right-click: "done" = the next stage, "tmr" = follow up tomorrow
 const nextWord = l => NEXT_STAGE[l.stage] ? STAGE[NEXT_STAGE[l.stage]] : "";
 const leadQuick = l => `<div class="rq">${nextWord(l) ? `<button data-ld="next" data-id="${l.id}" tabindex="-1">${nextWord(l)}</button>` : ""}${l.stage === "rejected" ? "" : `<button data-ld="tmr" data-id="${l.id}" tabindex="-1">Follow up tomorrow</button>`}</div>`;
-const leadSwipe = (id, kind) => { const l = lead(id) || {}; return kind === "done" ? nextWord(l) : l.stage === "rejected" ? "" : "Follow up tomorrow"; };
+const leadSwipe = (id, kind) => { const l = lead(id) || {}, v = stepTab(); return v ? stepSwipe(l, v, kind) : kind === "done" ? nextWord(l) : l.stage === "rejected" ? "" : "Follow up tomorrow"; };
 function leadAct(id, kind) {
-  const l = lead(id); if (!l || !leadSwipe(id, kind)) return; if (navigator.vibrate) navigator.vibrate(12);
+  const l = lead(id), v = stepTab(); if (!l || !leadSwipe(id, kind)) return; if (v) return stepAct(l, v, kind); if (navigator.vibrate) navigator.vibrate(12);
   if (kind === "done") moveLead(id, NEXT_STAGE[l.stage]); else setFollow(id, addDays(1));
 }
 
@@ -78,6 +78,7 @@ function leadSheet(wrap) {
     const n = S.leadNew, f = (k, label, hint, mode) => `<label class="ldf"><span>${label}</span><input id="ln-${k}" data-ln="${k}" value="${esc(n[k])}" placeholder="${esc(hint)}" ${mode ? `inputmode="${mode}"` : ""} autocomplete="off" maxlength="120"></label>`;
     return wrap("New business", `<form id="lnew">${f("name", "Name", "Restaurant, shop…")}${LEADF.slice(0, 2).map(x => f(...x)).join("")}</form>`, `<div class="whogo"><button class="btn" form="lnew">Add</button></div>`);
   }
+  if (S.leadAs) return stepSheet(); // steps.js
   const l = lead(S.lead), fresh = LD.fresh ? " fresh opening" : "", title = `<textarea class="ttl" id="lf-name" data-lf="name" rows="1" maxlength="120" aria-label="Name" enterkeyhint="done">${esc(l.name)}</textarea>`, x = `<button class="ox" data-tm="shutx" aria-label="Close">${pi("x")}</button>`;
   if (PHONE.matches) return `<div class="veil op" data-tm="shut"><div class="stack"><section class="panel bare opn ldo${fresh}" role="dialog" aria-label="${esc(l.name)}"><div class="ohead"><span class="oq">${[l.kind, l.area].filter(Boolean).map(esc).join(", ")}</span>${x}</div>
     <div class="pleft obody"><p class="oproj"><span>${esc(l.project)}</span></p>${title}${lpart("ld-card", l)}${lpart("ld-who", l)}</div>
@@ -88,7 +89,7 @@ function leadSheet(wrap) {
     <div class="lfoot">${lpart("ld-main", l)}<button class="lmo" data-ld="more" aria-haspopup="menu" aria-label="More" title="More">${pi("more")}</button></div>${leadOver(l)}</div>
     <div class="pright"><div class="lchead"><b>${words ? "Comments" : "History"}</b>${x}</div><div class="pchat">${words || lpart("ld-hist", l)}</div></div></div></section></div></div>`;
 }
-const LSCROLL = ".ldo .pleft,.ldo .shb,.ldo .pchat";
+const LSCROLL = ".ldo .pleft,.ldo .slist,.ldo .shb,.ldo .pchat";
 function drawLead() { const y = [...document.querySelectorAll(LSCROLL)].map(e => [e.className, e.scrollTop]); render(); y.forEach(([c, t]) => { const e = [...document.querySelectorAll(LSCROLL)].find(x => x.className === c); if (e) e.scrollTop = t; }); fitLead(); }
 function fitLead() { const t = $("#lf-name"); if (!t) return; if (PHONE.matches) return fitTask(); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
 function leadShow(sheet, focus) { LD.sheet = sheet; LD.anim = !!sheet; drawLead(); LD.anim = false; const i = focus && $(focus); if (i) { i.focus(); if (i.tagName === "INPUT") i.select(); } }
@@ -101,7 +102,7 @@ async function updateLead(id, patch, msg, quiet) {
   draw(); if (msg) toast(msg, () => updateLead(id, back));
 }
 function putLead(l) { const i = S.leads.findIndex(x => x.id === l.id); if (i < 0) S.leads.push(l); else S.leads[i] = l; }
-const moveLead = (id, stage) => lead(id).stage !== stage && updateLead(id, { stage }, `${lead(id).name}: ${STAGE[stage]}`);
+const moveLead = (id, stage) => lead(id).stage !== stage && updateLead(id, { stage }, `${lead(id).name}: ${STAGE[stage]}${stage === "active" ? viewsOn(lead(id).project).map(v => `, now in ${v.name}`).join("") : ""}`);
 const setFollow = (id, d) => lead(id).follow !== d && updateLead(id, { follow: d }, d ? `Follow up ${prettyDue(d)}` : "No follow-up date");
 async function removeLead(l) {
   const again = () => { S.lastSig = null; return load(); };
@@ -109,8 +110,8 @@ async function removeLead(l) {
   try { await api(`leads/${l.id}`, "PATCH", { archived: true }); } catch (e) { return again(); }
   await again(); toast(`${l.name} moved to the Trash`, async () => { putLead(await api(`leads/${l.id}`, "PATCH", { archived: false })); render(); again(); });
 }
-function openLead(id) { S.lead = id; S.leadCal = LD.sheet = ""; LD.fresh = true; render(); LD.fresh = false; fitLead(); }
-function closeLead() { const a = document.activeElement; if (a && a.dataset && a.dataset.lf) a.blur(); S.lead = 0; S.leadNew = null; S.leadCal = LD.sheet = ""; } // leaving a box saves it
+function openLead(id) { S.lead = id; S.leadAs = (stepTab() || {}).key || ""; S.stepSel = ""; S.leadCal = LD.sheet = ""; LD.fresh = true; render(); LD.fresh = false; fitLead(); if (S.leadAs) seeSel(); }
+function closeLead() { const a = document.activeElement; if (a && a.dataset && a.dataset.lf) a.blur(); S.lead = 0; S.leadAs = ""; S.leadNew = null; S.leadCal = LD.sheet = ""; } // leaving a box saves it
 async function setPipe(name, on, msg) {
   const r = await api(`projects/${encodeURIComponent(name)}/view`, "POST", { view: "pipeline", on });
   S.projects = S.projects.map(p => p.name === r.project ? { ...p, views: r.views } : p);
@@ -126,10 +127,10 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.ld, id = +d.id, name = S.view.slice(2), l = lead(S.lead), r = el.getBoundingClientRect();
   if (k === "shut" && e.target !== el) return; e.stopImmediatePropagation();
   if (k === "plus") {
-    const on = hasPipe(name), here = on && S.ptab === "pipe";
+    const on = hasPipe(name), here = on && S.ptab === "pipe", own = stepTab();
     return popMenu({ left: r.right - 190, top: r.top, bottom: r.bottom + 4 }, [...(here ? [["person", "New business", newLead]] : []), ["check", "New task", openAdd], ["board", "New view", () =>
-      ask("New view", [{ label: "Sales pipeline", sub: on ? "Already a tab" : "Clients by stage", on, run: () => { if (!on) return setPipe(name, true, "Sales pipeline added"); S.ptab = "pipe"; remember(); render(); } }])],
-      ...(here && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => setPipe(name, false, "Tab removed. Its businesses are kept.")]] : [])], "Add");
+      ask("New view", [{ label: "Sales pipeline", sub: on ? "Already a tab" : "Clients by stage", on, run: () => { if (!on) return setPipe(name, true, "Sales pipeline added"); S.ptab = "pipe"; remember(); render(); } }, ...customOf(name).map(v => ({ label: v.name, sub: viewOn(name, v) ? "Already a tab" : "The steps of each active client", on: viewOn(name, v), run: () => { if (!viewOn(name, v)) return setCustom(name, v, true); S.ptab = "v:" + v.key; remember(); render(); } }))])],
+      ...(here && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => setPipe(name, false, "Tab removed. Its businesses are kept.")]] : []), ...(own && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => setCustom(name, own, false)]] : [])], "Add");
   }
   if (k === "open") return openLead(id);
   if (k === "next") return leadAct(id, "done");
@@ -151,7 +152,8 @@ document.addEventListener("click", async e => {
 // A right-click on a row or a card
 document.addEventListener("contextmenu", e => {
   const el = e.target.closest(".main [data-ld=open]"), l = el && lead(el.dataset.id); if (!l || PHONE.matches || e.pointerType === "touch") return;
-  e.preventDefault(); const at = { left: e.clientX, top: e.clientY, bottom: e.clientY };
+  e.preventDefault(); const at = { left: e.clientX, top: e.clientY, bottom: e.clientY }, v = stepTab();
+  if (v) return popMenu(at, [["text", "Open", () => openLead(l.id)], ...(stepSwipe(l, v, "done") ? [["check", `${nextStep(l, v).t} is done`, () => stepAct(l, v, "done")]] : []), ["clock", onHold(l, v) ? "Take off hold" : "Put on hold", () => setHold(l, v, !onHold(l, v))]], l.name);
   popMenu(at, [["text", "Open", () => openLead(l.id)], ["go", "Stage", () => popMenu(at, stageItems(l), "Stage")], ["cal", "Follow up", () => popMenu(at, dayItems(l), "Follow up")], ["bin", "Remove", () => removeLead(l)]], l.name);
 });
 document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.ln; if (k && S.leadNew) S.leadNew[k] = e.target.value; if (e.target.id === "lf-name") fitLead(); });
