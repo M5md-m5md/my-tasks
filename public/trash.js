@@ -2,7 +2,7 @@
 // The Trash of a project, and the cards on top of My Work: someone tagged you, or something was removed.
 // Nothing is deleted for good. The rules live in api/_trash.js and api/_talk.js. Loaded before app.js; styles are at the end of app.css.
 const trashIn = name => (S.trash || []).filter(x => x.project === name);
-const KIND = { task: ["task", "tasks"], lead: ["lead", "leads"], question: ["question", "questions"] };
+const KIND = { task: ["task", "tasks"], lead: ["business", "businesses"], question: ["question", "questions"] };
 const byName = n => n === ME_NAME ? "you" : n === "Claude" ? "your Claude" : n;
 const trashRow = (x, where) => `<div class="task fixed trow"><div class="body"><div class="t"><span class="tt">${esc(x.title)}</span></div><div class="fsub">${where ? esc(x.project) + ". " : x.kind === "task" ? "" : KIND[x.kind][0][0].toUpperCase() + KIND[x.kind][0].slice(1) + ". "}Removed by ${esc(byName(x.by))}, ${ago(x.at)}</div></div><button class="tg" data-tr="back" data-kind="${x.kind}" data-id="${x.id}" aria-label="Restore ${esc(x.title)}">Restore</button></div>`;
 // At the end of the project page. Closed until you tap it

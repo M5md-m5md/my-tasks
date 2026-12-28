@@ -1,12 +1,12 @@
 "use strict";
 // Comments on a task or a lead: everyone in the project reads them, and @Name puts them on top of that person's My Work.
 // The chat with Claude is something else and stays private; the two never share a page. Rules: api/_talk.js.
-// Other pages use: talkBox(on, id) = the whole block for a sheet, talkCount(on, id) = a small number for a row.
+// Other pages use: talkBox(on, id) = the whole block for a sheet, talkCount(on, id) = how many.
 PI.at = '<path d="M20 12a8 8 0 1 0-3.2 6.4M20 12v1.500a2.500 2.500 0 0 1-5 0V8.500"/><circle cx="12" cy="12" r="3.400"/>';
 PI.talk = '<path d="M5 5.500h14a1.500 1.500 0 0 1 1.500 1.500v8.500a1.500 1.500 0 0 1-1.500 1.500h-7L7.500 20.500V17H5a1.500 1.500 0 0 1-1.500-1.500V7A1.500 1.500 0 0 1 5 5.500z"/>';
 const talkThing = (on, id) => on === "lead" ? (S.leads || []).find(l => l.id === +id) : task(id);
 const talkOf = (on, id) => (S.comments || []).filter(c => c.on === on && c.of === +id);
-const talkCount = (on, id) => { const n = talkOf(on, id).length; return n ? `<span class="tkc" title="${n} comment${n > 1 ? "s" : ""}">${pi("talk")}${n}</span>` : ""; };
+const talkCount = (on, id) => talkOf(on, id).length;
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 // The names that were tagged stand out
 const talkText = c => { const l = [...c.tags].sort((a, b) => b.length - a.length).map(n => reEsc(esc(n))); const h = linkify(esc(c.text)).replace(/\n/g, "<br>"); return l.length ? h.replace(new RegExp(`@(${l.join("|")})`, "gi"), "<b class=\"tkn\">@$1</b>") : h; };
@@ -19,7 +19,7 @@ const talkForm = (on, id) => `<form class="composer tkf" id="talkf" data-on="${o
 const talkNone = `<p class="tk0">No comments yet. Type @ to tag someone.</p>`;
 // Inside a task: a page on the phone, the right side on a laptop
 const talkPage = t => `<div class="pchat"><div class="thread">${talkList("task", t.id) || talkNone}</div></div>${talkForm("task", t.id)}`;
-const talkBox = (on, id) => { const x = talkThing(on, id); return x ? `<small class="ldl">Comments</small><div class="tkb"><p class="tkw">${talkWho(x.project)}</p>${talkList(on, id)}${talkForm(on, id)}</div>` : ""; };
+const talkBox = (on, id) => { const x = talkThing(on, id); return x ? `<div class="tkb"><p class="tkw">${talkWho(x.project)}</p>${talkList(on, id) || talkNone}${talkForm(on, id)}</div>` : ""; };
 const talkBtn = t => { const l = talkOf("task", t.id); return `<button class="tno tko" data-tk="show" aria-label="Comments, ${l.length}">${pi("talk")}${l.length || "Comment"}${l.some(c => c.note) ? '<u class="nd"></u>' : ""}</button>`; };
 
 // What you look at now counts as read. Called after every render
@@ -30,7 +30,7 @@ function talkWatch() {
 function openTalk(on, id) {
   const x = talkThing(on, id); if (!x) return;
   if (on === "task") { S.seq = [x.id]; openTask(x.id); return mShow({ pg: "talk" }); }
-  S.view = "p:" + x.project; S.ptab = "pipe"; S.lead = x.id; S.leadCal = ""; render(); if (typeof fitLead === "function") fitLead(); const b = $(".tkb"); if (b) b.scrollIntoView({ block: "center" });
+  S.view = "p:" + x.project; S.ptab = "pipe"; openLead(x.id); if (PHONE.matches) leadShow("talk"); // pipeline.js; a laptop always shows them
 }
 async function talkOff(id, off) { try { await api(`comments/${id}`, "PATCH", { off }); } catch (e) { return; } S.lastSig = null; await load(); }
 

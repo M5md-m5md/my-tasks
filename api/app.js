@@ -9,7 +9,7 @@ import { tasks as seedTasks, projects as seedProjects } from "./_seed.js";
 import { findSame } from "./_same.js";
 import { findRelated } from "./_related.js";
 import { lock, unlock, readAll, writeAll } from "./_backup.js";
-import { leadsKit, leadTool, LEAD_TOOLS, LEAD_HOW } from "./_leads.js";
+import { leadsKit, leadTool, leadCall, LEAD_TOOLS, LEAD_HOW, LEAD_OLD_CHATS } from "./_leads.js";
 import { trashKit, goneMark, TRASH_TOOL } from "./_trash.js";
 import { talkKit, TALK_TOOLS } from "./_talk.js";
 
@@ -573,7 +573,7 @@ const talk = talkKit({ redis, hall, UserError, same, clean, now, ME, projectMap,
 const isTalkTool = name => TALK_TOOLS.some(x => x.name === name);
 // How many tasks still sit on old private lists. Only the number: what they are stays with the person
 async function privateCount() { const map = await projectMap(), n = {}; for (const t of await hall("mt:tasks")) { const p = metaOf(map, t.project); if (!t.archived && t.status !== "done" && leadOf(p) !== ME) n[leadOf(p)] = (n[leadOf(p)] || 0) + 1; } return { open_tasks_on_private_lists: n }; }
-const isLeadTool = name => LEAD_TOOLS.some(x => x.name === name);
+const pipeHow = p => (p.views || []).includes("pipeline") ? { pipeline: LEAD_OLD_CHATS } : {};
 
 // ---------- shared questions (the team asks, Muhammad answers, answers go to the master) ----------
 // Stored in Redis hash mt:questions (id -> JSON). Statuses: open, discussing, answered, saved (= saved in master).
@@ -859,7 +859,7 @@ const TOOLS = [
 const INSTRUCTIONS = `Muhammad's work board: every task across all his projects, used by Claude chats in any project as his personal assistant. Muhammad does not type tasks himself: after a meeting or a brainstorm, add the action items with add_tasks (project, about, due date and owner when known). Tasks with an owner other than Muhammad are ones he is following up on: track their due dates and remind him. Statuses: todo, doing, hold (On hold), check (finished, waiting for his OK), done (only after he approves). When work is paused, set status hold, say in now why and until when, clear the old due date, clear ask unless he must still decide something, and don't chase it; when it starts again, set it back to todo or doing. Keep each project's roadmap (set_roadmap) and key links (add_file) current. Muhammad is not technical. Every task card must answer at a glance: where it is (now), what he must check or decide (ask), what happens next (next). Use plain words: no variable names, IDs, deploy codes or jargon; say what it means for him. Every task records where it came from: always set source_text (the exact words that started it), source_chat (the Claude project and chat name, or the meeting) and source (the link, when you have one). Muhammad opens the Source section of a task to see this. When a task moves to check, set link to the finished work, so he can open it from the task before he approves. Muhammad never types Details himself: they are a short summary of the task that you write and keep current. Write details, about and replies in the Majlis voice: the point in the first line; one idea per line; short sentences (25 words or fewer) in active voice and simple present or past tense; common words, no greetings, filler, idioms or slang; always the word \"task\"; numbers as digits, dates as \"Thu 17 Dec\", times as \"2:00 PM\"; make any ask obvious, and put its deadline in due, never in the words, so a task has 1 date; bring a fix with every problem. When you add tasks, give each a notes summary (what it is, why, who). Keep each task's details current: whenever you learn something about a task (background, decisions, who's involved, links, what's left), save it with add_note or notes, so any chat can answer questions about it later; read get_task before answering about a task. When you work on a task, post a short update with reply_on_task. Each morning, write a short brief with set_brief. The site compares every new task with all tasks, open, on hold, in check, done and removed. If add_tasks answers not_added, never reword the title to get past it: update the task that is there, or reopen it if the work is needed again. When something is finished, sent or decided, look at every open task it touches, not only the main one. If an answer holds related, handle each task in it before you go on: fix its lines, or say with look_again why it is still right. Fix facts yourself; merging, removing, a new deadline and done are his. Each task has a priority: high, medium (the normal one) or low. Set it when you add a task only if it is clearly high or low. Muhammad can also drag the tasks of today or a later day into his own order: list_tasks shows it as place_today or place_that_day. When suggesting what to do first, follow place_today, then priority. When he asks for a nudge on someone else's task, draft a polite follow-up message he can send himself (never send it). Notes are locked per project: read and answer only the notes of the project this chat looks after, with its own code (see inbox). If the site refuses, stop and tell Muhammad; never look for another way in. Check inbox for messages he left on tasks and for whole-project updates (one message covering many tasks: apply them with update_tasks/add_tasks, then reply_on_project with what changed). Colleagues can also add their own tasks in projects he shares: giver says who gave a task. A task whose owner and giver are both a colleague is their own work, so don't chase it unless he asks. Use steps for a task with several parts, after when it can't start before another task is done, and repeat for daily, weekly or monthly work. Dates are Dubai time (UTC+4). ${LEAD_HOW}`;
 async function runTool(name, a = {}) {
   const who = "Claude";
-  if (isLeadTool(name)) return leadTool(leads, ME, who, name, a);
+  const onLead = leadCall(name, a); if (onLead) return leadTool(leads, ME, who, ...onLead);
   if (name === "list_tasks") { const t = await listTasks(a), { days } = await dayOrder(ME), now = dubaiDay(), place = x => (days[x.due] || []).indexOf(x.id) + 1; return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, tell, ...x }) => ({ ...x, ...(place(x) ? { [x.due === now ? "place_today" : "place_that_day"]: place(x) } : {}), has_details: !!notes, messages: (msgs || []).length })) }; }
   if (name === "get_task") { const t = viewTask(await seeTask(ME, a.id), ME); return { notes: "", history: [{ at: t.created, by: t.by, text: "Created" }], ...hideNote(t, await keyRing(a.code)) }; }
   if (name === "list_trash") return trash.tool(ME, a);
@@ -904,7 +904,7 @@ async function runTool(name, a = {}) {
   if (name === "reply_on_task") { const o = await seeTask(ME, a.id); if (o.waiting) await guardNote(o, o.project, await keyRing(a.code), "Muhammad's note on this task"); }
   if (name === "reply_on_task") { let t = await postMessage(ME, a.id, a.text, {}, who); if (a.status || a.note || a.now != null || a.ask != null || a.next != null || a.link != null) t = await updateTask(ME, a.id, { ...(a.status ? { status: a.status } : {}), ...(a.note ? { add_note: a.note } : {}), ...(a.now != null ? { now: a.now } : {}), ...(a.ask != null ? { ask: a.ask } : {}), ...(a.next != null ? { next: a.next } : {}), ...(a.link != null ? { link: a.link } : {}) }, who); return withRelated({ id: t.id, status: t.status, messages: t.msgs.length }, [t.id]); }
   if (name === "list_projects" && a.private_lists) return privateCount();
-  if (name === "list_projects") { const ring = await keyRing(a.code), ps = await listProjects(), { conn } = await locksPublic(ps); return ps.map(p => { const c = conn[lcp(p.name)]; return { ...hideNote(p, ring), connected: c.on, ...(c.on ? {} : { not_connected_because: c.why }), last_check: c.last }; }); }
+  if (name === "list_projects") { const ring = await keyRing(a.code), ps = await listProjects(), { conn } = await locksPublic(ps); return ps.map(p => { const c = conn[lcp(p.name)]; return { ...hideNote(p, ring), ...pipeHow(p), connected: c.on, ...(c.on ? {} : { not_connected_because: c.why }), last_check: c.last }; }); }
   if (name === "set_brief") { const b = { text: clean(a.text, 400), day: dubaiDay(), at: now() }; await redis("HSET", "mt:meta", "brief", JSON.stringify(b)); return b; }
   if (name === "set_roadmap") {
     const p = await hisProject(a.project);
@@ -929,7 +929,7 @@ async function runTool(name, a = {}) {
   throw new UserError(`Unknown tool ${name}.`);
 }
 async function runTeamTool(m, name, a = {}) {
-  if (isLeadTool(name)) return leadTool(leads, m.name, m.name, name, a);
+  const onLead = leadCall(name, a); if (onLead) return leadTool(leads, m.name, m.name, ...onLead);
   if (name === "list_trash") return trash.tool(m.name, a);
   if (isTalkTool(name)) return talk.tool(m.name, name, a);
   const allowed = m.projects.map(p => p.toLowerCase());
@@ -940,7 +940,7 @@ async function runTeamTool(m, name, a = {}) {
   if (name === "list_projects") {
     const qs = await allQ(), seen = await listProjects(m.name), names = [...new Set([...seen.map(p => p.name), ...m.projects.filter(p => !seen.some(x => same(x.name, p)))])];
     return names.map(n => { const p = seen.find(x => x.name === n), q = allowed.includes(n.toLowerCase()) ? qs.filter(x => same(x.project, n)) : null;
-      return { name: n, tasks_shared: !!p, ...(p ? { roadmap: p.roadmap, people: [p.lead, ...p.members], open: p.open, on_hold: p.on_hold, views: p.views } : {}), ...(q ? { questions: Object.fromEntries(QSTATUS.map(s => [QWORD[s], q.filter(x => x.status === s).length])) } : {}) }; });
+      return { name: n, tasks_shared: !!p, ...(p ? { roadmap: p.roadmap, people: [p.lead, ...p.members], open: p.open, on_hold: p.on_hold, views: p.views, ...pipeHow(p) } : {}), ...(q ? { questions: Object.fromEntries(QSTATUS.map(s => [QWORD[s], q.filter(x => x.status === s).length])) } : {}) }; });
   }
   if (name === "list_tasks") { const t = await listTasks(a, m.name); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, ...x }) => ({ ...x, can_remove: canRemoveTask(m.name, { maker }), has_details: !!notes })) }; }
   if (name === "get_task") return viewTask(await seeTask(m.name, a.id), m.name);
