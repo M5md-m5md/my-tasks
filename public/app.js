@@ -218,43 +218,12 @@ function progress() {
 function workView() {
   if (S.plan) return planView();
   if (PHONE.matches) return phoneWork();
-  const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
+  const { todo, today, rest } = workParts(), ok = undated();
   return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
-    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))), waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))));
+    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))));
 }
-// Right-hand column on wide laptop screens (1180px and wider)
-const wide = (main, side = "") => window.LOOK === "b" && side ? `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>` : `<div class="wcol">${main}</div>`;
-// Today and tomorrow always show; the other days only when something is due. A click opens that part of My Work.
-function weekCard(list, clickable) {
-  const open = list.filter(t => isOpen(t) && (t.status !== "check" || placed(t))), n = f => open.filter(f).length;
-  const late = n(t => t.due && t.due < addDays(0)), days = [...Array(7)].map((_, k) => [addDays(k), n(t => t.due === addDays(k)), k]);
-  const max = Math.max(1, late, ...days.map(x => x[1])), free = days.filter(([, c, k]) => k > 1 && !c).length;
-  const dayRow = (label, c, key, cls = "") => { const go = clickable && c; return `<${go ? `button data-pw="goto" data-k="${key}"` : "div"} class="srow ${cls} ${c ? "" : "free"}"><span class="sl">${label}</span>${c ? `<span class="sbar"><i style="width:${Math.max(10, c / max * 100)}%"></i></span><em>${c}</em>` : `<span class="sfree">Free</span>`}</${go ? "button" : "div"}>`; };
-  return `<section class="scard"><div class="sh">Next 7 days</div><div class="slist">${(late ? dayRow("Late", late, "late", "late") : "") + days.filter(([, c, k]) => k < 2 || c).map(([d, c, k]) => dayRow(k === 0 ? "Today" : k === 1 ? "Tomorrow" : prettyDue(d), c, k ? "soon" : "today")).join("")}${free ? `<p class="srest">${free === 5 ? "The 5 days after are free." : `The other ${free > 1 ? `${free} days are` : "day is"} free.`}</p>` : ""}</div></section>`;
-}
-function doneCard(d) {
-  return `<section class="scard"><div class="sh">Done this week${d.list.length ? `<button class="smore" data-act="wins" aria-expanded="${!!S.showWins}">${S.showWins ? "Hide" : `See ${d.week}`}</button>` : ""}</div>${weekBars(S.tasks.filter(t => isMine(t) && inPf(t)))}${S.showWins && d.list.length ? `<div class="slist dlist">${d.list.map(t => `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b></button>`).join("")}</div>` : ""}</section>`;
-}
-function waitCard(theirs) {
-  if (!theirs.length) return "";
-  const list = [...theirs].sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
-  return `<section class="scard"><div class="sh">Waiting on others <button class="smore" data-view="waiting">See all ${list.length}</button></div><div class="slist">${list.slice(0, 4).map(t => { const lt = t.due && t.due < addDays(0); return `<button class="sitem" data-open="${t.id}"><b>${esc(t.title)}</b><small class="${lt ? "late" : ""}">${esc(t.owner)}${t.due ? ` · ${lt ? "late, " : ""}${prettyDue(t.due)}` : ""}</small></button>`; }).join("")}</div></section>`;
-}
-function peopleCard(list, jump) {
-  const ppl = [...new Set(list.flatMap(others))].map(o => { const r = list.filter(t => hasOwner(t, o)); return [o, r.length, r.filter(t => t.due && t.due < addDays(0)).length]; }).sort((a, b) => b[2] - a[2] || b[1] - a[1]);
-  if (!ppl.length) return "";
-  return `<section class="scard"><div class="sh">People</div><div class="slist">${ppl.map(([o, n, l]) => `<${jump ? `button data-pw="jump" data-k="${esc(o)}"` : "div"} class="sperson"><span class="av">${esc(o.slice(0, 1).toUpperCase())}</span><b>${esc(o)}</b><small>${n} open${l ? ` · <span class="late">${l} late</span>` : ""}</small></${jump ? "button" : "div"}>`).join("")}</div></section>`;
-}
-function progressCard(all) {
-  const done = all.filter(t => t.status === "done").length, check = all.filter(t => t.status === "check").length, open = all.filter(isOpen).length, held = all.length - done - open;
-  const pct = done + open ? Math.round(done / (done + open) * 100) : 0;
-  return `<section class="scard"><div class="sh">Progress</div><div class="spro"><b>${pct}%</b><small>${done} done · ${open} open${check ? ` · ${check} to check` : ""}${held ? ` · ${held} on hold` : ""}</small><div class="sbar big"><i style="width:${pct}%"></i></div></div></section>`;
-}
-function filesCard(p) {
-  const f = p.files || [];
-  if (!f.length) return "";
-  return `<section class="scard"><div class="sh">Files</div><div class="slist">${f.map(x => `<a class="sitem" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b>${x.note ? `<small>${esc(x.note)}</small>` : ""}</a>`).join("")}</div></section>`;
-}
+// Every page is 1 column
+const wide = main => `<div class="wcol">${main}</div>`;
 // Paused tasks: one folded line under the open list, with Reopen on each row
 function holdFold(list, opts = {}) {
   const held = list.filter(t => t.status === "hold").sort(newest);
@@ -325,20 +294,6 @@ function questionsView(p, qs) {
     sec("open", "Open", "Say “check Majlis questions” to Claude. Answer by number, like “3 yes, 5 let's brainstorm”.") + sec("discussing", "Discussing") + sec("answered", "Answered", "Claude writes these into the master plan next.") +
     (saved.length ? `<div class="sec">Saved in master <span class="n">${saved.length}</span></div><div class="list">${S.showSaved ? saved.map(qRow).join("") : ""}<button class="more" data-act="saved">${S.showSaved ? "Hide" : "Show"} saved</button></div>` : "");
   return wide(main);
-}
-function qCountCard(qs) {
-  const n = s => qs.filter(q => q.status === s).length;
-  return `<section class="scard"><div class="sh">Questions</div><div class="slist">${["open", "discussing", "answered", "saved"].map(s => `<div class="srow ${n(s) ? "" : "free"}"><span class="sl">${QWORD[s]}</span><em>${n(s)}</em></div>`).join("")}</div></section>`;
-}
-function qPeopleCard(qs) {
-  const ppl = [...new Set(qs.map(q => q.asked_by))].map(o => [o, qs.filter(q => q.asked_by === o && (q.status === "open" || q.status === "discussing")).length, qs.filter(q => q.asked_by === o).length]);
-  if (!ppl.length) return "";
-  return `<section class="scard"><div class="sh">Who asked</div><div class="slist">${ppl.map(([o, w, n]) => `<div class="sperson"><span class="av">${esc(o.slice(0, 1).toUpperCase())}</span><b>${esc(o)}</b><small>${n} asked${w ? ` · <span class="late">${w} waiting</span>` : ""}</small></div>`).join("")}</div></section>`;
-}
-function qHowCard(p) {
-  const team = (S.team || []).filter(m => m.projects.some(x => x.toLowerCase() === p.name.toLowerCase()));
-  return `<section class="scard"><div class="sh">How it works</div><div class="qhow"><p>1. The team asks through their own Claude.</p><p>2. You answer with Claude, by number.</p><p>3. Answers go into the master plan.</p>
-    <p class="dim">${team.length ? `Shared with ${team.map(m => esc(m.name) + (m.off ? " (off)" : "")).join(", ")}.` : "Not shared with anyone yet."} <button class="lnk" data-act="menu" data-cp="team">Team keys</button></p></div></section>`;
 }
 function qPanel(q) {
   if (!q) return "";

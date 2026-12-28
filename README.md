@@ -38,6 +38,7 @@ Then in any chat: "what's on my list?", "add a task to send the hotel list, proj
 
 - **Refresh** stays on the same page, tab, view and open task (kept in this browser tab for 5 minutes). A fresh open is still My Work.
 - **Back and Forward** in the browser go through the pages you opened.
+- **Just the list** (his choice, 28 Dec 2026): a laptop page is 1 column with no boxes beside it. Files is a button on top of a project, the roadmap is 1 line that opens, and whose tasks you see is 1 menu (`whose` in `public/team.js`).
 - **Default view:** "Make this my default" shows next to List, Board and Week while you look at another view than your own. It is saved per person (Redis `mt:prefs`, site address `prefs`), so colleagues keep theirs.
 
 ## Good to know

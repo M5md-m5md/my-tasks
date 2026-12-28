@@ -509,57 +509,16 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .ptop .pcrumb:empty{flex:1}
 @media (max-width:899px){.pchips{gap:6px}.pchip,button.pchip{padding:0 11px;gap:5px}}
 
-/* Wide laptop: right-hand column next to My Work */
-.wside{display:none}
-@media (min-width:1180px){
-  .main:has(.wgrid){max-width:1280px}
-  .wgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,360px);gap:28px;align-items:start}
-  .wside{display:grid;gap:16px;position:sticky;top:34px;max-height:calc(100vh - 68px);overflow:auto;scrollbar-width:none}
-}
-.scard{background:var(--card);border:1px solid var(--gline,var(--line));border-radius:24px;padding:16px 14px 10px}
 .sh{display:flex;align-items:center;justify-content:space-between;padding:0 6px 8px;font-size:15px;font-weight:650;color:var(--ink)}
-.smore{font-size:13px;font-weight:600;color:var(--dim)}
 .slist{display:grid}
-.srow{display:grid;grid-template-columns:86px 1fr 26px;align-items:center;gap:10px;padding:8px 6px;border-radius:12px;text-align:start;font-size:14px;color:var(--ink)}
-.srow .sl{font-weight:550}
-.srow .sbar{height:8px;border-radius:99px;background:var(--chip);overflow:hidden}
-.srow .sbar i{display:block;height:100%;border-radius:99px;background:var(--ink);opacity:.75}
-.srow em{font-style:normal;text-align:end;color:var(--dim);font-weight:600}
-.srow.late .sl,.srow.late em{color:var(--red,#d0453a)}.srow.late .sbar i{background:var(--red,#d0453a)}
-.srow.on{background:var(--chip)}
-.sitem{display:grid;gap:2px;padding:9px 6px;border-radius:12px;text-align:start;color:var(--ink);border-top:1px solid var(--line)}
-.slist .sitem:first-child{border-top:0}
-.sitem b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sitem small{font-size:12.5px;color:var(--dim)}.sitem small.late{color:var(--red,#d0453a)}
-.sitem .sq{font-size:13px;color:var(--dim);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-@media (hover:hover){.srow:hover,.sitem:hover{background:var(--chip)}.smore:hover{color:var(--ink)}}
-.main.enter .scard{animation:rise .5s cubic-bezier(.2,.8,.2,1) both;animation-delay:.1s}.main.enter .scard+.scard{animation-delay:.16s}.main.enter .scard+.scard+.scard{animation-delay:.22s}
 
-/* Next 7 days: cleaner rows, one highlight, free days are quiet */
-.srow{grid-template-columns:96px 1fr 22px;padding:9px 8px;border-radius:12px}
-.srow .sbar{background:transparent;height:6px}
-.srow .sbar i{opacity:.85}
-.srow.free{grid-template-columns:96px 1fr}
-.srow.free .sl{color:var(--dim);font-weight:500}
-.srow .sfree{justify-self:end;font-size:12.5px;color:var(--dim);opacity:.7}
-.srow.on{background:var(--chip)}
-.srow.on .sl{font-weight:700}
-.sitem{border-top:1px solid var(--line);border-radius:0}
-@media (hover:hover){.sitem:hover{border-radius:12px;border-top-color:transparent}.sitem:hover+.sitem{border-top-color:transparent}}
 
-/* Side cards: people, progress, files; quieter rows on wide screens */
-.sperson{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center;padding:8px 6px;border-radius:12px;text-align:start;color:var(--ink)}
-.sperson .av{grid-row:1/3;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--chip);font-size:13px;font-weight:700}
-.sperson b{font-size:14px;font-weight:600}.sperson small{font-size:12.5px;color:var(--dim)}.sperson .late{color:var(--red)}
-.spro{display:grid;gap:4px;padding:0 6px 8px}.spro b{font-size:34px;font-weight:300;letter-spacing:-.03em}.spro small{color:var(--dim);font-size:13px}
-.sbar.big{height:8px;border-radius:99px;background:var(--chip);overflow:hidden;margin-top:8px}.sbar.big i{display:block;height:100%;background:var(--ink);border-radius:99px}
-a.sitem{text-decoration:none}
 .due.nod{color:var(--dim);opacity:.7}
 .nudge{background:transparent;border:1px solid var(--line);color:var(--dim);font-weight:600}
 .nudge.busy{color:var(--ink)}
-@media (hover:hover){.sperson:hover{background:var(--chip)}.task .nudge:not(.busy){opacity:0;transition:opacity .15s}.task:hover .nudge{opacity:1}.nudge:hover{color:var(--ink);border-color:var(--dim)}}
+@media (hover:hover){.task .nudge:not(.busy){opacity:0;transition:opacity .15s}.task:hover .nudge{opacity:1}.nudge:hover{color:var(--ink);border-color:var(--dim)}}
 @media (min-width:900px){.pill{max-width:190px}}
-@media (min-width:1180px){.nowide{display:none}.wcol .road{margin-top:0}}
+@media (min-width:1180px){.wcol .road{margin-top:0}}
 @media (hover:hover){[data-theme=d] .list .task:hover{background:rgba(255,255,255,.05)}}
 [data-theme=d] .list .nudge{color:rgba(255,255,255,.82);border-color:rgba(255,255,255,.22)}
 @media (hover:hover){[data-theme=d] .list .nudge:hover{background:#F2D04B;border-color:#F2D04B;color:#1D2023}}
@@ -576,8 +535,6 @@ a.sitem{text-decoration:none}
 .qs.discussing{color:var(--blue);background:var(--bsoft)}
 .qs.answered{color:var(--green);background:var(--gsoft)}
 .qh{margin:-2px 4px 8px}
-.qhow p{margin:0 0 6px;font-size:13.5px;line-height:1.4;color:var(--ink)}
-.qhow p.dim{color:var(--dim);margin-top:10px}
 .lnk{font:inherit;font-weight:600;color:var(--ink);text-decoration:underline;text-underline-offset:2px;padding:0}
 .qpanel .qtext{font-size:18px;font-weight:600;line-height:1.4;margin:0}
 .qpanel .qctx{font-size:14px;line-height:1.45;margin:0;padding:10px 12px;border-radius:12px;background:var(--chip)}
@@ -866,7 +823,7 @@ a.sitem{text-decoration:none}
 .cpb{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--ink);min-height:44px;margin-inline-start:-6px;padding-inline:6px}.connect em{font-style:normal;margin-inline-start:auto}.cdot.warn{background:#F2D04B}
 .nd2{flex:none;width:11px;height:11px;border-radius:50%;border:2px solid var(--dim)}.nd2.ok{background:#3E9B62;border-color:#3E9B62}.nd2.shut{background:light-dark(#A23B2A,#F29C8C);border-color:light-dark(#A23B2A,#F29C8C)}.wide1{width:100%;min-height:48px;margin-top:6px}
 /* A long press on a button never selects its words or offers Copy. On a touch screen only real text can be copied: messages, notes, your part, and what you type. */
-button,.task,.sitem,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,.task,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 @media (hover:none){
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   input,textarea,.bub,.oask p,.otext p,.psum p,.srcbox,.qtext,.qctx{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}

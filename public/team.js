@@ -50,7 +50,7 @@ function projectView(name) {
   const tab = (k, label, n) => `<button class="${cur === k ? "on" : ""}" data-ptab="${k}">${label}${n ? ` <em>${n}</em>` : ""}</button>`;
   const tabs = asks || pipe || own.length ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}${own.map(v => tab("v:" + v.key, esc(v.name), openClients(name, v).length)).join("")}</div>` : "";
   const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
-  const nf = (p.files || []).length, files = !PHONE.matches && nf && window.LOOK !== "b" ? `<button class="shareb filesb" data-tm="files" aria-haspopup="menu">Files <em>${nf}</em></button>` : "";
+  const nf = (p.files || []).length, files = !PHONE.matches && nf ? `<button class="shareb filesb" data-tm="files" aria-haspopup="menu">Files <em>${nf}</em></button>` : "";
   const hd = head(name, "", "projects", "project", files + share) + tabs;
   if (cur === "q") return hd + questionsView(p, qs) + trashFold(name);
   if (mine) return hd + stepView(name, mine); // steps.js
@@ -79,7 +79,7 @@ function projectView(name) {
   const empty = S.scope === "none" ? `<div class="empty"><b>Every task has a person</b><span>Tasks with no person show here.</span></div>` : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`;
   return hd + wide(top + (main || empty) + holdFold(all, o) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") + trashFold(name) +
-    (PHONE.matches ? filesBlock(p) : ""), filesCard(p)) + selBar();
+    (PHONE.matches ? filesBlock(p) : "")) + selBar();
 }
 function mini(t, showFace) {
   const b = blocker(t), n = (t.steps || []).length, late = isOpen(t) && t.due && t.due < addDays(0);
