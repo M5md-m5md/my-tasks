@@ -367,6 +367,24 @@ function teamBlock() {
 const personActs = n => `<span class="teamacts"><button data-tm="newlink" data-n="${esc(n)}" aria-label="New link for ${esc(n)}">New link</button><button data-tm="gone" data-n="${esc(n)}" aria-label="Remove ${esc(n)}">Remove</button></span>`;
 async function setGone(n, gone) { await api(`team/${encodeURIComponent(n)}`, "PATCH", { gone }); await load(); }
 const keyBox = () => `<div class="newkey"><p class="meta"><b>The private link for ${esc(S.newKey.name)} is ready.</b> Copy this message and send it to ${esc(S.newKey.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="6" readonly>${esc(setupMessage(S.newKey))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`;
+// What a colleague's Claude is told, with the names of the projects this person sees
+function claudePrompt(name) {
+  const ps = S.projects.filter(p => leadOf(p.name) === "Muhammad" && (p.members || []).includes(name)), q = ps.map(p => `"${p.name}"`), many = q.length > 1, all = many ? andList(q) : q[0] || "the projects I can see";
+  const rules = [
+    `When I mention real work or finish a meeting, add the tasks to ${many ? "the project they belong to. If that isn't clear, ask me" : q[0] || "the right project"}. Give each one a clear title, an owner and a date. If you don't know the date, ask me.`,
+    "Before you add a task, check if it's already there. If it is, update it. Small parts of a task go in as steps, not as new tasks.",
+    "When I say something moved, update the task: where it is now and what happens next.",
+    "When work is finished, move it to Check, so Muhammad Albaloshi can approve it. Don't mark it done yourself.",
+    "Only change my own tasks.",
+    "If I need a decision from Muhammad Albaloshi, look in the questions list first. If it isn't there, add the question.",
+    ...(ps.some(p => hasPipe(p.name)) ? ["Businesses go in the Sales pipeline tab, not in the task list."] : []),
+    "Never add personal things. Keep everything short and in plain words."];
+  return `Use the My Tasks connector as my work board for ${all}, instead of monday.com.
+First, check that My Tasks is connected. If it isn't, stop and tell me. Then show me my open tasks, with late ones on top.
+From now on, in this project:
+${rules.map((r, i) => `${i + 1}. ${r}`).join("\n")}
+Please save these rules in this project, so every new chat follows them.`;
+}
 function setupMessage(m) {
   return `Hi ${m.name}, here is your access to My Tasks. Keep these links private. They work like a password.
 
@@ -379,8 +397,9 @@ In Claude: Settings > Connectors > Add custom connector.
 Name: My Tasks
 URL: ${m.url}
 
-3. Then paste this into a Claude chat:
-"Use the My Tasks connector as my work board. When I mention real work or finish a meeting, add my tasks and keep them current. When I need a decision or a fact only Muhammad can give, first look for an answer with list_questions, then ask it with add_question."`;
+3. Then paste everything below this line into your Claude project:
+
+${claudePrompt(m.name)}`;
 }
 
 // ---------- clicks, drag and keys ----------
