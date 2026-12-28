@@ -23,7 +23,7 @@ let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || 
 function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; S.prefs = d.prefs || {}; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me; if (!S.placed) { S.placed = true; openPlace(); }
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; S.prefs = { ...d.prefs, ...(S.folding ? { fold: S.prefs.fold } : {}) }; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me; if (!S.placed) { S.placed = true; openPlace(); }
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); openWanted(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -131,8 +131,8 @@ function render() {
   dots.mount(); winDots.mount(); talkWatch(); notePlace(); keysBack();
 }
 
-function head(title, sub, back, plus, extra = "") {
-  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}${plus ? `<button class="addbtn" ${plus === "project" ? `data-ld="plus" aria-label="Add" ${PHONE.matches ? "" : 'title="Add (N)"'}` : `data-act="add" aria-label="Add a task" ${PHONE.matches ? "" : 'title="New task (N)"'}`}>${pi("plus")}</button>` : ""}</header>`;
+function head(title, sub, back, plus, extra = "", last = "") {
+  return `<header class="vh">${back ? `<button class="back" data-view="${back}" aria-label="Back">${ICON.back}</button>` : ""}<div class="vt"><h2>${esc(title)}</h2>${sub ? `<small>${sub}</small>` : ""}</div>${extra}${plus ? `<button class="addbtn" ${plus === "project" ? `data-ld="plus" aria-label="Add" ${PHONE.matches ? "" : 'title="Add (N)"'}` : `data-act="add" aria-label="Add a task" ${PHONE.matches ? "" : 'title="New task (N)"'}`}>${pi("plus")}</button>` : ""}${last}</header>`;
 }
 function row(t, opts = {}) {
   const late = t.due && t.due < addDays(0) && isOpen(t), proj = !opts.noProject && (!S.pf || opts.found || S.plan);
@@ -141,9 +141,8 @@ function row(t, opts = {}) {
   const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
   const sub = opts.sub || (from && !PHONE.matches ? `From ${esc(from)}` : "") || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : twinOf(t) ? `Looks like “${esc(twinOf(t).title)}”` : "");
   const by = opts.by || (from && PHONE.matches) ? `<span class="by">From ${esc(opts.by || from)}</span>` : "";
-  const work = !(opts.card && planOf(t)) && (opts.work || (chk && !PHONE.matches)) && workLink(t) ? `<a class="rowork" data-pw="link" href="${esc(workLink(t))}" target="_blank" rel="noopener">${esc(linkName(workLink(t)))}</a>` : "";
   const label = chk || (opts.card === "work" && noDay(t)) ? `<span class="chk">Check</span>` : "";
-  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + label + work + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
+  const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + label + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
     t.repeat && t.status !== "done" ? `<span class="rmark" title="${REPEAT[t.repeat]}">↻</span>` : "",
     n && t.status !== "done" ? `<span class="rmark" title="Steps done">${t.steps.filter(x => x.done).length}/${n}</span>` : "",
     t.owner === NOBODY && isOpen(t) ? `<button class="tg take" data-tm="take" data-id="${t.id}">Take it</button><button class="tg" data-tm="give" data-id="${t.id}">Give</button>` : opts.face ? faces(t, "s") : "",
@@ -171,7 +170,7 @@ function bucketLabel(b) {
 function grouped(list, opts) {
   return BUCKETS.map(([b]) => {
     const own = b === "tomorrow" && list.every(t => isMine(t) || canApprove(t)), rows = own ? dueOn(addDays(1), list) : list.filter(t => bucket(t.due) === b); // tomorrow can be put in your own order, like today
-    return rows.length ? `<div class="sec ${b === "late" ? "late" : ""}">${bucketLabel(b)} <span class="n">${rows.length}</span>${own && S.view === "work" ? planBtnFor("Plan", 1) : ""}</div><div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b), ord: own && rows.length > 1 })).join("")}</div>` : "";
+    return rows.length ? sect(b, bucketLabel(b), rows, () => `<div class="list">${rows.map(t => row(t, { ...opts, showDue: !["today", "tomorrow", "nodate"].includes(b), ord: own && rows.length > 1 })).join("")}</div>`, b === "late" ? "late" : "", own && S.view === "work" ? planBtnFor("Plan", 1) : "") : "";
   }).join("");
 }
 const PICK = {};
@@ -219,7 +218,7 @@ function workView() {
   if (S.plan) return planView();
   if (PHONE.matches) return phoneWork();
   const { todo, today, rest } = workParts(), ok = undated();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + grouped(rest.filter(t => !isLate(t))) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))));
 }
 // Every page is 1 column
@@ -228,8 +227,10 @@ const wide = main => `<div class="wcol">${main}</div>`;
 function holdFold(list, opts = {}) {
   const held = list.filter(t => t.status === "hold").sort(newest);
   if (!held.length) return "";
+  const rows = () => `<div class="list">${held.map(t => row(t, { showDue: false, ...opts, sub: esc(t.owner) })).join("")}</div>`;
+  if (!PHONE.matches) return sect("hold", "On hold", held, rows);
   return `<button class="dfold hfold" data-act="hold"><span class="dck"></span>On hold <span class="n">${held.length}</span><i>${S.showHold ? "Hide" : "Show"}</i></button>
-    ${S.showHold ? `<div class="list">${held.map(t => row(t, { showDue: false, ...opts, sub: esc(t.owner) })).join("")}</div>` : ""}`;
+    ${S.showHold ? rows() : ""}`;
 }
 function projectsView() {
   const cc = connCount(), top = cc.ask || cc.broken, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-act="menu">${cc.on} of ${cc.all} connected to Claude${cc.ask ? ` <em>${cc.ask} waiting for you</em>` : ""}</button>` : "";

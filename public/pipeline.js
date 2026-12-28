@@ -28,10 +28,10 @@ function pipeView(name) {
   const line = (l, st) => `<div class="task ldr" role="button" tabindex="0" data-ld="open" data-id="${l.id}"><div class="body"><div class="t"><span class="tt">${esc(l.name)}</span></div></div>${PHONE.matches
     ? day(l) || `<span class="by">${esc(l.contact)}</span>` : `<span class="by">${st ? STAGE[l.stage] : esc(l.contact)}</span><span class="by val">${aed(l.value)}</span><span class="by day">${day(l)}</span>${leadQuick(l)}`}</div>`;
   const list = (l, st) => `<div class="list">${l.map(x => line(x, st)).join("")}</div>`;
-  const sec = (label, l, cls = "", st) => l.length ? `<div class="sec ${cls}">${label} <span class="n">${l.length}</span></div>${list(l, st)}` : "";
+  const sec = (k, label, l, cls = "", st) => l.length ? sect("pipe:" + k, label, l, () => list(l, st), cls) : "";
   const no = at("rejected");
-  return tools + `<div class="ldlist">${sec("Follow up", all.filter(followNow), "late", true)}${["contact", "contacted", "agreement", "active"].map(s => sec(STAGE[s], at(s).filter(l => !followNow(l)))).join("")}${
-    no.length ? `<button class="dfold lf" data-ld="no" aria-expanded="${!!S.showNo}">Rejected <span class="n">${no.length}</span><i>${S.showNo ? "Hide" : "Show"}</i></button>${S.showNo ? list(no) : ""}` : ""}</div>`;
+  return tools + `<div class="ldlist">${sec("follow", "Follow up", all.filter(followNow), "late", true)}${["contact", "contacted", "agreement", "active"].map(s => sec(s, STAGE[s], at(s).filter(l => !followNow(l)))).join("")}${
+    !PHONE.matches ? sec("rejected", "Rejected", no) : no.length ? `<button class="dfold lf" data-ld="no" aria-expanded="${!!S.showNo}">Rejected <span class="n">${no.length}</span><i>${S.showNo ? "Hide" : "Show"}</i></button>${S.showNo ? list(no) : ""}` : ""}</div>`;
 }
 // Quick actions, the same from a swipe, a button under the mouse and a right-click: "done" = the next stage, "tmr" = follow up tomorrow
 const nextWord = l => NEXT_STAGE[l.stage] ? STAGE[NEXT_STAGE[l.stage]] : "";
