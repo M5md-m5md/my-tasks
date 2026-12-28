@@ -86,6 +86,18 @@ function mNotes(t, edit) {
   const chat = newReply(t) ? mBtn("chat", `${pi("chat")}New reply`, "nrep") : t.waiting && !isGiven(t) ? mBtn("chat", `${pi("chat")}Waiting for Claude`, "nrep wait") : "";
   return `${wait && t.status !== "done" ? `<button class="snote" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}>${pi("clock")}<span>Waits for “${esc(wait.title)}”</span></button>` : ""}${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}${chat}`;
 }
+// The buttons at the bottom show what is set now, so nothing has to be opened just to see it.
+// The Give button shows who has the task, so you see at once that it is not yours. Your own tasks and tasks nobody has say Give.
+const shortName = n => { const [first, ...rest] = n.split(" "); return rest.length && first === ME_NAME.split(" ")[0] ? `${first[0]}. ${rest.join(" ")}` : first; };
+function mWho(t) {
+  const o = t.owner === NOBODY ? [] : others(t), btn = (cls, label, inner) => `<button class="${cls}" data-tm="give" data-id="${t.id}" ${label}>${inner}</button>`;
+  if (!o.length) return btn("", "", `${pi("person")}Give`);
+  const more = o.length - 1, name = isMine(t) ? `Me +${o.length}` : shortName(o[0]) + (more ? ` +${more}` : "");
+  return btn("owned", `aria-label="${esc(whoText(t))} ${does(t, "has", "have")} this task. Change who does it"`, `${face(isMine(t) ? ME_NAME : o[0], "s")}<span>${esc(name)}</span>`);
+}
+// The Date button shows the day itself. Only a task with no day says Date
+const mDate = (t, late) => { const d = t.due, day = !d ? "Date" : d === addDays(0) ? "Today" : d === addDays(1) ? "Tomorrow" : new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+  return `<button class="${late ? "high" : ""}" data-act="dpick" aria-label="${d ? "Due " + mDay(d) : "Pick a date"}">${pi("cal")}<span>${day}</span></button>`; };
 // Every open task has the same sections, each with 1 place and 1 size
 function mTask(t, edit) {
   const late = t.due && t.due < addDays(0) && isOpen(t), part = mPart(t), day = mDay(t.due), big = planBox(t) + twinBox(t) + tellLine(t);
@@ -94,7 +106,7 @@ function mTask(t, edit) {
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small>${partLink(t, edit)}<p>${linkify(esc(part[2]))}</p></div>
       ${mSteps(t, edit)}${big ? `<div class="obig">${big}</div>` : ""}</div>
     <div class="ofoot">${mNotes(t, edit)}${mMain(t, edit)}
-      <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i>${t.status === "todo" ? "Status" : WORD[t.status]}`, "", `aria-label="Status: ${WORD[t.status]}"`)}<button data-act="dpick">${pi("cal")}Date</button><button data-tm="give" data-id="${t.id}">${pi("person")}Give</button><button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}">${pi("flag")}${prioWord(t, "Priority")}</button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
+      <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i><span>${WORD[t.status]}</span>`, "", `aria-label="Status: ${WORD[t.status]}"`)}${mDate(t, late)}${mWho(t)}<button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}" aria-label="Priority: ${prioWord(t, "Medium")}">${pi("flag")}<span>${prioWord(t, "Medium")}</span></button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
 }
 const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
 const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${edit ? "" : "disabled"}><span>${label}</span><b>${val}</b>${edit ? pi("go") : ""}</button>`;
