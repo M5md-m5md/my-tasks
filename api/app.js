@@ -648,8 +648,9 @@ async function listQuestions(a = {}, allowed) {
 // ---------- team keys (Salem, Abey…): one private key per colleague ----------
 // It signs them in to the website and connects their Claude. It opens their own list, the tasks of projects shared with
 // them (project.members), and questions in m.projects.
-// Redis hash mt:team: name(lowercase) -> { name, hash, projects[], created, off }. Only the hash of a key is kept.
-async function teamList() { const flat = (await redis("HGETALL", "mt:team")) || []; const out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i])); return out.sort((a, b) => a.name.localeCompare(b.name)); }
+// Redis hash mt:team: name(lowercase) -> { name, hash, projects[], created, off, gone, saw[] }. Only the hash of a key is kept.
+async function teamAll() { const flat = (await redis("HGETALL", "mt:team")) || []; const out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i])); return out.sort((a, b) => a.name.localeCompare(b.name)); }
+const teamList = async () => (await teamAll()).filter(m => !m.gone); // a removed person stays on file, only so Undo and the spelling of the name keep working
 async function teamByKey(key) {
   if (!key || key.length < 20) return null;
   const h = await sha(`team:${key}`);
@@ -660,9 +661,9 @@ async function makeTeamKey(name, projects, isNew) {
   if (!name) throw new UserError("Write the person's name.");
   if (name.toLowerCase() === ME.toLowerCase()) throw new UserError("You already have the full key.");
   if (same(name, "Claude") || normOwner(name) === NOBODY) throw new UserError("Pick another name.");
-  const old = (await teamList()).find(m => same(m.name, name));
+  const known = (await teamAll()).find(m => same(m.name, name)), old = known && !known.gone ? known : null;
   if (old && isNew) throw new UserError(`${old.name} is already on your team.`);
-  if (old) name = old.name; // a new key keeps the spelling their tasks use
+  if (known) name = known.name; // a new key keeps the spelling their tasks use
   const proj = (Array.isArray(projects) ? projects : String(projects || "").split(",")).map(p => clean(p, 60)).filter(Boolean);
   const key = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, "0")).join("");
   const m = { name, hash: await sha(`team:${key}`), projects: proj.length ? proj : old ? old.projects : ["Majlis"], created: now(), off: false };
@@ -674,6 +675,22 @@ async function setTeamOff(name, off) {
   if (!v) throw new UserError(`No key for ${name}.`);
   const m = { ...JSON.parse(v), off: !!off }; await redis("HSET", "mt:team", m.name.toLowerCase(), JSON.stringify(m));
   await log(ME, `${off ? "switched off" : "switched back on"} ${m.name}'s key`); return m;
+}
+// Remove a person: the key stops, they leave every project and the list. Tasks in their name stay. Undo puts all of it back.
+async function setTeamGone(name, gone) {
+  const m = (await teamAll()).find(x => same(x.name, clean(name, 30))); if (!m) throw new UserError(`${name} is not on your team.`);
+  if (!!m.gone === !!gone) return m;
+  const map = await projectMap();
+  if (gone) {
+    m.saw = [];
+    for (const p of map.values()) if ((p.members || []).some(x => same(x, m.name))) { m.saw.push(p.name); p.members = p.members.filter(x => !same(x, m.name)); await saveProject(p); }
+    m.gone = true;
+  } else {
+    delete m.gone;
+    for (const n of m.saw || []) { const p = map.get(n.toLowerCase()); if (p && !(p.members || []).some(x => same(x, m.name))) { p.members = [...(p.members || []), m.name]; await saveProject(p); } }
+    delete m.saw;
+  }
+  await redis("HSET", "mt:team", m.name.toLowerCase(), JSON.stringify(m)); await log(ME, gone ? `removed ${m.name} from the team` : `put ${m.name} back on the team`); return m;
 }
 const teamPublic = m => ({ name: m.name, projects: m.projects, created: m.created, off: !!m.off });
 
@@ -1013,7 +1030,7 @@ async function site(req, url, path) {
   if (path === "login" && req.method === "POST") {
     const { password = "" } = await req.json().catch(() => ({})), given = String(password).trim();
     if (process.env.APP_PASSWORD && eq(await sha(String(password)), await sha(process.env.APP_PASSWORD))) return signIn(await token());
-    const m = await teamByKey(given.replace(/^.*(?:#key=|\/mcp\/)/, "")); // the bare key, or the whole link pasted in
+    const m = await teamByKey(((given.replace(/%[0-9a-f]{2}/gi, " ").match(/[0-9a-f]{48}/i) || [])[0] || "").toLowerCase()); // the key can sit anywhere in what was pasted: a link, or the whole message
     return m ? signIn(`${encodeURIComponent(m.name)}.${await memberToken(m)}`) : Response.json({ error: "Wrong password" }, { status: 401 });
   }
   if (path.startsWith("backup/") && req.method === "GET") return backupByTicket(path.slice(7));
@@ -1058,7 +1075,7 @@ async function site(req, url, path) {
       if (b.share) await shareProject(b.share, r.name, true);
       return Response.json({ ...teamPublic(r), key: r.key, url: `${url.origin}/mcp/${r.key}`, site: `${url.origin}/#key=${r.key}` });
     }
-    if ((m = path.match(/^team\/(.+)$/)) && req.method === "PATCH") { const b = await req.json(); return Response.json(teamPublic(await setTeamOff(decodeURIComponent(m[1]), b.off))); }
+    if ((m = path.match(/^team\/(.+)$/)) && req.method === "PATCH") { const b = await req.json(), n = decodeURIComponent(m[1]); return Response.json(teamPublic(await ("gone" in b ? setTeamGone(n, b.gone) : setTeamOff(n, b.off)))); }
     if (path === "connector") return Response.json({ url: process.env.MCP_KEY ? `${url.origin}/mcp/${process.env.MCP_KEY}` : "" });
   } catch (e) {
     if (e instanceof SameError) return Response.json({ error: e.message, same: e.same }, { status: 409 });

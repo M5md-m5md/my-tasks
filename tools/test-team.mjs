@@ -11,6 +11,17 @@ ok('no cookie',(await x('','all')).s===401);
 const sal=(await x(me,'team','POST',{name:'Salem'})).d, ab=(await x(me,'team','POST',{name:'Abey'})).d;
 const S=(await x('','login','POST',{password:sal.key})).c, A=(await x('','login','POST',{password:sal.site.replace(sal.key,ab.key)})).c;
 ok('cookies',S?.startsWith('Salem.')&&A?.startsWith('Abey.'),[S,A]);
+{ const mm=(await x(me,'team','POST',{name:'Muhammad Molla',projects:['Team test'],share:'Team test',isNew:true})).d, C=(await x('','login','POST',{password:mm.key})).c, P='team/Muhammad%20Molla', tk=(await x(me,'tasks','POST',{title:'Stays here',project:'Team test',owner:'Muhammad Molla'})).d;
+  ok('a name with a space signs in',(await x(C,'all')).d.me==='Muhammad Molla');
+  await x(me,P,'PATCH',{gone:true}); let z=(await x(me,'all')).d;
+  ok('removed: link, cookie, list, project',(await x('','login','POST',{password:mm.key})).s===401&&(await x(C,'all')).s===401&&!z.team.some(q=>q.name==='Muhammad Molla')&&!z.projects.find(q=>q.name==='Team test').members.length,z.team);
+  ok('their task stays',z.tasks.find(q=>q.id===tk.id).owner==='Muhammad Molla');
+  await x(me,P,'PATCH',{gone:false}); ok('undo brings all back',(await x(C,'all')).d.projects.some(q=>q.name==='Team test'));
+  await x(me,P,'PATCH',{gone:true}); const again=(await x(me,'team','POST',{name:'muhammad molla',projects:['Team test'],share:'Team test',isNew:true}));
+  ok('add again: 1 person, same spelling, new link only',again.d.name==='Muhammad Molla'&&(await x(me,'all')).d.team.filter(q=>/molla/i.test(q.name)).length===1&&(await x('','login','POST',{password:again.d.key})).s===200&&(await x('','login','POST',{password:mm.key})).s===401,again.d);
+  ok('a colleague cannot remove',(await x((await x('','login','POST',{password:again.d.key})).c,'team/Salem','PATCH',{gone:true})).s===403); await x(me,P,'PATCH',{gone:true}); }
+for(const [n,v] of [['message',`Hi Salem\n1. Open your board:\n${sal.site}If the phone app asks\nURL: ${sal.url}\n3. Then`],['link with a dot',sal.site+'.'],['encoded link',encodeURIComponent(sal.site)],['capitals',sal.key.toUpperCase()]]) ok('sign in with '+n,(await x('','login','POST',{password:v})).c===S);
+ok('cut key refused',(await x('','login','POST',{password:sal.key.slice(0,40)})).s===401);
 ok('forged cookie',(await x('Salem.'+'0'.repeat(64),'all')).s===401);
 let a=(await x(S,'all')).d; ok('nothing shared yet',a.me==='Salem'&&a.tasks.length===0&&a.projects.length===0&&!a.team.length&&!a.questions.length,a);
 const m1=(await x(me,'tasks','POST',{title:'Secret budget',project:'Management',notes:'priv'})).d;

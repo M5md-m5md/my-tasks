@@ -207,9 +207,9 @@ function teamSheets() {
   if (!S.share) return "";
   const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
   if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it.</p>${OUT}`);
-  if (S.newKey) return wrap(`${esc(S.newKey.name)} is added`, keyBox());
+  if (S.newKey) return wrap(S.newKey.again ? `New link for ${esc(S.newKey.name)}` : `${esc(S.newKey.name)} is added`, keyBox());
   const list = mine ? (S.team || []).filter(m => !m.off).map(m => m.name) : joined.filter(n => n !== lead);
-  return wrap(`Who sees ${esc(p)}`, `<div class="shl"><button disabled>${face(lead)}<b>${esc(nameOf(lead))}</b><small>Runs the project</small></button>${list.map(n => `<button ${mine ? "" : "disabled"} data-tm="tog" data-n="${esc(n)}" aria-pressed="${joined.includes(n)}">${face(n)}<b>${esc(nameOf(n))}</b>${mine ? `<span class="sw ${joined.includes(n) ? "on" : ""}"></span>` : ""}</button>`).join("")}
+  return wrap(`Who sees ${esc(p)}`, `<div class="shl"><button disabled>${face(lead)}<b>${esc(nameOf(lead))}</b><small>Runs the project</small></button>${list.map(n => mine ? `<div class="shr">${face(n)}<div><b>${esc(nameOf(n))}</b>${personActs(n)}</div><button class="swb" data-tm="tog" data-n="${esc(n)}" role="switch" aria-checked="${joined.includes(n)}" aria-label="${esc(n)} sees ${esc(p)}"><span class="sw ${joined.includes(n) ? "on" : ""}"></span></button></div>` : `<button disabled>${face(n)}<b>${esc(nameOf(n))}</b></button>`).join("")}
     ${mine ? `<form class="tadd one" id="tadd" data-share="${esc(p)}"><input class="in" id="tname" name="n" placeholder="Add a person" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Add</button></form>` : ""}</div>
     <p class="meta">${mine ? `They see the roadmap and every task in ${esc(p)}, and add their own. They change only their tasks, tasks they gave, and unassigned ones. Your Details, Source and chat with Claude stay private to you.` : `Muhammad decides who sees ${esc(p)}.`}</p>${mine ? "" : OUT}`);
 }
@@ -359,16 +359,18 @@ function teamBlock() {
   const t = S.team || [], sees = n => S.projects.filter(p => (p.members || []).includes(n)).map(p => p.name).join(", ");
   return `<div class="tblock">
     <p class="meta">Each person gets 1 private key. It opens their own list and the projects you share with them. It also lets their Claude add tasks and ask you questions.</p>
-    ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}">${face(m.name)}<span><b>${esc(m.name)}</b><small>${m.off ? "Can't sign in" : sees(m.name) ? `Sees ${esc(sees(m.name))}` : "No shared projects yet"}</small></span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
+    ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}">${face(m.name)}<span><b>${esc(m.name)}</b><small>${m.off ? "Can't sign in" : sees(m.name) ? `Sees ${esc(sees(m.name))}` : "No shared projects yet"}</small>${personActs(m.name)}</span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
     ${S.newKey ? keyBox() : `<form class="tadd one" id="tadd"><input class="in" id="tname" name="n" placeholder="Name, e.g. Salem" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Make key</button></form><p class="meta">A new key for the same name replaces the old one.</p>`}</div>`;
 }
-const keyBox = () => `<div class="newkey"><p class="meta"><b>The key for ${esc(S.newKey.name)} is ready.</b> Copy this message and send it to ${esc(S.newKey.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="6" readonly>${esc(setupMessage(S.newKey))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`;
+const personActs = n => `<span class="teamacts"><button data-tm="newlink" data-n="${esc(n)}" aria-label="New link for ${esc(n)}">New link</button><button data-tm="gone" data-n="${esc(n)}" aria-label="Remove ${esc(n)}">Remove</button></span>`;
+async function setGone(n, gone) { await api(`team/${encodeURIComponent(n)}`, "PATCH", { gone }); await load(); }
+const keyBox = () => `<div class="newkey"><p class="meta"><b>The private link for ${esc(S.newKey.name)} is ready.</b> Copy this message and send it to ${esc(S.newKey.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="6" readonly>${esc(setupMessage(S.newKey))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`;
 function setupMessage(m) {
   return `Hi ${m.name}, here is your access to My Tasks. Keep these links private. They work like a password.
 
 1. Open your board:
 ${m.site}
-If the phone app asks for a password, paste the same link there.
+If it asks for a password or key, paste this whole message there.
 
 2. Connect your Claude (optional):
 In Claude: Settings > Connectors > Add custom connector.
@@ -447,6 +449,8 @@ document.addEventListener("click", async e => {
   if (k === "step") { const x = task(S.open), s = x.steps.map((y, i) => i === +d.i ? { ...y, done: !y.done } : y); return update(x.id, { steps: s }, s.every(y => y.done) ? "All steps done" : s[+d.i].done ? "Step done" : "Step open again"); }
   if (k === "stepm") return stepMenu(el);
   if (k === "share") { S.share = d.p; return render(); }
+  if (k === "newlink") return sure(`New link for ${d.n}? The old link stops working.`, "New link", async () => { S.newKey = { ...await api("team", "POST", { name: d.n }), again: true }; await load(); render(); });
+  if (k === "gone") return sure(`Remove ${d.n}? Their link stops working. Their tasks stay.`, "Remove", async () => { await setGone(d.n, true); toast(`${d.n} is removed`, () => setGone(d.n, false)); });
   if (k === "tog") { const p = S.share, n = d.n, was = members(p).includes(n); await setShare(p, n, !was); return toast(was ? `${n} no longer sees ${p}` : `${n} now sees ${p}`, () => setShare(p, n, was)); }
 });
 document.addEventListener("input", e => { if (e.target.id === "tellt" && S.tell) S.tell.text = e.target.value; });

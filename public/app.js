@@ -978,8 +978,8 @@ document.addEventListener("submit", async e => {
   e.preventDefault();
   const f = e.target;
   if (f.id === "login") {
-    const r = await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: f.p.value }) });
-    if (!r.ok) { $("#err").textContent = "That password didn't work."; return; }
+    const no = await signIn(f.p.value);
+    if (no) { $("#err").textContent = no; return; }
     S.authed = true; load();
   }
   if (f.id === "tadd") {
@@ -1028,12 +1028,22 @@ document.addEventListener("submit", async e => {
 S.want = +(location.pathname.match(/^\/(\d+)$/) || [])[1] || 0;
 // The opening animation covers the page until the tasks are there. On the password page it leaves at once.
 if (!S.want && opening.wanted()) { S.anim = false; render(); opening.play(() => !!S.tasks || !S.authed); }
-// A colleague's private link signs them in: /#key=…
-(async () => {
-  const k = location.hash.match(/^#key=(\w+)$/);
-  if (k) { history.replaceState(null, "", "/"); await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: k[1] }) }).catch(() => {}); }
-  load();
-})();
+// A colleague's private link signs them in: /#key=… Chat apps can add a dot or a word to the link, so look for the key itself.
+async function signIn(password) {
+  try {
+    const r = await fetch("/x/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+    return r.ok ? "" : r.status === 401 ? "That didn't work. Copy your whole link again and paste it here, or ask Muhammad for a new link." : "The site didn't answer. Wait a minute and try again.";
+  } catch (e) { return "No internet. Try again."; }
+}
+async function openLink() {
+  if (!/^#\W*key/i.test(location.hash)) return load();
+  const key = (location.hash.replace(/%[0-9a-f]{2}/gi, " ").match(/[0-9a-f]{48}/i) || [])[0] || "";
+  history.replaceState(null, "", location.pathname);
+  const no = await signIn(key); S.lastSig = null; await load();
+  if (no && !S.authed && $("#err")) $("#err").textContent = no;
+}
+openLink();
+window.addEventListener("hashchange", openLink); // the link was tapped while the page was already open
 setInterval(() => { if (document.hidden || held || S.back || S.sending || S.rec || S.adding || (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName) && document.activeElement.value)) return; load(); }, 10000);
 // The app always opens on My Work. A phone keeps the app in memory, so coming back after a while counts as opening it too:
 // 1 minute on any page, 10 minutes when a task or sheet is open, so you can check a link and return to it. Words you did not send are kept.

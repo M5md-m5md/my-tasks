@@ -1009,3 +1009,6 @@ body.planning .tabs{display:none}
 .ldh p{margin:0;padding:9px 0;border-top:1px solid var(--line)}.ldh p:first-child{border-top:0}.ldh b{display:block;font-size:14px;font-weight:500;overflow-wrap:anywhere}.ldh small{font-size:13px;color:var(--dim)}
 #lnew .ldf{border-bottom:1px solid var(--line)}#lnew{gap:0}
 @media(max-width:899px){.ldst button{min-height:42px}.ldr{flex-wrap:nowrap!important}body:has(.ldp) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top))}}
+/* People in Share and Your team: New link and Remove under the name */
+.shr{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}.shr>div{flex:1;min-width:0}.shr b{display:block;overflow-wrap:anywhere}.swb{padding:10px 0 10px 10px;line-height:0}.swb .sw{display:block}
+.teamacts{display:flex;gap:18px}.teamacts button{padding:5px 0;font-size:13.5px;color:var(--dim);text-decoration:underline;text-underline-offset:3px}.teamacts button:hover{color:var(--ink)}
