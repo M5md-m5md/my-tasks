@@ -678,7 +678,7 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .fsub{font-size:13px;line-height:1.4;color:var(--dim);margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .task.fhit{width:100%;text-align:start;color:inherit;text-decoration:none}
 .task.fhit svg{color:var(--dim)}
-.task.sel,[data-theme=d] .list .task.sel{background:rgba(255,255,255,.1)}
+.task.sel,[data-theme=d] .list .task.sel,[data-theme=d] .sres .list .task.sel:hover{background:rgba(242,208,75,.2);box-shadow:inset 0 0 0 2.5px #F2D04B;border-radius:18px}
 @media (max-width:899px){
   .panel.spanel{height:100%}
   .sres .task:not(.fhit){flex-wrap:wrap;row-gap:6px}
@@ -984,3 +984,4 @@ body:has(.ldo) .toast{z-index:55}
 .tkb{display:flex;flex-direction:column;gap:12px;min-height:max(100%,300px)}.tkb .composer{margin-top:auto;padding:0!important;border:0;position:sticky!important;bottom:0}.tkb .tkp{inset-inline:0}
 
 .addj{display:flex;flex-wrap:wrap;gap:6px}
+.newq{display:grid;gap:10px}.newq textarea{resize:none;line-height:1.4}.asknote{margin:0 6px 10px}
