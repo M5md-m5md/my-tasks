@@ -16,7 +16,7 @@ const andList = l => l.length > 1 ? `${l.slice(0, -1).join(", ")} and ${l[l.leng
 const others = t => ownersOf(t).filter(n => n !== ME_NAME), does = (t, one, many) => ownersOf(t).length > 1 ? many : one;
 const faces = (t, c = "") => ownersOf(t).length > 1 ? `<span class="faces">${ownersOf(t).slice(0, 3).map(n => face(n, c)).join("")}${ownersOf(t).length > 3 ? `<small>+${ownersOf(t).length - 3}</small>` : ""}</span>` : face(ownersOf(t)[0], c);
 const nameOf = n => n === ME_NAME ? "You" : n, poss = n => n + (n.endsWith("s") ? "'" : "'s");
-const isGiven = t => !isMine(t) && t.owner !== NOBODY && (t.giver || "Muhammad") === ME_NAME; // someone else does it, and you gave it: Waiting on others
+const isGiven = t => !isMine(t) && t.owner !== NOBODY && (t.giver || "Muhammad") === ME_NAME; // someone else does it, and you gave it
 const isMade = t => (t.maker || "Muhammad") === ME_NAME;
 const proj = name => S.projects.find(p => p.name === name) || { name, roadmap: [], files: [] };
 const leadOf = name => proj(name).lead || "Muhammad";
@@ -140,12 +140,26 @@ document.addEventListener("keydown", e => {
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopImmediatePropagation(); l[(i + (e.key === "ArrowDown" ? 1 : i < 0 ? 0 : -1) + l.length) % l.length].focus(); }
 }, true);
 
-// One question before a button that changes many tasks at once. Enter says yes, Escape or a click outside says no
-function sure(title, yes, run) {
+// One question before a button that changes many tasks at once. Enter says yes, Escape or a click outside says no.
+// text = 1 or 2 short lines on what will happen
+function sure(title, yes, run, text) {
   closePop(); const from = document.activeElement, v = document.createElement("div"); v.className = "popv shade";
-  v.innerHTML = `<div class="sure" role="alertdialog" aria-modal="true" aria-labelledby="sureq"><b id="sureq">${esc(title)}</b><div><button data-no>Cancel</button><button class="yes">${esc(yes)}</button></div></div>`;
+  v.innerHTML = `<div class="sure" role="alertdialog" aria-modal="true" aria-labelledby="sureq"${text ? ' aria-describedby="suret"' : ""}><b id="sureq">${esc(title)}</b>${text ? `<p id="suret">${esc(text)}</p>` : ""}<div><button data-no>Cancel</button><button class="yes">${esc(yes)}</button></div></div>`;
   document.body.append(v); v.querySelector(".yes").focus({ preventScroll: true });
   v.addEventListener("click", e => { e.stopPropagation(); const y = e.target.closest(".yes"); if (!y && e.target !== v && !e.target.closest("[data-no]")) return; closePop(); if (from && from.isConnected) from.focus({ preventScroll: true }); if (y) run(); });
+}
+// The same question before 1 major action, on laptops only: a phone keeps its taps and swipes instant.
+// Major = it changes what other people see or can open, removes something, or can't be undone. Small actions stay instant, with Undo
+const major = (title, yes, run, text) => PHONE.matches ? run() : sure(title, yes, run, text);
+const colleagues = name => members(name).filter(n => n !== ME_NAME);
+const quoted = s => `“${s.length > 60 ? s.slice(0, 58).trim() + "…" : s}”`;
+// Moving 1 thing to the Trash
+const askTrash = (title, project, run) => major(`Move ${quoted(title)} to the Trash?`, "Move to Trash", run, `${project && colleagues(project).length ? `It goes away for everyone in ${project}, and they get a notice. ` : ""}You can bring it back from the Trash.`);
+// A task in another project is seen by the people of that project
+function askProject(t, to, msg) {
+  const run = () => update(t.id, { project: to }, msg), was = colleagues(t.project), now = colleagues(to), lose = was.filter(n => !now.includes(n)), get = now.filter(n => !was.includes(n));
+  if (!lose.length && !get.length) return run();
+  major(`Move this task to ${to}?`, "Move", run, [get.length ? `${andList(get)} will see it.` : "", lose.length ? `${andList(lose)} will no longer see it.` : ""].filter(Boolean).join(" "));
 }
 const manyTasks = n => `${n} task${n > 1 ? "s" : ""}`;
 
@@ -464,10 +478,10 @@ document.addEventListener("click", async e => {
   if (k === "cp") { S.cp = d.p || ""; render(); const f = $(".cphead button, .cpls button"); if (f) f.focus({ preventScroll: true }); return; }
   if (k === "connfix") return navigator.clipboard.writeText(fixText(d.p)).then(() => toast(`Copied. Paste it in the chat of ${connFor(d.p).from || d.p}`), () => toast("Could not copy. Try again."));
   if (k === "lockyes") { const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, {}, `${l.from} can now read notes in ${andList(l.projects)}`, () => setLocks(`locks/${id}`, { off: true }, "Taken back. Its code no longer works")); }
-  if (k === "lockno") return setLocks(`locks/${id}`, { no: true }, "Not allowed. Its code will never work");
+  if (k === "lockno") return major(`Say no to ${locks().find(x => x.id === id).from}?`, "Say no", () => setLocks(`locks/${id}`, { no: true }, "Not allowed. Its code will never work"), "Its code will never work. It has to ask again with a new one.");
   if (k === "lockoff") { S.offAsk = id; render(); const c = $(".pick .btn.soft"); if (c) c.focus({ preventScroll: true }); return; }
   if (k === "lockoffgo") { S.offAsk = 0; const l = locks().find(x => x.id === id); return setLocks(`locks/${id}`, { off: true }, `${l.from} can no longer read these notes`, () => setLocks(`locks/${id}`, {}, "Allowed again")); }
-  if (k === "lockall") { const on = !!d.k; return setLocks("locks", { all: on }, on ? "Every project is locked" : "Projects with no code are unlocked", () => setLocks("locks", { all: !on })); }
+  if (k === "lockall") { const on = !!d.k; return major(on ? "Lock every project with no code?" : "Unlock the projects with no code?", on ? "Lock" : "Unlock", () => setLocks("locks", { all: on }, on ? "Every project is locked" : "Projects with no code are unlocked", () => setLocks("locks", { all: !on })), on ? "Claude stops reading your notes there until you allow each one." : "Any of your Claude projects can read the notes there."); }
   if (k === "tellgo") { const x = S.tell; x.text = $("#tellt").value.trim(); if (!x.text) return $("#tellt").focus(); S.tell = null; render(); if (!await sendTell(x)) { S.tell = x; render(); } return; }
   if (k === "tellnew") return offerTell([id]);
   if (k === "tellagain") { S.tell = { ...t.tell, id }; return render(); }
@@ -476,16 +490,20 @@ document.addEventListener("click", async e => {
   if (k === "whogo") { const a = S.ask, o = ownerFor(a.sel); S.ask = null; render(); return a.cur.length && o === ownerFor(a.cur) ? undefined : a.run(o); }
   if (k === "prio") return ask("Priority", PRIOS.map(([p, l]) => ({ label: l, sub: p === "medium" ? "The normal one, no label" : "", on: (t.priority || "medium") === p, run: () => (t.priority || "medium") !== p && update(id, { priority: p }, `Priority: ${l}`) })));
   if (k === "proj") { const names = [...new Set([...addTo(), t.project])].filter(Boolean);
-    ask("Project", names.map(n => ({ label: n, on: n === t.project, run: () => n !== t.project && update(id, { project: n }, "Project changed") }))); if (ME_NAME === "Muhammad") { S.ask.newProj = id; render(); } return; }
+    ask("Project", names.map(n => ({ label: n, on: n === t.project, run: () => n !== t.project && askProject(t, n, "Project changed") }))); if (ME_NAME === "Muhammad") { S.ask.newProj = id; render(); } return; }
   if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
   if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownersOf(x)[0], on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);
   if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
   if (k === "step") { const x = task(S.open), s = x.steps.map((y, i) => i === +d.i ? { ...y, done: !y.done } : y); return update(x.id, { steps: s }, s.every(y => y.done) ? "All steps done" : s[+d.i].done ? "Step done" : "Step open again"); }
   if (k === "stepm") return stepMenu(el);
   if (k === "share") { S.share = d.p; return render(); }
-  if (k === "newlink") return sure(`New link for ${d.n}? The old link stops working.`, "New link", async () => { S.newKey = { ...await api("team", "POST", { name: d.n }), again: true }; await load(); render(); });
-  if (k === "gone") return sure(`Remove ${d.n}? Their link stops working. Their tasks stay.`, "Remove", async () => { await setGone(d.n, true); toast(`${d.n} is removed`, () => setGone(d.n, false)); });
-  if (k === "tog") { const p = S.share, n = d.n, was = members(p).includes(n); await setShare(p, n, !was); return toast(was ? `${n} no longer sees ${p}` : `${n} now sees ${p}`, () => setShare(p, n, was)); }
+  if (k === "newlink") return sure(`New link for ${d.n}?`, "New link", async () => { S.newKey = { ...await api("team", "POST", { name: d.n }), again: true }; await load(); render(); }, "The old link stops working.");
+  if (k === "gone") return sure(`Remove ${d.n}?`, "Remove", async () => { await setGone(d.n, true); toast(`${d.n} is removed`, () => setGone(d.n, false)); }, "Their link stops working. Their tasks stay.");
+  if (k === "tog") {
+    const p = S.share, n = d.n, was = members(p).includes(n);
+    return major(was ? `Stop sharing ${p} with ${n}?` : `Share ${p} with ${n}?`, was ? "Stop sharing" : "Share", async () => { await setShare(p, n, !was); toast(was ? `${n} no longer sees ${p}` : `${n} now sees ${p}`, () => setShare(p, n, was)); },
+      was ? `${n} can no longer open it. Their tasks stay in the project.` : `${n} sees every task in it, and can add, edit and reassign them.`);
+  }
 });
 document.addEventListener("input", e => { if (e.target.id === "tellt" && S.tell) S.tell.text = e.target.value; });
 document.addEventListener("submit", e => {
@@ -493,7 +511,7 @@ document.addEventListener("submit", e => {
   if (e.target.id === "stepf") { const v = $("#stepi").value.trim(); if (!v) return PHONE.matches && $("#stepi").blur(); $("#stepi").value = ""; delete M.words[S.open]; addStep(S.open, v); const i = $("#stepi"); if (i) i.focus(); }
   if (e.target.id === "newpf") {
     e.preventDefault(); const v = $("#newpn").value.trim(), id = S.ask.newProj, o = S.ask.opts.find(x => x.label.toLowerCase() === v.toLowerCase()); if (!v) return;
-    S.ask = null; render(); return o ? o.run() : update(id, { project: v }, "Project changed");
+    S.ask = null; render(); return o ? o.run() : askProject(task(id), v, "Project changed");
   }
   if (e.target.id === "otherf") {
     const v = $("#othern").value.replace(/\s*[,;&]\s*/g, " ").trim(), a = S.ask; if (!v) return;

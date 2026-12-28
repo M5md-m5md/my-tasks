@@ -64,7 +64,7 @@ const actWords = t => t.status === "done" ? ["Bring back", "Back for tomorrow"] 
 function quickBtns(t, opts) {
   if (!canEdit(t) || t.owner === NOBODY || t.status === "hold" || S.search || (opts.card && planOf(t))) return "";
   const [a, b] = actWords(t), url = t.status !== "done" && workLink(t), btn = (k, label, key) => `<button data-ra="${k}" title="${label} (${key})" tabindex="-1">${label}</button>`;
-  return `<div class="rq">${url ? `<a class="rowork" data-pw="link" href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1">${esc(linkName(url))}</a>` : ""}${opts.nudge && !t.waiting ? `<button data-nudge="${t.id}" tabindex="-1">Nudge</button>` : ""}${btn("done", a, "D")}${isGiven(t) && !canApprove(t) ? "" : btn("tmr", b, "T")}</div>`;
+  return `<div class="rq">${url ? `<a class="rowork" data-pw="link" href="${esc(url)}" target="_blank" rel="noopener" tabindex="-1">${esc(linkName(url))}</a>` : ""}${isGiven(t) && isOpen(t) && !canApprove(t) && t.owner !== "Claude" && !t.waiting ? `<button data-nudge="${t.id}" tabindex="-1">Nudge</button>` : ""}${btn("done", a, "D")}${isGiven(t) && !canApprove(t) ? "" : btn("tmr", b, "T")}</div>`;
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-ra]"); if (!b) return;
@@ -77,7 +77,7 @@ document.addEventListener("contextmenu", e => {
     ["check", a, () => rowAct(t, "done", r)], ["go", b, () => rowAct(t, "tmr", r)],
     ...(t.status === "done" ? [] : [...(asksDay(t) && t.status !== "hold" ? [] : [["cal", "Pick a date", () => open(() => { S.dpick = true; render(); })]]),
       t.priority === "high" ? ["flag", "Normal priority", () => update(t.id, { priority: "medium" }, "Priority: Medium")] : ["flag", "High priority", () => update(t.id, { priority: "high" }, "Priority: High")],
-      ...(t.status === "hold" ? [] : [["clock", "Put on hold", () => update(t.id, { status: "hold" }, "On hold. It's off your open list.")]])])] : []), ...(canRemove(t) ? [["bin", "Move to Trash", () => removeTasks([t.id])]] : [])], t.title);
+      ...(t.status === "hold" ? [] : [["clock", "Put on hold", () => update(t.id, { status: "hold" }, "On hold. It's off your open list.")]])])] : []), ...(canRemove(t) ? [["bin", "Move to Trash", () => askTrash(t.title, t.project, () => removeTasks([t.id]))]] : [])], t.title);
 });
 // Up and down walk through the list, Enter opens, D marks done, T moves to tomorrow
 document.addEventListener("keydown", e => {

@@ -117,6 +117,7 @@ async function setPipe(name, on, msg) {
   S.projects = S.projects.map(p => p.name === r.project ? { ...p, views: r.views } : p);
   S.ptab = on ? "pipe" : "tasks"; remember(); S.anim = "list"; await load(); render(); if (msg) toast(msg, () => setPipe(name, !on));
 }
+const askTab = (tab, name, run) => major(`Remove the ${tab} tab?`, "Remove", run, `${colleagues(name).length ? `It goes away for everyone in ${name}. ` : ""}Nothing in it is lost. Add it again with + and New view.`);
 function newLead() { S.leadNew = { name: "", contact: "", phone: "" }; render(); const i = $("#ln-name"); if (i) i.focus(); }
 const stageItems = l => Object.entries(STAGE).map(([k, w]) => [k === l.stage ? "check" : "", w, () => moveLead(l.id, k)]);
 const dayItems = l => [...[["Today", addDays(0)], ["Tomorrow", addDays(1)], ["Next week", nextDow(1, 1)]].map(([w, d]) => [d === l.follow ? "check" : "", w, () => setFollow(l.id, d), short(d)]),
@@ -130,7 +131,7 @@ document.addEventListener("click", async e => {
     const on = hasPipe(name), here = on && S.ptab === "pipe", own = stepTab();
     return popMenu({ left: r.right - 190, top: r.top, bottom: r.bottom + 4 }, [...(here ? [["person", "New business", newLead]] : []), ["check", "New task", openAdd], ["board", "New view", () =>
       ask("New view", [{ label: "Sales pipeline", sub: on ? "Already a tab" : "Clients by stage", on, run: () => { if (!on) return setPipe(name, true, "Sales pipeline added"); S.ptab = "pipe"; remember(); render(); } }, ...customOf(name).map(v => ({ label: v.name, sub: viewOn(name, v) ? "Already a tab" : "The steps of each active client", on: viewOn(name, v), run: () => { if (!viewOn(name, v)) return setCustom(name, v, true); S.ptab = "v:" + v.key; remember(); render(); } }))])],
-      ...(here && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => setPipe(name, false, "Tab removed. Its businesses are kept.")]] : []), ...(own && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => setCustom(name, own, false)]] : [])], "Add");
+      ...(here && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => askTab("Sales pipeline", name, () => setPipe(name, false, "Tab removed. Its businesses are kept."))]] : []), ...(own && leadOf(name) === ME_NAME ? [["x", "Remove this tab", () => askTab(own.name, name, () => setCustom(name, own, false))]] : [])], "Add");
   }
   if (k === "open") return openLead(id);
   if (k === "next") return leadAct(id, "done");
@@ -147,14 +148,14 @@ document.addEventListener("click", async e => {
   if (k === "notes") return leadShow("notes", "#lf-notes");
   if (k === "edit" || (k === "about" && !PHONE.matches && d.k)) { const i = $(`#lf-${d.k}`); i.focus(); return i.select(); }
   if (k === "about" || k === "talk") return leadShow(k, d.k && `#lf-${d.k}`);
-  if (k === "more") { const go = url => () => window.open(url, "_blank", "noopener"); return popMenu({ left: r.right - 230, top: r.top, bottom: r.bottom }, [...(PHONE.matches || talk(l) ? [["text", PHONE.matches ? "About this business" : "History", () => leadShow("about")]] : []), ...(l.phone ? [["call", "Call", () => { location.href = telLink(l); }]] : []), ...(l.email ? [["pen", "Email", () => { location.href = `mailto:${l.email}`; }]] : []), ...(l.agreement ? [["go", "Open the agreement", go(l.agreement)]] : []), ["bin", "Remove", () => removeLead(l)]], "More"); }
+  if (k === "more") { const go = url => () => window.open(url, "_blank", "noopener"); return popMenu({ left: r.right - 230, top: r.top, bottom: r.bottom }, [...(PHONE.matches || talk(l) ? [["text", PHONE.matches ? "About this business" : "History", () => leadShow("about")]] : []), ...(l.phone ? [["call", "Call", () => { location.href = telLink(l); }]] : []), ...(l.email ? [["pen", "Email", () => { location.href = `mailto:${l.email}`; }]] : []), ...(l.agreement ? [["go", "Open the agreement", go(l.agreement)]] : []), ["bin", "Remove", () => askTrash(l.name, l.project, () => removeLead(l))]], "More"); }
 });
 // A right-click on a row or a card
 document.addEventListener("contextmenu", e => {
   const el = e.target.closest(".main [data-ld=open]"), l = el && lead(el.dataset.id); if (!l || PHONE.matches || e.pointerType === "touch") return;
   e.preventDefault(); const at = { left: e.clientX, top: e.clientY, bottom: e.clientY }, v = stepTab();
   if (v) return popMenu(at, [["text", "Open", () => openLead(l.id)], ...(stepSwipe(l, v, "done") ? [["check", `${nextStep(l, v).t} is done`, () => stepAct(l, v, "done")]] : []), ["clock", onHold(l, v) ? "Take off hold" : "Put on hold", () => setHold(l, v, !onHold(l, v))]], l.name);
-  popMenu(at, [["text", "Open", () => openLead(l.id)], ["go", "Stage", () => popMenu(at, stageItems(l), "Stage")], ["cal", "Follow up", () => popMenu(at, dayItems(l), "Follow up")], ["bin", "Remove", () => removeLead(l)]], l.name);
+  popMenu(at, [["text", "Open", () => openLead(l.id)], ["go", "Stage", () => popMenu(at, stageItems(l), "Stage")], ["cal", "Follow up", () => popMenu(at, dayItems(l), "Follow up")], ["bin", "Remove", () => askTrash(l.name, l.project, () => removeLead(l))]], l.name);
 });
 document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.ln; if (k && S.leadNew) S.leadNew[k] = e.target.value; if (e.target.id === "lf-name") fitLead(); });
 document.addEventListener("change", e => {

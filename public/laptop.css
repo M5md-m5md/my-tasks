@@ -94,7 +94,7 @@ body:has(.lp) .toast{bottom:14px}
 .orun{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
 .orun button{min-height:32px;padding:0 10px;font-size:14px;font-weight:600;color:var(--ink);border-radius:10px}.orun button:hover{background:var(--chip)}
 
-.pr-high{color:var(--red)}.pfold:hover{background:var(--chip)}
+.pr-high{color:var(--red)}
 /* the calm dots in the empty space under the task: click for a ring, draw to write, hold and move to push them */
 .lp .pleft>.calm{flex:1 1 0;min-height:0;margin:0 -8px -10px;position:relative;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;--dot:light-dark(#B9C1C5,#525A60);--ring:#F2D04B}
 .calm canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.lp .pleft>.calm.off{display:none}

@@ -42,5 +42,5 @@ document.addEventListener("click", e => {
   if (k === "all") { S.allTrash = el.dataset.id; return render(); }
   if (k === "back") { el.disabled = true; return restoreItem(el.dataset.kind, +el.dataset.id).finally(() => { el.disabled = false; }); }
   if (k === "ok") { const l = goneNews().map(({ kind, id }) => ({ kind, id })); putAway(l); return toast("Still in the Trash of the project", () => putAway(l, true)); }
-  if (k === "del") { const id = S.open; closeTask(); return removeTasks([id]); }
+  if (k === "del") { const t = task(S.open); return askTrash(t.title, t.project, () => { closeTask(); removeTasks([t.id]); }); }
 });
