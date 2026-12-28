@@ -989,26 +989,22 @@ body.planning .tabs{display:none}
 
 /* The + is drawn, not a letter, so it sits in the exact middle */
 .addbtn svg{display:block;width:20px;height:20px;stroke-width:2.2}
-/* The sales pipeline (pipeline.js) */
-.ldb{margin-top:12px}.ldb section{padding-bottom:28px}
-.mini i{font-size:12.5px}.ldr i{flex:none;font-style:normal;font-size:14px;color:var(--dim)}.ldr i.late{color:#FF9C8A}
-.ldadd{min-height:44px;border-radius:16px;border:1.5px dashed color-mix(in srgb,var(--dim) 55%,transparent);font-size:14px;font-weight:600;color:var(--dim)}.ldadd:hover{color:var(--ink);border-color:var(--dim)}
-.empty .ldnew{justify-self:center;margin-top:12px}
-.ldoff{display:block;min-height:44px;margin-top:18px;padding:0 6px;font-size:14px;color:var(--dim);text-decoration:underline;text-underline-offset:3px}
-.ldp{display:grid;gap:12px;padding-bottom:6px}.ldp>*{min-width:0}
-.ldname{width:100%;border:0;background:none;outline:none;resize:none;overflow:hidden;padding:0;font-size:23px;font-weight:650;letter-spacing:-.018em;line-height:1.2;field-sizing:content}
-.ldst,.ldqs{display:flex;flex-wrap:wrap;gap:7px}.ldqs:empty{display:none}
-.ldst button{min-height:38px;padding:0 13px;border-radius:999px;background:var(--chip);font-size:14.5px;font-weight:550}.ldst .on{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}
-.ldq{display:flex;align-items:center;min-height:42px;padding:0 16px;border-radius:999px;border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.22));color:var(--ink);text-decoration:none;font-size:14.5px;font-weight:600}
-.ldl{font-size:13.5px;font-weight:600;color:var(--dim);margin:6px 0 -5px}
-.ldgrp{border-radius:18px;background:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.06));padding:0 14px}
-.ldf{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;text-align:start;font-size:15.5px}.ldgrp .ldf+.ldf{border-top:1px solid var(--line)}
-.ldf>span:first-child{flex:none;width:98px;color:var(--dim);font-size:14.5px}.ldf b{display:flex;align-items:center;gap:8px;flex:1;font-weight:500}.ldf input{flex:1;min-width:0;border:0;background:none;outline:none;padding:12px 0;font-size:16px}
-.ldt{flex:none;min-height:36px;padding:0 12px;border-radius:999px;background:var(--chip);font-size:13.5px;font-weight:600}
-.ldnotes{font-size:16px;line-height:1.45;resize:vertical;field-sizing:content;min-height:84px;max-height:40vh}
-.ldh p{margin:0;padding:9px 0;border-top:1px solid var(--line)}.ldh p:first-child{border-top:0}.ldh b{display:block;font-size:14px;font-weight:500;overflow-wrap:anywhere}.ldh small{font-size:13px;color:var(--dim)}
-#lnew .ldf{border-bottom:1px solid var(--line)}#lnew{gap:0}
-@media(max-width:899px){.ldst button{min-height:42px}.ldr{flex-wrap:nowrap!important}body:has(.ldp) .toast{bottom:auto;top:calc(18px + env(safe-area-inset-top))}}
+/* The sales pipeline (pipeline.js). An open business uses the frame of an open task: phone.css and laptop.css */
+.ldb{margin-top:16px}.mini>span.due{justify-content:flex-start}.mini>.due.late{color:#F29C8C}
+.main .ldr{flex-wrap:nowrap}.main .ldr .by,.main .ldr .due{order:0!important;flex:none;font-size:14px;color:var(--dim);white-space:nowrap}.main .ldr .by{max-width:45%;overflow:hidden;text-overflow:ellipsis}.main .ldr .due.late{color:#FF9C8A}.main .ldr .tt{overflow-wrap:anywhere}
+@media(min-width:900px){.main:has(.ldlist){max-width:1000px}.main .ldr{min-height:48px}.main .ldr .by{width:170px;max-width:none}.main .ldr .val{width:110px;text-align:end}.main .ldr .day{width:84px;text-align:end}}
+.sd.s-contacted{background:#4A7BD0}.sd.s-agreement{background:#D9A400}.sd.s-active{background:#2E9E5B}.sd.s-rejected{background:none;box-shadow:inset 0 0 0 2.5px light-dark(#8A9197,#A9AFB4)}
+.ldo .oask{cursor:pointer;position:relative}.ldo .plink{position:absolute;top:8px;right:8px;min-height:32px;display:inline-flex;align-items:center;gap:5px;padding:0 9px 0 13px;border-radius:12px;font-size:14px;font-weight:600;text-decoration:none;background:light-dark(rgba(255,255,255,.62),rgba(255,255,255,.12))}.ldo .plink svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.ldo .oask p{white-space:pre-line}.ldo a.omain{text-decoration:none}.ldo a.sno,.ldo .plink{color:var(--ink)}
+.lp.veil .ldo .oask{max-height:190px;overflow:hidden}.lp .ldo .oask.none p{font-size:15.5px}.lp .ldo .lfoot>:first-child{flex:1}
+.op .ldo .sno svg{transform:none!important;width:22px;height:22px;margin:0 6px}
+.ldf{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;font-size:16px}.ldgrp{flex:none;padding:0 16px}.ldgrp .ldf+.ldf,#lnew .ldf+.ldf{border-top:1px solid var(--line)}
+.ldf>span{flex:none;width:96px;color:var(--q,var(--dim));font-size:14.5px}.ldf b{font-weight:400}.ldf input{flex:1;min-width:0;border:0;background:none;outline:none;padding:12px 0;font-size:16px;color:var(--ink);text-overflow:ellipsis}.ldf input::placeholder{color:var(--dim);opacity:.65}
+.lp .ldf{min-height:42px}.lp .ldf input,.lp .ldf b{font-size:14.5px;padding:8px 0}
+.ldnotes{width:100%;height:min(46vh,340px);resize:none;font-size:16px;line-height:1.45}.dsheet.nts .shb{padding-bottom:18px}
+.ldh>div{padding:10px 0}.ldh>div+div{border-top:1px solid var(--line)}.ldh p{margin:0;font-size:15px;overflow-wrap:anywhere}.ldh small{font-size:13px;color:var(--dim)}
+.ldhs{padding:12px 16px 4px}
+.op .ldo .ohead .oq{display:flex;align-items:center}.ldo .ldhs>div{padding:0}.lp .ldo .oask small{min-height:26px;display:flex;align-items:center}
+body:has(.ldo) .toast{z-index:70}
 /* People in Share and Your team: New link and Remove under the name */
 .shr{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}.shr>div{flex:1;min-width:0}.shr b{display:block;overflow-wrap:anywhere}.swb{padding:10px 0 10px 10px;line-height:0}.swb .sw{display:block}
 .teamacts{display:flex;gap:18px}.teamacts button{padding:5px 0;font-size:13.5px;color:var(--dim);text-decoration:underline;text-underline-offset:3px}.teamacts button:hover{color:var(--ink)}
