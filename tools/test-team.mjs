@@ -4,7 +4,11 @@ const f=await import('../api/app.js');
 const B='http://localhost:3000';let fails=0;
 const ok=(n,c,x)=>{if(!c)fails++;console.log(c?'ok  ':'FAIL',n,c?'':JSON.stringify(x)?.slice(0,400))};
 async function x(ck,path,method='GET',body){const r=await f[method](new Request(`${B}/api/app?p=${encodeURIComponent(path)}`,{method,headers:{cookie:ck?`mt=${ck}`:''},body:body?JSON.stringify(body):undefined}));return{s:r.status,d:await r.json().catch(()=>null),c:(r.headers.get('set-cookie')||'').match(/mt=([^;]*)/)?.[1]}}
-async function t(key,name,args={}){const r=await f.POST(new Request(`${B}/api/app?mcp=${key}`,{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));if(r.status!==200)return{http:r.status};const d=await r.json();return d.result.isError?{err:d.result.content[0].text}:d.result.structuredContent}
+async function t0(key,name,args={}){const r=await f.POST(new Request(`${B}/api/app?mcp=${key}`,{method:'POST',body:JSON.stringify({jsonrpc:'2.0',id:1,method:'tools/call',params:{name,arguments:args}})}));if(r.status!==200)return{http:r.status};const d=await r.json();return d.result.isError?{err:d.result.content[0].text}:d.result.structuredContent}
+// Like a Claude that reads the list and then says why its task is new. Checks of the reading itself use t0.
+async function t(key,name,args={}){let r=await t0(key,name,args);if(name!=='add_tasks'||!r.look_first)return r;
+  const left=r.look_first.map(w=>w.title),near=Object.values(r.open_tasks)[0][0].id,b=await t0(key,name,{...args,look_key:r.look_key,tasks:args.tasks.filter(k=>left.includes(k.title)).map(k=>({closest:near,new_because:'Only for this test, not real work',...k}))});
+  return{...b,added:[...r.added,...b.added||[]],...(r.not_added||b.not_added?{not_added:[...r.not_added||[],...b.not_added||[]]}:{})}}
 const me=(await x('','login','POST',{password:'pw'})).c;
 ok('wrong pw',(await x('','login','POST',{password:'zz'})).s===401);
 ok('no cookie',(await x('','all')).s===401);
@@ -174,6 +178,28 @@ Date.now=()=>raw()+4*3600e3; c=await conn('Conn'); Date.now=raw; ok('no check fo
 await L((await pend()).find(z=>z.from==='Conn chat').id,{off:true}); ok('code taken back',(await conn('Conn')).state==='off'); }
 ok('colleagues see no locks',(await x(S,'all')).d.locks===null); await x(me,'locks','POST',{all:false});
 for(const z of [nm,nx,nd.added[0]]) await x(me,`tasks/${z.id}`,'PATCH',{archived:true});
+// Claude reads what is there before it adds
+{ const M='masterkey', P='Reading', mk=async(tasks,o={},k=M)=>t0(k,'add_tasks',{tasks,...o}), T=o=>({project:P,...o}), n=async()=>(await t0(M,'list_tasks',{project:P})).count;
+let r=await mk([T({title:'Plan the move out of Slack',about:'Leave Slack by March',steps:['Get invoices']}),T({title:'Hire a photographer'})]); ok('empty project: straight in',r.added.length===2&&!r.look_first,r);
+const [slack,photo]=r.added.map(z=>z.id); await x(me,'tasks','POST',{title:'Agree the lawyer contract terms',project:'Reading two'});
+r=await mk([T({title:'Support rota and quiet switch date',owner:'Abey',due:'2027-02-15'}),T({title:'Print name cards'})]);
+ok('first call saves nothing and shows the list',!r.added.length&&r.look_first.length===2&&r.open_tasks[P].length===2&&r.open_tasks[P].some(z=>z.steps?.[0]==='Get invoices')&&r.look_key&&await n()===2,r);
+const key=r.look_key; let q=await mk([T({title:'Print name cards'})],{look_key:key}); ok('a key alone is not enough, and the list is not sent twice',!q.added.length&&/new_because/.test(q.look_first[0].why)&&!q.open_tasks,q);
+q=await mk([T({title:'Print name cards',closest:999999,new_because:'Cards for the new office team'})],{look_key:key}); ok('closest must be in the list',!q.added.length,q);
+q=await mk([T({title:'Print name cards',closest:photo,new_because:'Cards for the new office team'})]); ok('no key, no task',!q.added.length&&!!q.open_tasks,q);
+q=await mk([T({title:'Print name cards',closest:photo,new_because:'Cards for the new office team'})],{look_key:'made-up'}); ok('a made-up key does not work',!q.added.length,q);
+q=await mk([{title:'Support rota and quiet switch date',owner:'Abey',due:'2027-02-15',step_of:slack},T({title:'Print name cards',closest:photo,new_because:'Cards for the new office team'})],{look_key:key});
+const g=await t0(M,'get_task',{id:slack}); ok('1 step, 1 new task',q.added.length===1&&q.added_as_steps[0].id===slack&&g.steps.length===2&&g.steps[1].t==='Support rota and quiet switch date'&&/Abey, due 2027-02-15/.test(g.notes)&&await n()===3,[q,g.steps,g.notes]);
+q=await mk([{title:'Support rota and quiet switch date',step_of:slack}]); ok('same step not twice',(await t0(M,'get_task',{id:slack})).steps.length===2,q);
+await x(me,'tasks','POST',{title:'Book a drone pilot',project:P}); q=await mk([T({title:'Film the roof',closest:photo,new_because:'A video, not photos of people'})],{look_key:key}); ok('added by someone else since: read that one too',!q.added.length&&q.open_tasks[P].length===1&&q.open_tasks[P][0].title==='Book a drone pilot',q);
+q=await mk([T({title:'Film the roof',closest:photo,new_because:'A video, not photos of people'})],{look_key:key}); ok('then it goes in',q.added.length===1,q);
+q=await mk([{project:'Reading three',title:'Check lawyer contract terms again'}]); ok('close task in another project is shown',!q.added.length&&(q.not_added||Object.keys(q.open_tasks||{})[0]==='Reading two'),q);
+await t0(M,'update_task',{id:photo,status:'done'}); q=await mk([{title:'Pick lenses',step_of:photo}]).catch(e=>e); ok('no step in a done task',/reopen/.test(q.err||''),q);
+await x(me,'team','POST',{name:'Rima',projects:[P],share:P}); const rk=(await x(me,'team','POST',{name:'Rima',projects:[P],share:P})).d.key;
+q=await mk([T({title:'Order chairs'})],{},rk); ok('a colleague\'s Claude reads first too, only its own projects',!q.added?.length&&!!q.open_tasks?.[P]&&Object.keys(q.open_tasks).length===1,q);
+const hk=(await mk([T({title:'Order chairs'})])).look_key; ok('a key is personal',!(await mk([T({title:'Order chairs',closest:slack,new_because:'Chairs for the office'})],{look_key:hk},rk)).added.length);
+q=await mk([{title:'Rima part',owner:'Rima',due:'2027-01-05',step_of:slack}],{},rk); ok('a colleague adds a step',q.added_as_steps?.length===1,q);
+ok('on the website nothing changes',(await x(me,'tasks','POST',{title:'Buy printer paper',project:P})).s===200); }
 // no task twice
 { const M='masterkey', add=async(o,k=M)=>t(k,'add_tasks',{tasks:[o]}), dt={project:'Twins'};
 const w1=(await add({...dt,title:'Send the budget report to Ebrahim',now:'Old now',notes:'Old notes',due:'2026-01-05'})).added[0]; ok('first one goes in',!!w1);
@@ -185,7 +211,9 @@ ok('other month and phase go in',(await t(M,'add_tasks',{tasks:[{...dt,title:'Se
 r=await t(M,'add_tasks',{tasks:[{...dt,title:'Paint the office door'},{...dt,title:'Paint office doors'},{...dt,title:'Order lunch boxes'}]}); ok('repeat inside 1 list, the rest goes on',r.added.length===2&&r.not_added.length===1,r);
 const both=await Promise.all([add({...dt,title:'Renew trade licence card'}),add({...dt,title:'Renew the trade licence card'})]); ok('2 chats in the same second',both.reduce((n,z)=>n+z.added.length,0)===1,both);
 r=await x(me,'tasks','POST',{...dt,title:'Send the budget report to Ebrahim'}); ok('site gets the match',r.s===409&&r.d.same.id===w1.id); ok('claude cannot force',!(await add({...dt,title:'Send the budget report to Ebrahim',force:true})).added.length);
-const w2=(await add({...dt,title:'Send the budget report to Ebrahim',due:'2026-12-31',now:'New now',notes:'New notes',priority:'high',steps:[{t:'One'}],different:'This is the report for the new company'})).added[0], see=async id=>(await x(me,'all')).d.tasks.find(z=>z.id===id);
+const again=(k,closest)=>t0(M,'add_tasks',{look_key:k,tasks:[{...dt,title:'Send the budget report to Ebrahim',due:'2026-12-31',now:'New now',notes:'New notes',priority:'high',steps:[{t:'One'}],closest,new_because:'This is the report for the new company'}]});
+r=await add({...dt,title:'Send the budget report to Ebrahim'}); const lk=r.look_key; ok('a repeat needs its own id as closest',!!lk&&!!(await again(lk,w1.id+1)).not_added); await again(lk,w1.id);
+const w2=(await again(lk,w1.id)).added[0], see=async id=>(await x(me,'all')).d.tasks.find(z=>z.id===id);
 ok('different: added, nobody is told it may be a repeat',!!w2&&!('twin' in await see(w2.id)));
 ok('old chats cannot flag a repeat',(await t(M,'suggest_merge',{id:w1.id,same_as:w2.id,why:'Both send the same report'})).suggested===false&&(await t(M,'update_task',{id:w2.id,same_as:w1.id,why:'Both send the same report'})).suggested===false&&!('twin' in await see(w2.id)));
 ok('no merge tool, nothing to compare at night',!/suggest_merge|new_tasks/.test(JSON.stringify(await t(M,'nightly'))));
@@ -237,7 +265,7 @@ ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400)
   
 }
 // no old news: a big change names the other tasks it touches, until each one is answered
-{ const add=async(title,o={})=>{const d=await t('masterkey','add_tasks',{tasks:[{title,project:'Majlis',different:'Only for this test, not real work',...o}]});return d.added[0].id}, up=(id,o)=>t('masterkey','update_task',{id,...o}), rel=d=>(d.related?.tasks||[]).map(z=>z.id);
+{ const add=async(title,o={})=>{let d,k,near;for(let i=0;i<4;i++){d=await t0('masterkey','add_tasks',{look_key:k,tasks:[{title,project:'Majlis',closest:near,new_because:'Only for this test, not real work',...o}]});if(d.added.length)return d.added[0].id;k=d.look_key;near=d.not_added?.[0].same_as.id||near||Object.values(d.open_tasks)[0][0].id}throw new Error(JSON.stringify(d))}, up=(id,o)=>t('masterkey','update_task',{id,...o}), rel=d=>(d.related?.tasks||[]).map(z=>z.id);
   const g=await add('Finish the garden blueprint',{steps:[{t:'Send the gardeners the blueprint files'},{t:'Collect replies'}]}), w=await add('Answer the gardener questionnaire',{after:g,now:'Waiting.'}), n=await add('Planting timetable from Omar',{owner:'Omar',now:'Waiting for the garden blueprint.'}), z=await add('Renew the parking permit'), o=await add('Finish the garden blueprint in Oman',{project:'Other place'});
   ok('small change names nothing',!(await up(g,{priority:'high'})).related&&!(await up(g,{add_note:'Small note'})).related);
   let d=await up(g,{steps:[{t:'Send the gardeners the blueprint files',done:true},{t:'Collect replies'}],now:'The blueprint is with the gardeners.'}); ok('big change names what it touches',rel(d).includes(w)&&rel(d).includes(n)&&!rel(d).includes(z)&&!rel(d).includes(o)&&!rel(d).includes(g),rel(d));
