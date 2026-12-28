@@ -6,9 +6,9 @@ export const VIEWS = { pipeline: "Sales pipeline" };
 const SIZES = { name: 120, contact: 80, phone: 40, email: 120, kind: 60, area: 60, source: 80 }; // short lines, cut to size
 const TEXT = { name: "name", contact: "contact person", phone: "phone", email: "email", kind: "type", area: "area", source: "source", link: "link", agreement: "agreement link", value: "value", received: "came in", follow: "follow-up date", last: "last contact", notes: "notes" };
 
-export function leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue, normLink, log, saveProject, listProjects, getProject, leadOf, oneAtATime, ME, goneMark }) {
+export function leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue, normLink, log, saveProject, listProjects, getProject, leadOf, oneAtATime, ME, nowIn, goneMark }) {
   const save = l => redis("HSET", "mt:leads", l.id, JSON.stringify(l));
-  const all = async () => { const flat = (await redis("HGETALL", "mt:leads")) || [], out = []; for (let i = 1; i < flat.length; i += 2) out.push(JSON.parse(flat[i])); return out; };
+  const all = async () => { const flat = (await redis("HGETALL", "mt:leads")) || [], out = []; for (let i = 1; i < flat.length; i += 2) out.push(nowIn(JSON.parse(flat[i]))); return out; };
   const hasPipe = p => (p.views || []).includes("pipeline");
   // The project as this person may see it; a private list of someone else is not found
   async function open(who, name) {
@@ -17,7 +17,7 @@ export function leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue
     return p;
   }
   async function one(who, id) {
-    const v = await redis("HGET", "mt:leads", Number(id)), l = v && JSON.parse(v);
+    const v = await redis("HGET", "mt:leads", Number(id)), l = v && nowIn(JSON.parse(v));
     if (!l || !(await listProjects(who)).some(p => same(p.name, l.project))) throw new UserError(`No lead with id ${id}.`);
     return l;
   }
