@@ -186,15 +186,11 @@ r=await t(M,'add_tasks',{tasks:[{...dt,title:'Paint the office door'},{...dt,tit
 const both=await Promise.all([add({...dt,title:'Renew trade licence card'}),add({...dt,title:'Renew the trade licence card'})]); ok('2 chats in the same second',both.reduce((n,z)=>n+z.added.length,0)===1,both);
 r=await x(me,'tasks','POST',{...dt,title:'Send the budget report to Ebrahim'}); ok('site gets the match',r.s===409&&r.d.same.id===w1.id); ok('claude cannot force',!(await add({...dt,title:'Send the budget report to Ebrahim',force:true})).added.length);
 const w2=(await add({...dt,title:'Send the budget report to Ebrahim',due:'2026-12-31',now:'New now',notes:'New notes',priority:'high',steps:[{t:'One'}],different:'This is the report for the new company'})).added[0], see=async id=>(await x(me,'all')).d.tasks.find(z=>z.id===id);
-ok('different: added, waits for his choice',(await see(w2.id)).twin.id===w1.id); const wf=(await add({...dt,title:'Wrap gifts',after:w2.id})).added[0];
-ok('only he can merge',(await x(S,`tasks/${w2.id}/merge`,'POST',{})).s===403&&(await x('',`tasks/${w2.id}/merge`,'POST',{})).s===401);
-r=(await x(me,`tasks/${w2.id}/merge`,'POST',{})).d; ok('merge keeps the older with both',r.kept.id===w1.id&&r.kept.due==='2026-12-31'&&r.kept.now==='New now'&&/Old notes[^]*New notes/.test(r.kept.notes)&&r.kept.priority==='high'&&r.kept.steps.length===1&&!(await see(w2.id))&&(await see(wf.id)).after===w1.id,r);
-r=await add({...dt,title:'Send the budget report to Ebrahim'}); ok('a merged one leads to the kept one',r.not_added[0].same_as.id===w1.id);
-await x(me,`tasks/${w2.id}/merge`,'POST',{undo:true}); ok('undo merge',(await see(w2.id)).twin.id===w1.id&&(await see(w1.id)).notes==='Old notes'&&(await see(wf.id)).after===w2.id);
-await x(me,`tasks/${w2.id}/apart`,'POST',{}); ok('keep both',!(await see(w2.id)).twin); ok('night check respects that',(await t(M,'suggest_merge',{id:w1.id,same_as:w2.id,why:'They look the same to me'})).suggested===false);
-const w3=(await add({...dt,title:'Post money overview'})).added[0]; ok('night check suggests',(await t(M,'suggest_merge',{id:w1.id,same_as:w3.id,why:'Both send the same report'})).suggested&&(await see(w3.id)).twin.by==='check');
+ok('different: added, nobody is told it may be a repeat',!!w2&&!('twin' in await see(w2.id)));
+ok('old chats cannot flag a repeat',(await t(M,'suggest_merge',{id:w1.id,same_as:w2.id,why:'Both send the same report'})).suggested===false&&(await t(M,'update_task',{id:w2.id,same_as:w1.id,why:'Both send the same report'})).suggested===false&&!('twin' in await see(w2.id)));
+ok('no merge tool, nothing to compare at night',!/suggest_merge|new_tasks/.test(JSON.stringify(await t(M,'nightly'))));
 r=await add({title:'Secret budget'},sal.key); ok('a project is needed',!!r.err&&r.err.includes('Majlis')&&!r.err.includes('own list'),r); r=await add({title:'Secret budget',project:'Majlis'},sal.key); ok('colleague is not told about hidden tasks',r.added?.length===1&&!r.not_added,r); await x(S,`tasks/${r.added[0].id}`,'PATCH',{archived:true}); r=await add({title:'My private thing',project:'Majlis'},sal.key); ok('colleague own repeat refused',r.not_added?.length===1,r); r=await add({title:'Login screen',project:'Majlis'},sal.key); ok('colleague shared repeat, no private parts',r.not_added?.[0].same_as.id===m2.id&&!JSON.stringify(r).includes('private'),r);
-ok('colleagues see no twin or inner parts',!/"(twin|before|dupOf|notDup)"/.test(JSON.stringify((await x(S,'all')).d)));
+for(const who of [me,S]) ok('nobody sees twin or inner parts',!/"(twin|before|dupOf|notDup)"/.test(JSON.stringify((await x(who,'all')).d)));
 for(const z of (await x(me,'all')).d.tasks.filter(z=>z.project==='Twins')) await x(me,`tasks/${z.id}`,'PATCH',{archived:true}); }
 // questions still work
 ok('question',(await t(sal.key,'add_question',{question:'How many people join the pilot group in January?'})).number===1); ok('questions list',(await t(sal.key,'list_questions')).count===1);
@@ -225,7 +221,7 @@ ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400)
   const pal=(await x(me,'team','POST',{name:'Copy tester'})).d, S=(await x('','login','POST',{password:pal.key})).c;
   const raw=async p=>{const r=await f.GET(new Request(`${B}/api/app?p=${encodeURIComponent(p)}`));return{s:r.status,d:await r.json()}};
   const n=await t('masterkey','recent_changes',{nightly:true}); const tk=n.backup.link.split('/x/')[1];
-  ok('nightly gives link, new and all tasks',!!tk&&n.new_tasks.length>0&&n.all_tasks.length>=n.new_tasks.length&&!JSON.stringify(n).includes('My private thing'),n);
+  ok('nightly gives the link, and nothing private',!!tk&&n.backup.tasks_visible>0&&!JSON.stringify(n).includes('My private thing'),n);
   const c=await raw(tk); ok('locked copy',c.s===200&&c.d.app==='my-tasks'&&c.d.tasks>0&&!JSON.stringify(c.d).includes('Login screen'),c); ok('link works once',(await raw(tk)).s===404); ok('made-up link',(await raw('backup/abc')).s===404);
   ok('wrong password stays shut',await unlock(c.d,'nope').then(()=>false,()=>true));
   ok('no copy without signing in',(await x('','backup')).s===401&&(await x('','restore','POST',{file:c.d})).s===401); ok('colleague cannot copy or restore',(await x(S,'backup')).s===403&&(await x(S,'restore','POST',{file:c.d,go:true})).s===403);
@@ -238,7 +234,7 @@ ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400)
   ok('undo restore',(await x(me,'restore','POST',{undo:true})).d.ok&&await all()===after); ok('undo once',(await x(me,'restore','POST',{undo:true})).s===400);
   ok('old password asks',(await x(me,'restore','POST',{file:{...c.d,salt:c.d.iv}})).s===400);
   await t('masterkey','recent_changes',{nightly:true,saved:'copy.json'}); const st=(await x(me,'all')).d.backup; ok('site knows the last copy',st&&st.file==='copy.json'&&(await x(S,'all')).d.backup===undefined,st);
-  ok('next round has only new tasks',(await t('masterkey','nightly')).new_tasks.length===0);
+  
 }
 // no old news: a big change names the other tasks it touches, until each one is answered
 { const add=async(title,o={})=>{const d=await t('masterkey','add_tasks',{tasks:[{title,project:'Majlis',different:'Only for this test, not real work',...o}]});return d.added[0].id}, up=(id,o)=>t('masterkey','update_task',{id,...o}), rel=d=>(d.related?.tasks||[]).map(z=>z.id);

@@ -839,8 +839,7 @@ button,.task,.pill,.pn,a.owork,a.rowork{-webkit-user-select:none;user-select:non
 
 /* a task that looks like one you have */
 .twin{flex:none;display:grid;gap:4px;padding:14px 16px;border-radius:18px;background:light-dark(#fff,rgba(255,255,255,.07));box-shadow:inset 0 0 0 1.5px light-dark(#E3BE2E,rgba(242,208,75,.55));font-size:15px}
-.twin small{font-size:13.5px;color:var(--dim)}.twin>b,.twl b{font-size:16.5px;font-weight:600;line-height:1.3}.twin p{margin:0;font-size:14.5px;line-height:1.4;color:var(--dim)}
-.twl{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;margin:-6px 0;text-align:start}.twl svg{flex:none;width:16px!important;height:16px!important;opacity:.6}
+.twin small{font-size:13.5px;color:var(--dim)}.twin>b{font-size:16.5px;font-weight:600;line-height:1.3}.twin p{margin:0;font-size:14.5px;line-height:1.4;color:var(--dim)}
 .tw2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 2px}.tw2 button{min-height:46px;border-radius:14px;font-size:15.5px;font-weight:600;background:var(--chip)}.tw2 .tw1{background:light-dark(#1B1E21,#F2D04B);color:light-dark(#fff,#1B1E21)}
 
 /* My Work: To do or Done, the search on Done, and the question after a swipe */
