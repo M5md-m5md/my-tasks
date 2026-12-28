@@ -79,6 +79,13 @@ The register lives in Redis hash `mt:postmen` (project name -> last check time).
 - `public/team.js` holds the project page, sharing, board, week and selecting; `api/app.js` holds the rules (`canSeeTask`, `canEditTask`, `viewTask`).
 - Test the rules: `node tools/test-team.mjs`.
 
+## Views and the sales pipeline
+
+- **The + on a project** opens a small menu: New task or New view (and New lead on the pipeline). A view is kept on the project (`views`) and shows as a tab. There is 1 kind now: Sales pipeline. To add another kind, add it to `VIEWS` in `api/_leads.js` and to the New view list in `public/pipeline.js`.
+- **A lead** is a client to win: name, stage (To contact, Contacted, Agreement sent, Active, Rejected), contact details, who follows up, next follow-up date, last contact, notes and history. Kept in Redis hash `mt:leads`, in the nightly backup too. Laptop = columns to drag, phone = 1 list with "Follow up now" on top.
+- **Who can do what:** everyone who sees the project adds the view and changes its leads. Only the project's lead removes the tab, and the leads are kept. Routes: `POST /x/projects/:name/view`, `POST /x/leads`, `PATCH /x/leads/:id`.
+- **Claude:** `list_leads`, `add_leads` (refuses a name that is already there) and `update_lead`, for Muhammad's Claude and for every colleague's.
+
 ## Shared questions box
 
 Each shared project has a **Questions** tab. Salem and Abey ask through their own Claude with their key. Muhammad answers by number with Claude, and answers move into the master plan. Make and switch off team keys under Connect Claude → Team keys. Full guide: `docs/team-questions.md`.
