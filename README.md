@@ -81,10 +81,11 @@ The register lives in Redis hash `mt:postmen` (project name -> last check time).
 
 ## Views and the sales pipeline
 
-- **The + on a project** opens a small menu: New task or New view (and New lead on the pipeline). A view is kept on the project (`views`) and shows as a tab. There is 1 kind now: Sales pipeline. To add another kind, add it to `VIEWS` in `api/_leads.js` and to the New view list in `public/pipeline.js`.
-- **A lead** is a client to win: name, stage (To contact, Contacted, Agreement sent, Active, Rejected), contact details, who follows up, next follow-up date, last contact, notes and history. Kept in Redis hash `mt:leads`, in the nightly backup too. Laptop = columns to drag, phone = 1 list with "Follow up now" on top.
-- **Who can do what:** everyone who sees the project adds the view and changes its leads. Only the project's lead removes the tab, and the leads are kept. Routes: `POST /x/projects/:name/view`, `POST /x/leads`, `PATCH /x/leads/:id`.
-- **Claude:** `list_leads`, `add_leads` (refuses a name that is already there) and `update_lead`, for Muhammad's Claude and for every colleague's.
+- **The + on a project** opens a small menu: New task or New view (and New business on the pipeline). A view is kept on the project (`views`) and shows as a tab. There is 1 kind now: Sales pipeline. To add another kind, add it to `VIEWS` in `api/_leads.js` and to the New view list in `public/pipeline.js`.
+- **A business** (a "lead" in the code) is a client to win: name, stage (To contact, Contacted, Agreement sent, Active, Rejected), contact details, value in AED, link to the agreement, the day it came in, next follow-up date, last contact, notes and history. No person per business: 1 person runs the pipeline. Kept in Redis hash `mt:leads`, in the nightly backup too.
+- **The look** is My Work: 1 flat list, 1 line per business, "Follow up" on top, rejected ones folded. Laptops also have a Board to drag. Swipe right = next stage, left = follow up tomorrow. An open business uses the frame of an open task, with the same places and sizes. Comments go in `talkBox("lead", id)` when that exists.
+- **Who can do what:** everyone who sees the project adds the view and changes its businesses. Only the project's lead removes the tab, and the businesses are kept. Routes: `POST /x/projects/:name/view`, `POST /x/leads`, `PATCH /x/leads/:id`.
+- **Claude:** `list_leads`, `add_leads` (refuses a name that is already there) and `update_lead`, for Muhammad's Claude and for every colleague's. A chat that connected before these tools existed gets the same through `list_projects` (`leads: true`), `add_tasks` (`leads`) and `update_task` (`lead`), with the same rights (`leadCall`). `list_projects` tells it how.
 
 ## Shared questions box
 

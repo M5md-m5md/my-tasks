@@ -4,8 +4,8 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
 const isOpen = t => t.status !== "done" && t.status !== "hold"; // On hold = paused: off the open lists and counts, kept in its own fold
 let mem = {}; try { mem = JSON.parse(localStorage.getItem("mt") || "{}"); } catch (e) {}
-const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, lastDay: mem.lastDay })); } catch (e) {} };
-const S = { cal: "", scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
+const remember = () => { try { localStorage.setItem("mt", JSON.stringify({ ptab: S.ptab, scope: S.scope, gby: S.gby, lay: S.lay, plv: S.plv, lastDay: mem.lastDay })); } catch (e) {} };
+const S = { cal: "", scope: mem.scope || "all", person: "", gby: mem.gby || "date", lay: mem.lay || "list", plv: mem.plv || "list", sel: null, ask: null, share: null, questions: [], team: [], ptab: mem.ptab || "tasks", oq: null, qdraft: null, pf: "", adding: false, tasks: null, projects: [], view: "work", open: null, day: "", order: { days: {} }, sending: 0, notSent: 0, addDue: "", addPrio: "", draft: "", voice: false, anim: true, showDone: false, showHist: false, pdraft: "", authed: true, menu: false, rec: null, err: "" };
 
 // ---------- data ----------
 async function api(p, method = "GET", body) {
@@ -86,7 +86,6 @@ function render() {
   const keepX = [...document.querySelectorAll(".dtabs,.chips")].map(e => e.scrollLeft), keepY = window.scrollY;
   // Keep the pop-up where you scrolled it when the page refreshes in the background
   const keepIn = S.open && S.open === S.keptOpen ? [...document.querySelectorAll(".psplit,.pleft,.pchat,.shb,.slist")].map(e => [e.classList.contains("slist") ? "slist" : e.className.split(" ")[0], e.scrollTop]) : [];
-  const keepLead = $(".ldp") ? $(".pick .pb").scrollTop : 0;
   if ($("#sres")) S.sTop = $("#sres").scrollTop;
   if (!S.authed) {
     app.innerHTML = `<div class="login"><form id="login"><h1>My Tasks</h1>${S.want ? `<p class="meta">Sign in to open task ${S.want}. No key? Ask Muhammad for access.</p>` : ""}<input class="in" type="password" name="p" placeholder="Password or key" autocomplete="current-password" autofocus><div class="err" id="err"></div><button class="btn">Open</button></form></div>`;
@@ -119,7 +118,6 @@ function render() {
   if (onRow && !S.open) { const l = rowsNow(), to = l.find(r => r.dataset.open === onRow[0]) || l[Math.min(onRow[1], l.length - 1)]; if (to) to.focus({ preventScroll: true }); }
   document.querySelectorAll(".dtabs,.chips").forEach((e, i) => { if (keepX[i]) e.scrollLeft = keepX[i]; });
   if (!S.anim || S.anim === "list") window.scrollTo(0, keepY);
-  if (keepLead && $(".ldp")) { $(".pick .pb").scrollTop = keepLead; }
   const restore = !S.fresh, sent = S.fresh === "msg";
   S.keptOpen = S.open;
   S.anim = false; S.fresh = false;
@@ -787,7 +785,7 @@ document.addEventListener("touchmove", e => {
     r.style.background = col; r.classList.add("swiping");
   }
   const kind = dx > 0 ? "done" : "tmr";
-  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? (canApprove(task(sw.r.dataset.open) || {}) ? "✓ Approve" : "✓ Done") : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : asksDay(task(sw.r.dataset.open) || {}) ? "Pick a date" : "Tomorrow →";
+  sw.bg.className = "swbg " + kind + (Math.abs(dx) > 80 ? " armed" : ""); sw.bg.textContent = sw.r.dataset.ld ? leadSwipe(sw.r.dataset.id, kind) : (task(sw.r.dataset.open) || {}).status === "done" ? (kind === "done" ? "↩ Bring back" : "Tomorrow →") : kind === "done" ? (canApprove(task(sw.r.dataset.open) || {}) ? "✓ Approve" : "✓ Done") : (task(sw.r.dataset.open) || {}).status === "hold" ? "Reopen ↩" : asksDay(task(sw.r.dataset.open) || {}) ? "Pick a date" : "Tomorrow →";
   sw.r.style.setProperty("--sx", Math.max(-140, Math.min(140, dx)) + "px");
 }, { passive: true });
 document.addEventListener("touchend", () => {
@@ -795,6 +793,7 @@ document.addEventListener("touchend", () => {
   if (!go) return;
   swiped = true; setTimeout(() => { swiped = false; }, 350);
   r.style.setProperty("--sx", "0px"); setTimeout(() => { r.classList.remove("swiping"); r.style.background = ""; if (bg) bg.remove(); }, 260);
+  if (r.dataset.ld) { if (Math.abs(dx) > 80) leadAct(+r.dataset.id, dx > 0 ? "done" : "tmr"); return; }
   const t = task(r.dataset.open); if (!t) return;
   if (Math.abs(dx) > 80) rowAct(t, dx > 0 ? "done" : "tmr", r);
 });
