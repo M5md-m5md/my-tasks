@@ -44,10 +44,13 @@ function projectView(name) {
   const p = proj(name), ppl = peopleIn(name), joined = members(name), team = ppl.length > 1;
   const every = S.tasks.filter(t => t.project === name), count = f => every.filter(t => isOpen(t) && f(t)).length;
   const qs = projQs(name), qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
-  const tabs = qs.length || isShared(name) ? `<div class="dtabs ptabs"><button class="${S.ptab !== "q" ? "on" : ""}" data-ptab="tasks">Tasks <em>${count(() => true) || ""}</em></button><button class="${S.ptab === "q" ? "on" : ""}" data-ptab="q">Questions${qopen ? ` <em>${qopen}</em>` : ""}</button></div>` : "";
+  const pipe = hasPipe(name), asks = qs.length || isShared(name), cur = S.ptab === "pipe" && pipe ? "pipe" : S.ptab === "q" && asks ? "q" : "tasks";
+  const tab = (k, label, n) => `<button class="${cur === k ? "on" : ""}" data-ptab="${k}">${label}${n ? ` <em>${n}</em>` : ""}</button>`;
+  const tabs = asks || pipe ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}</div>` : "";
   const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
-  if (tabs && S.ptab === "q") return head(name, "", "projects", false, share) + tabs + questionsView(p, qs);
-  const hd = head(name, "", "projects", true, share) + tabs;
+  const hd = head(name, "", "projects", "project", share) + tabs;
+  if (cur === "q") return hd + questionsView(p, qs);
+  if (cur === "pipe") return hd + pipeView(name); // pipeline.js
 
   if (S.person && !ppl.includes(S.person)) S.person = "";
   const all = every.filter(inScope), open = all.filter(isOpen), done = all.filter(t => t.status === "done").sort(newest), lay = layOf();
@@ -200,6 +203,7 @@ function teamSheets() {
   if (S.tell) return wrap(`Tell ${esc(andList(S.tell.to))}?`, `<p class="meta">Claude sends this on Slack from your account, within 30 minutes. Nothing goes out unless you tap Send.</p><textarea class="in tellt" id="tellt" aria-label="Message" maxlength="2000">${esc(S.tell.text)}</textarea>`, `<div class="whogo two"><button class="btn soft" data-tm="shutx">Skip</button><button class="btn" data-tm="tellgo">Send</button></div>`);
   if (S.ask && S.ask.who) return wrap(esc(S.ask.title), ...whoSheet(S.ask));
   if (S.ask) return wrap(esc(S.ask.title), `<div class="picklist">${S.ask.opts.map((o, i) => `<button class="pko ${o.on ? "on" : ""}" data-tm="ans" data-i="${i}">${o.face ? face(o.face) : ""}<span>${esc(o.label)}</span>${o.sub ? `<em>${esc(o.sub)}</em>` : ""}<i>${o.on ? "✓" : ""}</i></button>`).join("")}${S.ask.newProj ? `<form class="otherf" id="newpf"><input class="in" id="newpn" placeholder="New project" aria-label="Name of a new project" autocomplete="off" maxlength="60"><button class="btn soft">Add</button></form>` : ""}</div>`);
+  if (leadOpen()) return leadSheet(wrap);
   if (!S.share) return "";
   const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
   if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it.</p>${OUT}`);
@@ -403,7 +407,7 @@ document.addEventListener("click", async e => {
   const d = el.dataset, k = d.tm, id = +d.id, t = id ? task(id) : null, redraw = () => { remember(); S.anim = "list"; render(); };
   if (k === "shut" && e.target !== el) return;
   e.stopImmediatePropagation(); // these buttons sit inside rows that open a task
-  if (k === "shut" || k === "shutx") { S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; S.offAsk = 0; S.noTask = 0; return render(); }
+  if (k === "shut" || k === "shutx") { const was = S.ask; S.share = null; S.ask = null; S.newKey = null; S.tell = null; S.back = null; S.offAsk = 0; S.noTask = 0; if (!was) closeLead(); return render(); }
   if (k === "copylink") return copyLink(t);
   if (k === "backcheck") { S.back.password = $("#bpass").value; return openCopy(); }
   if (k === "backgo") { const b = S.back; el.disabled = true; try { await api("restore", "POST", { file: b.file, password: b.password, go: true }); } catch (x) { el.disabled = false; return; } S.back = null; render(); await load(); return toast(`You are back at ${dayTime(b.info.at)}`, async () => { await api("restore", "POST", { undo: true }); await load(); }, "Undo", 20000); }

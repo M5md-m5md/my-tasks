@@ -3,8 +3,8 @@
 // Only the date and the counts on top can be read without the password. Open one by hand: tools/open-backup.mjs
 import { gzipSync, gunzipSync } from "node:zlib";
 
-const HASHES = ["tasks", "projects", "questions", "order", "team", "locks", "meta"];
-const COUNTERS = ["seq", "qseq", "lockseq"];
+const HASHES = ["tasks", "projects", "leads", "questions", "order", "team", "locks", "meta"];
+const COUNTERS = ["seq", "qseq", "lockseq", "leadseq"];
 const KEEP = ["team", "locks", "meta"]; // keys, codes and switches: today's stay, so an old copy never turns an old key back on
 const enc = new TextEncoder(), b64 = b => Buffer.from(b).toString("base64"), un = s => new Uint8Array(Buffer.from(String(s || ""), "base64"));
 
