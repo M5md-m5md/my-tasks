@@ -118,10 +118,12 @@ export async function leadTool(kit, who, by, name, a) {
 // A Claude chat keeps the list of tools it had when it connected. A chat without the 3 tools above reaches them through 3 it does have.
 // list_projects tells it how, on every project that has a pipeline.
 export const LEAD_OLD_CHATS = "Use list_leads, add_leads and update_lead. If your chat does not have them: read with list_projects and leads: true (plus project, stage, search or follow_up_by); add with add_tasks and tasks: [], project and leads: [{name, stage, contact, phone, notes…}]; change with update_task and id: 0, lead: the number of the business, plus only what changes.";
+// Such a chat does not know these fields, so it may send them as text: "true", or the list as JSON.
+const asList = v => { if (typeof v !== "string") return v; try { return JSON.parse(v); } catch (e) { return v; } };
 export function leadCall(name, a) {
   if (LEAD_TOOLS.some(x => x.name === name)) return [name, a];
-  if (name === "list_projects" && a.leads) { const { leads, ...rest } = a; return ["list_leads", rest]; }
-  if (name === "add_tasks" && a.leads) return ["add_leads", a];
-  if (name === "update_task" && a.lead) { const { lead, ...rest } = a; return ["update_lead", { ...rest, id: lead }]; }
+  if (name === "list_projects" && a.leads && a.leads !== "false") { const { leads, ...rest } = a; return ["list_leads", rest]; }
+  if (name === "add_tasks" && a.leads) return ["add_leads", { ...a, tasks: asList(a.tasks), leads: asList(a.leads), add_view: a.add_view === true || a.add_view === "true" }];
+  if (name === "update_task" && a.lead) { const { lead, ...rest } = a; return ["update_lead", { ...rest, id: lead, ...(a.archived === undefined ? {} : { archived: a.archived === true || a.archived === "true" }) }]; }
   return null;
 }
