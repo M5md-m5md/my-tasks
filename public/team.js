@@ -46,12 +46,13 @@ function projectView(name) {
   const p = proj(name), ppl = peopleIn(name), joined = members(name), team = ppl.length > 1;
   const every = S.tasks.filter(t => t.project === name), count = f => every.filter(t => isOpen(t) && f(t)).length;
   const qs = projQs(name), qopen = qs.filter(q => q.status === "open" || q.status === "discussing").length;
-  const pipe = hasPipe(name), asks = qs.length || isShared(name), cur = S.ptab === "pipe" && pipe ? "pipe" : S.ptab === "q" && asks ? "q" : "tasks";
+  const pipe = hasPipe(name), asks = qs.length || isShared(name), own = viewsOn(name), mine = own.find(v => "v:" + v.key === S.ptab), cur = mine ? S.ptab : S.ptab === "pipe" && pipe ? "pipe" : S.ptab === "q" && asks ? "q" : "tasks";
   const tab = (k, label, n) => `<button class="${cur === k ? "on" : ""}" data-ptab="${k}">${label}${n ? ` <em>${n}</em>` : ""}</button>`;
-  const tabs = asks || pipe ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}</div>` : "";
+  const tabs = asks || pipe || own.length ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}${own.map(v => tab("v:" + v.key, esc(v.name), openClients(name, v).length)).join("")}</div>` : "";
   const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
   const hd = head(name, "", "projects", "project", share) + tabs;
   if (cur === "q") return hd + questionsView(p, qs) + trashFold(name);
+  if (mine) return hd + stepView(name, mine); // steps.js
   if (cur === "pipe") return hd + pipeView(name) + trashFold(name); // pipeline.js
 
   if (S.person && !ppl.includes(S.person)) S.person = "";
@@ -369,7 +370,7 @@ async function setGone(n, gone) { await api(`team/${encodeURIComponent(n)}`, "PA
 const keyBox = () => `<div class="newkey"><p class="meta"><b>The private link for ${esc(S.newKey.name)} is ready.</b> Copy this message and send it to ${esc(S.newKey.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="6" readonly>${esc(setupMessage(S.newKey))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`;
 // What a colleague's Claude is told, with the names of the projects this person sees
 function claudePrompt(name) {
-  const ps = S.projects.filter(p => leadOf(p.name) === "Muhammad" && (p.members || []).includes(name)), q = ps.map(p => `"${p.name}"`), many = q.length > 1, all = many ? andList(q) : q[0] || "the projects I can see";
+  const ps = S.projects.filter(p => leadOf(p.name) === "Muhammad" && (p.members || []).includes(name)), q = ps.map(p => `"${p.name}"`), many = q.length > 1, own = [...new Set(ps.filter(p => hasPipe(p.name)).flatMap(p => viewsOn(p.name).map(v => v.name)))], tabs = ps.some(p => hasPipe(p.name)) ? ["Sales pipeline", ...own] : [], all = many ? andList(q) : q[0] || "the projects I can see";
   const rules = [
     `When I mention real work or finish a meeting, add the tasks to ${many ? "the project they belong to. If that isn't clear, ask me" : q[0] || "the right project"}. Give each one a clear title, an owner and a date. If you don't know the date, ask me.`,
     "Before you add a task, check if it's already there. If it is, update it. Small parts of a task go in as steps, not as new tasks.",
@@ -377,7 +378,9 @@ function claudePrompt(name) {
     "When work is finished, move it to Check, so Muhammad Albaloshi can approve it. Don't mark it done yourself.",
     "You can create, edit and reassign any task in the project. Tell me before you change someone else's task, and only remove tasks I made.",
     "If I need a decision from Muhammad Albaloshi, look in the questions list first. If it isn't there, add the question.",
-    ...(ps.some(p => hasPipe(p.name)) ? ["Businesses go in the Sales pipeline tab, not in the task list."] : []),
+    ...(tabs.length ? [`${many ? "Some projects have" : "The project has"} more tabs next to Tasks: ${andList(tabs)}. Keep them up to date too. list_projects says how to read and change each tab, so look there first, also when a new tab shows up.`] : []),
+    ...(tabs.length ? ["Businesses go in the Sales pipeline, not in the task list. After a call or a message with one, update its stage and its next follow-up date."] : []),
+    ...(own.length ? [`When a step for a client is finished, or its person or date changes, update it in ${andList(own)}. Mark a step done only when it is really finished.`] : []),
     "Never add personal things. Keep everything short and in plain words."];
   return `Use the My Tasks connector as my work board for ${all}, instead of monday.com.
 First, check that My Tasks is connected. If it isn't, stop and tell me. Then show me my open tasks, with late ones on top.
