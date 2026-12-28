@@ -23,7 +23,7 @@ let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || 
 function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me;
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; S.prefs = d.prefs || {}; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me; if (!S.placed) { S.placed = true; openPlace(); }
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); openWanted(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -127,7 +127,7 @@ function render() {
   if ($("#sres")) $("#sres").scrollTop = S.sTop || 0;
   // A newly opened task, or one you just wrote on, shows the latest part of its story first
   if (sent || !keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
-  dots.mount(); winDots.mount(); talkWatch();
+  dots.mount(); winDots.mount(); talkWatch(); notePlace();
 }
 
 function head(title, sub, back, plus, extra = "") {
@@ -907,7 +907,7 @@ document.addEventListener("click", async e => {
   if (el.dataset.pf !== undefined) { S.pf = S.pf === el.dataset.pf ? "" : el.dataset.pf; S.anim = "list"; return render(); }
   if (el.dataset.view === "search") return goSearch();
   if (el.dataset.view) {
-    S.search = false; S.sel = null; S.person = ""; S.view = el.dataset.view; S.seeDone = false; S.plan = null; closeLead(); remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
+    S.search = false; S.sel = null; S.person = ""; enterPage(el.dataset.view); S.view = el.dataset.view; S.seeDone = false; S.plan = null; closeLead(); remember(); S.showDone = false; S.anim = true; window.scrollTo(0, 0); render();
     const pr = S.view.startsWith("p:") && S.projects.find(x => x.name === S.view.slice(2));
     if (pr && pr.news) { pr.news = false; api(`projects/${encodeURIComponent(pr.name)}/seen`, "POST").catch(() => {}); }
     return;

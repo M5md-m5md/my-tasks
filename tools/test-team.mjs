@@ -332,4 +332,7 @@ ok('isNew refuses',(await x(me,'team','POST',{name:'Abey',isNew:true})).s===400)
   await rm('me',nd); ok('a removed task takes its comments along, and gives them back',!(await see('Tariq')).some(z=>z.on==='task')&&(await say('me',{on:'task',of:nd,text:'x'})).s===400&&(await rm('me',nd,false)).s===200&&(await see('Tariq')).some(z=>z.on==='task')); Date.now=real;
   { const D='Two Muhammads', mm=(await x(me,'team','POST',{name:'Muhammad Molla',projects:[D],share:D,isNew:true})).d, i=(await x(me,'tasks','POST',{title:'Which one',project:D})).d.id; ok('the longer name does not tag Muhammad too',JSON.stringify((await x(me,'comments','POST',{on:'task',of:i,text:'@Muhammad Molla, ok?'})).d.tags)==='["Muhammad Molla"]'&&!!mm); }
 }
+{ const u=(await x(me,'team','POST',{name:'Viewer One'})).d, V=(await x('','login','POST',{password:u.key})).c;
+  await x(V,'prefs','POST',{plv:'board',lay:'week'}); const a=(await x(V,'all')).d.prefs, b=(await x(me,'all')).d.prefs; ok('a default view is saved for 1 person only',a.plv==='board'&&a.lay==='week'&&!b.plv,{a,b});
+  ok('an unknown view is refused',(await x(V,'prefs','POST',{plv:'pie'})).s===400); ok('a default can be taken back',!('plv' in (await x(V,'prefs','POST',{plv:''})).d)); ok('no sign-in, no prefs',(await x('','prefs','POST',{plv:'board'})).s===401); }
 console.log(fails ? `${fails} failed` : 'All passed'); process.exit(fails ? 1 : 0);

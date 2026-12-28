@@ -32,6 +32,14 @@ Then in any chat: "what's on my list?", "add a task to send the hotel list, proj
 | `vercel.json` | Two address rules: `/x/...` for the website, `/mcp/...` for Claude |
 | `tools/dev.mjs` | Run locally: `APP_PASSWORD=test MCP_KEY=k node tools/dev.mjs` (keeps tasks in memory) |
 
+## The laptop keeps your place
+
+`public/stay.js`, laptop only; a phone always opens on My Work.
+
+- **Refresh** stays on the same page, tab, view and open task (kept in this browser tab for 5 minutes). A fresh open is still My Work.
+- **Back and Forward** in the browser go through the pages you opened.
+- **Default view:** "Make this my default" shows next to List, Board and Week while you look at another view than your own. It is saved per person (Redis `mt:prefs`, site address `prefs`), so colleagues keep theirs.
+
 ## Good to know
 
 - Anyone with the connector address can change tasks: keep it private. To change it, edit `MCP_KEY` in Vercel and redeploy, then update the connector in Claude.

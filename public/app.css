@@ -772,6 +772,7 @@ a.sitem{text-decoration:none}
 .lays button{height:40px;font-size:15px;font-weight:600;color:var(--dim);border-bottom:2px solid transparent}.lays .on{color:var(--ink);border-color:var(--ink)}
 .gbtn{display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--dim);background:var(--chip)}.gbtn b{font-weight:600;color:var(--ink)}
 .gbtn i{width:7px;height:7px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);margin-inline-start:3px}
+.mydef{height:38px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink);border:1px solid light-dark(rgba(20,25,30,.25),rgba(255,255,255,.22))}.mydef:hover{background:var(--chip)}
 .ptools+.sec{margin-top:14px}
 
 .board{display:grid;grid-template-columns:repeat(5,minmax(176px,1fr));gap:10px;overflow-x:auto;margin-top:16px;align-items:stretch}

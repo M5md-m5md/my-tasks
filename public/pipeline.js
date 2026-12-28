@@ -23,7 +23,7 @@ function pipeView(name) {
   const all = leadsIn(name).sort(byFollow), at = s => all.filter(l => l.stage === s), lay = PHONE.matches ? "list" : S.plv;
   if (!all.length) return `<div class="empty"><b>No businesses yet</b><span>Tap + to add one, or ask Claude to.</span></div>`;
   const day = l => l.follow && l.stage !== "rejected" ? `<span class="due ${l.follow < addDays(0) ? "late" : ""}">${leadDay(l.follow)}</span>` : "";
-  const tools = PHONE.matches ? "" : `<div class="ptools"><div class="lays">${[["list", "List"], ["board", "Board"]].map(([k, w]) => `<button class="${lay === k ? "on" : ""}" data-ld="lay" data-k="${k}">${w}</button>`).join("")}</div></div>`;
+  const tools = PHONE.matches ? "" : `<div class="ptools"><div class="lays">${[["list", "List"], ["board", "Board"]].map(([k, w]) => `<button class="${lay === k ? "on" : ""}" data-ld="lay" data-k="${k}">${w}</button>`).join("")}</div>${viewBtn("plv")}</div>`;
   if (lay === "board") return tools + `<div class="board ldb">${Object.keys(STAGE).map(s => `<section data-stage="${s}"><h3>${STAGE[s]} <span>${at(s).length}</span></h3>${at(s).map(l => `<button class="mini ${s === "rejected" ? "done" : ""}" draggable="true" data-ld="open" data-id="${l.id}"><b>${esc(l.name)}</b>${day(l)}</button>`).join("")}</section>`).join("")}</div>`;
   const line = (l, st) => `<div class="task ldr" role="button" tabindex="0" data-ld="open" data-id="${l.id}"><div class="body"><div class="t"><span class="tt">${esc(l.name)}</span></div></div>${PHONE.matches
     ? day(l) || `<span class="by">${esc(l.contact)}</span>` : `<span class="by">${st ? STAGE[l.stage] : esc(l.contact)}</span><span class="by val">${aed(l.value)}</span><span class="by day">${day(l)}</span>${leadQuick(l)}`}</div>`;
