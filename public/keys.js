@@ -17,6 +17,7 @@ const keysBtn = () => `<button class="nv keysb" data-keys aria-label="Shortcuts"
 function meMenu(b) {
   const r = b.getBoundingClientRect(), his = ME_NAME === "Muhammad", cc = connCount();
   popMenu({ left: r.left, top: r.top, bottom: r.bottom }, [
+    ["camera", picWord(), myPicture],
     ["link", "Connect Claude", () => openMenu(), his && cc.all ? `${needsLook() ? '<u class="nd"></u>' : ""}${cc.on} of ${cc.all}` : null],
     ...(his ? [["team", "Your team", () => openMenu("team"), (S.team || []).length || null]] : []),
     ["out", "Sign out", signOut]], "Your profile", `<div class="meh">${face(ME_NAME)}<p><b>${esc(ME_NAME)}</b><small>${his ? "This is your board" : "On Muhammad's board"}</small></p></div>`);

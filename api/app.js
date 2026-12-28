@@ -13,6 +13,7 @@ import { leadsKit, leadTool, leadCall, LEAD_TOOLS, LEAD_HOW, LEAD_OLD_CHATS } fr
 import { stepsKit, stepCall, stepHow, STEP_TOOLS, STEP_HOW } from "./_steps.js";
 import { trashKit, goneMark, TRASH_TOOL } from "./_trash.js";
 import { talkKit, TALK_TOOLS } from "./_talk.js";
+import { picturesKit } from "./_pictures.js";
 
 const STATUSES = ["todo", "doing", "hold", "check", "done"];
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
@@ -629,6 +630,7 @@ async function listProjects(who = ME) {
 const leads = leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue, normLink, log, saveProject, listProjects, getProject, leadOf, oneAtATime, ME, nowIn, goneMark: (l, by, p) => goneMark(by, peopleOf(p), same, now(), l.history && l.history[0] && same(l.history[0].by, by) && Date.now() - Date.parse(l.created) < 120e3) }); // api/_leads.js
 const trash = trashKit({ hall, UserError, same, clean, ME, projectMap, metaOf, canSeeProject, viewTask, save: (key, x) => redis("HSET", key, x.id, JSON.stringify(x)) }); // api/_trash.js
 const talk = talkKit({ redis, hall, UserError, same, clean, now, ME, projectMap, metaOf, canSeeProject, leadOf, log, nowIn }); // api/_talk.js
+const pictures = picturesKit({ redis, UserError, same, log }); // api/_pictures.js
 const isTalkTool = name => TALK_TOOLS.some(x => x.name === name);
 // How many tasks still sit on old private lists. Only the number: what they are stays with the person
 async function privateCount() { const map = await projectMap(), n = {}; for (const t of await hall("mt:tasks")) { const p = metaOf(map, t.project); if (!t.archived && t.status !== "done" && leadOf(p) !== ME) n[leadOf(p)] = (n[leadOf(p)] || 0) + 1; } return { open_tasks_on_private_lists: n }; }
@@ -1111,6 +1113,7 @@ async function whoIs(req) {
 }
 async function site(req, url, path) {
   const at = path.match(/^projects\/(.+)(\/[a-z]+)$/); if (at) path = `projects/${encodeURIComponent(nowName(decodeURIComponent(at[1])))}${at[2]}`; // a page that still has the old name
+  const read = req.json.bind(req); req.json = async () => nowIn(await read()); // so does what it sends
   const signIn = v => Response.json({ ok: true }, { headers: { "Set-Cookie": `mt=${v}; Path=/; HttpOnly; SameSite=Lax; Max-Age=7776000${url.protocol === "https:" ? "; Secure" : ""}` } });
   if (path === "login" && req.method === "POST") {
     const { password = "" } = await req.json().catch(() => ({})), given = String(password).trim();
@@ -1127,47 +1130,49 @@ async function site(req, url, path) {
     if (path === "all" && req.method === "GET") {
       const mine = who === ME, team = mine ? await teamList() : [];
       const projects = await listProjects(who);
-      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), prefs: await myPrefs(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic), away: mine ? await awayList() : undefined });
+      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), prefs: await myPrefs(who), pics: await pictures.list(who, projects, mine), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic), away: mine ? await awayList() : undefined });
     }
-    if (path === "prefs" && req.method === "POST") return Response.json(await setPrefs(who, nowIn(await req.json())));
-    if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, nowIn(await req.json())));
+    if (path === "picture" && req.method === "POST") return Response.json(await pictures.save(who, (await req.json()).data)); // always your own
+    if ((m = path.match(/^pic\/([0-9a-f]{24})$/)) && req.method === "GET") return await pictures.show(m[1], await pictures.list(who, who === ME ? [] : await listProjects(who), who === ME));
+    if (path === "prefs" && req.method === "POST") return Response.json(await setPrefs(who, await req.json()));
+    if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
     // Moves several tasks at once: today's leftovers to tomorrow, and back with Undo
-    if (path === "move" && req.method === "POST") { const { items } = nowIn(await req.json()), out = []; for (const x of (Array.isArray(items) ? items : []).slice(0, 100)) out.push(await updateTask(who, Number(x.id), { due: x.due || "" })); return Response.json(out); }
-    if (path === "tasks" && req.method === "POST") { const { force, different, ...b } = nowIn(await req.json()); return Response.json(await createTask(who, b, who, { force: !!force })); }
-    if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(who, m[1], nowIn(await req.json())));
-    if ((m = path.match(/^tasks\/(\d+)\/msg$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await postMessage(who, m[1], b.text, { voice: b.voice })); }
+    if (path === "move" && req.method === "POST") { const { items } = await req.json(), out = []; for (const x of (Array.isArray(items) ? items : []).slice(0, 100)) out.push(await updateTask(who, Number(x.id), { due: x.due || "" })); return Response.json(out); }
+    if (path === "tasks" && req.method === "POST") { const { force, different, ...b } = await req.json(); return Response.json(await createTask(who, b, who, { force: !!force })); }
+    if ((m = path.match(/^tasks\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateTask(who, m[1], await req.json()));
+    if ((m = path.match(/^tasks\/(\d+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await postMessage(who, m[1], b.text, { voice: b.voice })); }
     if ((m = path.match(/^tasks\/(\d+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendTask(who, m[1]));
     if ((m = path.match(/^tasks\/(\d+)\/seen$/)) && req.method === "POST") return Response.json(await seenTask(who, m[1]));
-    if ((m = path.match(/^projects\/(.+)\/view$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await leads.setView(who, decodeURIComponent(m[1]), b.view, !!b.on)); }
-    if (path === "trash/seen" && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await trash.seen(who, b.items, !!b.back)); }
-    if (path === "comments" && req.method === "POST") return Response.json(await talk.add(who, nowIn(await req.json())));
-    if (path === "comments/seen" && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await talk.seen(who, b.ids, !!b.back)); }
-    if ((m = path.match(/^comments\/(\d+)$/)) && req.method === "PATCH") return Response.json(await talk.off(who, m[1], (nowIn(await req.json())).off));
-    if (path === "leads" && req.method === "POST") { const { project, ...b } = nowIn(await req.json()); return Response.json((await leads.add(who, project, [b])).added[0]); }
-    if ((m = path.match(/^leads\/(\d+)$/)) && req.method === "PATCH") { const b = nowIn(await req.json()); return Response.json(b.view ? await steps.change(who, m[1], b) : await leads.update(who, m[1], b)); }
+    if ((m = path.match(/^projects\/(.+)\/view$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await leads.setView(who, decodeURIComponent(m[1]), b.view, !!b.on)); }
+    if (path === "trash/seen" && req.method === "POST") { const b = await req.json(); return Response.json(await trash.seen(who, b.items, !!b.back)); }
+    if (path === "comments" && req.method === "POST") return Response.json(await talk.add(who, await req.json()));
+    if (path === "comments/seen" && req.method === "POST") { const b = await req.json(); return Response.json(await talk.seen(who, b.ids, !!b.back)); }
+    if ((m = path.match(/^comments\/(\d+)$/)) && req.method === "PATCH") return Response.json(await talk.off(who, m[1], (await req.json()).off));
+    if (path === "leads" && req.method === "POST") { const { project, ...b } = await req.json(); return Response.json((await leads.add(who, project, [b])).added[0]); }
+    if ((m = path.match(/^leads\/(\d+)$/)) && req.method === "PATCH") { const b = await req.json(); return Response.json(b.view ? await steps.change(who, m[1], b) : await leads.update(who, m[1], b)); }
     if (who !== ME) return Response.json({ error: "Only Muhammad can do this." }, { status: 403 }); // everything below is his
-    if ((m = path.match(/^projects\/(.+)\/rename$/)) && req.method === "POST") return Response.json({ name: (await renameProject(decodeURIComponent(m[1]), (nowIn(await req.json())).to)).name });
-    if ((m = path.match(/^projects\/(.+)\/archive$/)) && req.method === "POST") return Response.json(await archiveProject(decodeURIComponent(m[1]), !!(nowIn(await req.json())).on));
-    if ((m = path.match(/^tasks\/(\d+)\/merge$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(b.undo ? await unmergeTask(m[1]) : await mergeTask(m[1])); }
-    if ((m = path.match(/^tasks\/(\d+)\/apart$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await keepApart(m[1], b.back)); }
-    if ((m = path.match(/^tasks\/(\d+)\/tell$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(b.cancel ? await cancelTell(m[1]) : await approveTell(m[1], b)); }
-    if ((m = path.match(/^projects\/(.+)\/share$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await shareProject(decodeURIComponent(m[1]), b.name, !!b.on)); }
+    if ((m = path.match(/^projects\/(.+)\/rename$/)) && req.method === "POST") return Response.json({ name: (await renameProject(decodeURIComponent(m[1]), (await req.json()).to)).name });
+    if ((m = path.match(/^projects\/(.+)\/archive$/)) && req.method === "POST") return Response.json(await archiveProject(decodeURIComponent(m[1]), !!(await req.json()).on));
+    if ((m = path.match(/^tasks\/(\d+)\/merge$/)) && req.method === "POST") { const b = await req.json(); return Response.json(b.undo ? await unmergeTask(m[1]) : await mergeTask(m[1])); }
+    if ((m = path.match(/^tasks\/(\d+)\/apart$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await keepApart(m[1], b.back)); }
+    if ((m = path.match(/^tasks\/(\d+)\/tell$/)) && req.method === "POST") { const b = await req.json(); return Response.json(b.cancel ? await cancelTell(m[1]) : await approveTell(m[1], b)); }
+    if ((m = path.match(/^projects\/(.+)\/share$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await shareProject(decodeURIComponent(m[1]), b.name, !!b.on)); }
     if ((m = path.match(/^projects\/(.+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendProject(decodeURIComponent(m[1])));
-    if ((m = path.match(/^projects\/(.+)\/msg$/)) && req.method === "POST") { const b = nowIn(await req.json()); return Response.json(await projectMessage(ME, decodeURIComponent(m[1]), b.text, { voice: b.voice })); }
+    if ((m = path.match(/^projects\/(.+)\/msg$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await projectMessage(ME, decodeURIComponent(m[1]), b.text, { voice: b.voice })); }
     if ((m = path.match(/^projects\/(.+)\/seen$/)) && req.method === "POST") { const pr = await hisProject(decodeURIComponent(m[1])); if (pr.news) { pr.news = false; await saveProject(pr); } return Response.json(pr); }
-    if ((m = path.match(/^questions\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateQuestion(ME, m[1], nowIn(await req.json())));
-    if (path === "questions" && req.method === "POST") { const b = nowIn(await req.json()); const r = await addQuestion(ME, b); return Response.json(await oneQ(r.number)); }
-    if (path === "locks" && req.method === "POST") { const b = nowIn(await req.json()); await redis("HSET", "mt:meta", "lockall", b.all ? "1" : ""); await log(ME, b.all ? "locked the notes of every project" : "unlocked the projects that have no code"); return Response.json(await locksPublic()); }
-    if ((m = path.match(/^locks\/(\d+)$/)) && req.method === "POST") return Response.json(await setLock(m[1], nowIn(await req.json())));
+    if ((m = path.match(/^questions\/(\d+)$/)) && req.method === "PATCH") return Response.json(await updateQuestion(ME, m[1], await req.json()));
+    if (path === "questions" && req.method === "POST") { const b = await req.json(); const r = await addQuestion(ME, b); return Response.json(await oneQ(r.number)); }
+    if (path === "locks" && req.method === "POST") { const b = await req.json(); await redis("HSET", "mt:meta", "lockall", b.all ? "1" : ""); await log(ME, b.all ? "locked the notes of every project" : "unlocked the projects that have no code"); return Response.json(await locksPublic()); }
+    if ((m = path.match(/^locks\/(\d+)$/)) && req.method === "POST") return Response.json(await setLock(m[1], await req.json()));
     if (path === "backup" && req.method === "GET") return asFile(await makeBackup());
     if (path === "restore" && req.method === "POST") return Response.json(await restore(await req.json()));
     if (path === "team" && req.method === "GET") return Response.json({ team: (await teamList()).map(teamPublic), base: `${url.origin}/mcp/` });
     if (path === "team" && req.method === "POST") {
-      const b = nowIn(await req.json()), r = await makeTeamKey(b.name, b.projects, b.isNew);
+      const b = await req.json(), r = await makeTeamKey(b.name, b.projects, b.isNew);
       if (b.share) await shareProject(b.share, r.name, true);
       return Response.json({ ...teamPublic(r), key: r.key, url: `${url.origin}/mcp/${r.key}`, site: `${url.origin}/#key=${r.key}` });
     }
-    if ((m = path.match(/^team\/(.+)$/)) && req.method === "PATCH") { const b = nowIn(await req.json()), n = decodeURIComponent(m[1]); return Response.json(teamPublic(await ("gone" in b ? setTeamGone(n, b.gone) : setTeamOff(n, b.off)))); }
+    if ((m = path.match(/^team\/(.+)$/)) && req.method === "PATCH") { const b = await req.json(), n = decodeURIComponent(m[1]); return Response.json(teamPublic(await ("gone" in b ? setTeamGone(n, b.gone) : setTeamOff(n, b.off)))); }
     if (path === "connector") return Response.json({ url: process.env.MCP_KEY ? `${url.origin}/mcp/${process.env.MCP_KEY}` : "" });
   } catch (e) {
     if (e instanceof SameError) return Response.json({ error: e.message, same: e.same }, { status: 409 });

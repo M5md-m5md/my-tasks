@@ -1,6 +1,6 @@
 "use strict";
 // The open task on a laptop, on the same idea as the phone: the name, 4 facts (status, due, who, priority), your part and 1 big button.
-// Everything else is in the small More menu, like on the phone. The chat with Claude stays on the right.
+// Everything else is in the small More menu, like on the phone. The conversation (Claude and the team) stays on the right.
 // Shares its parts with phone.js. Loaded before app.js; styles are in laptop.css.
 const L = { id: null, status: false };
 const MEANS = { todo: "Not started yet", doing: "Work has started", hold: "Paused, off the open list", check: "Finished, waiting for an OK", done: "Approved and closed" };
@@ -30,7 +30,7 @@ function laptopPanel(t) {
         ${wait && t.status !== "done" ? `<button class="lwait" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}>${pi("clock")}<b>Waits for “${esc(wait.title)}”</b></button>` : ""}
         ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}</div>
       <div class="lfoot">${main}<button class="lmo${main ? "" : " wide"}" data-mo="more" aria-haspopup="menu" aria-label="More" title="More">${pi("more")}${main ? "" : "More"}</button></div>${M.sheet ? mSheet(t, edit) : ""}</div>
-    <div class="pright"><div class="lchead"><div class="ltabs"><button class="${M.pg === "talk" ? "" : "on"}" data-mo="chat">Claude</button><button class="${M.pg === "talk" ? "on" : ""}" data-mo="talk">Comments${talkOf("task", t.id).length ? ` <em>${talkOf("task", t.id).length}</em>` : ""}${talkOf("task", t.id).some(c => c.note) ? '<u class="nd"></u>' : ""}</button></div>${lNav(t)}${mClose()}</div><p class="lwho">${M.pg === "talk" ? talkWho(t.project) : "Only you see this"}</p>${M.pg === "talk" ? talkPage(t) : mTalk(t)}</div>
+    <div class="pright"><div class="lchead"><b>${mChatName(t)}</b>${lNav(t)}${mClose()}</div>${mTalk(t)}</div>
   </div></section></div></div>`;
 }
 
@@ -44,8 +44,7 @@ document.addEventListener("click", e => {
   if (!el) return;
   if (el.dataset.mo && sheetAct(el.dataset.mo, el, e, mShow)) return;
   e.stopImmediatePropagation();
-  if (el.dataset.mo === "talk") { mShow({ pg: "talk" }); return $("#talkt").focus({ preventScroll: true }); }
-  if (el.dataset.mo) { if (M.pg) mShow({ pg: "" }); const d = $("#draft"); if (el.dataset.mo === "change") d.placeholder = changeHint(); return d.focus(); }
+  if (el.dataset.mo) { mSay(el.dataset.mo); return $("#draft").focus({ preventScroll: true }); }
   if (el.dataset.lp === "status") { L.status = !L.status; render(); const on = $(".lmenu .on"); return on && on.focus({ focusVisible: false }); }
 });
 document.addEventListener("keydown", e => {
