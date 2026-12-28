@@ -51,14 +51,12 @@ async function saveOrder(ids) {
 
 // What a card on top holds: "late" and "work" (no date) are yours, "reply" = an answer for you on their task, "p:Name" = what one project has for your OK
 const isLate = t => !!t.due && t.due < addDays(0);
-// A task that looks like another one waits for your choice: Merge or Keep both
-const twinOf = t => t.twin && t.status !== "done" ? task(t.twin.id) : null;
 const theirNoDate = t => isGiven(t) && isOpen(t) && !canApprove(t) && !t.due;
 // Claude answered you on a task you gave someone, like a reminder you asked for. This card on My Work says so.
 const answered = t => newReply(t) && isGiven(t) && isOpen(t) && !canApprove(t);
-const okFor = where => where === "reply" ? S.tasks.filter(t => answered(t) && inPf(t)).sort(byDue) : where === "twin" ? S.tasks.filter(t => twinOf(t) && inPf(t)) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated();
-const CARD = { reply: ["has a new reply", "have a new reply"], twin: ["may be a repeat", "may be repeats"], late: ["is late", "are late"], work: ["needs a date", "need a date"] };
-const okRow = (t, where) => where === "late" || where === "twin" ? row(t) : where === "reply" ? row(t, { sub: esc(whoText(t)) }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), showDue: false, card: where });
+const okFor = where => where === "reply" ? S.tasks.filter(t => answered(t) && inPf(t)).sort(byDue) : where === "late" ? workParts().open.filter(isLate).sort(byDue) : where.startsWith("p:") ? S.tasks.filter(t => noDay(t) && t.project === where.slice(2) && inScope(t)).sort(byDue) : undated();
+const CARD = { reply: ["has a new reply", "have a new reply"], late: ["is late", "are late"], work: ["needs a date", "need a date"] };
+const okRow = (t, where) => where === "late" ? row(t) : where === "reply" ? row(t, { sub: esc(whoText(t)) }) : row(t, PHONE.matches ? { by: isMine(t) ? "" : whoText(t), showDue: false, card: where } : { sub: isMine(t) ? "" : `From ${esc(whoText(t))}`, noProject: where.startsWith("p:"), showDue: false, card: where });
 function okCard(list, where) {
   if (!list.length) return "";
   const open = S.okList === where, n = list.length, say = CARD[where] || ["needs your OK", "need your OK"];
@@ -119,28 +117,10 @@ function emptyLine(rest, ok) {
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
   if (S.seeDone) return head("My Work", scoreLine(), "", true) + scoreWhy() + doneView();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + (today.length ? "" : `<div class="wslot"></div>`);
 }
 // A task 2 people share shows under each of them, with the other name on it
-// The 2 choices on the open task. Merge keeps the older task, with everything from both.
-function twinBox(t) {
-  const k = twinOf(t); if (!k) return "";
-  return `<div class="twin"><small>Looks like this task</small><button class="twl" data-pw="twinsee" data-k="${k.id}"><b>${esc(k.title)}</b>${pi("go")}</button><p>${esc([k.status === "done" ? `Done ${prettyDue(iso(new Date(k.doneAt || k.updated)))}` : WORD[k.status], k.project].join(" · "))}</p>
-    ${t.twin.why ? `<p>${t.twin.by === "check" ? "Claude thinks they are the same" : "Claude says it is different"}: ${esc(t.twin.why)}</p>` : ""}<div class="tw2"><button class="tw1" data-pw="twinmerge">Merge</button><button data-pw="twinkeep">Keep both</button></div></div>`;
-}
-async function twinChoice(k) {
-  const id = S.open, t = task(id), twin = t.twin, old = task(twin.id);
-  if (S.sending) return; S.sending = id;
-  let r; try { r = await api(`tasks/${id}/${k === "twinmerge" ? "merge" : "apart"}`, "POST", {}); } catch (e) { return; } finally { S.sending = 0; }
-  const next = S.open === id && inRun() ? S.run[S.run.indexOf(id) + 1] : 0;
-  if (k === "twinmerge") S.tasks = S.tasks.filter(x => x.id !== id).map(x => x.id === r.kept.id ? r.kept : x); else merge(r);
-  if (S.open === id) { if (next) { S.open = next; S.draft = unsent[next] || ""; S.fresh = "next"; } else if (k === "twinmerge" && !inRun()) S.open = r.kept.id; else if (inRun()) S.open = null; }
-  render();
-  toast(k === "twinmerge" ? `Merged into “${old.title}”` : "Both stay", async () => {
-    try { const u = await api(`tasks/${id}/${k === "twinmerge" ? "merge" : "apart"}`, "POST", k === "twinmerge" ? { undo: true } : { back: twin }); if (u.kept) { merge(u.kept); merge(u.task); } else merge(u); render(); } catch (e) {}
-  });
-}
 // Your answer in the add sheet, when the task was already there
 async function sameChoice(k, i) {
   const x = S.same[i], { it, same } = x, off = () => { S.same = S.same.filter(y => y !== x); };
@@ -249,9 +229,6 @@ document.addEventListener("click", async e => {
   if (k === "change") { const d = $("#draft"); d.placeholder = "What should change?"; return d.focus(); }
   if (k === "planok") { const t = task(v), p = t && planOf(t); return p && setDay(t.id, p.due, `Due ${prettyDue(p.due)}`); }
   if (k === "moveleft") return askMoveLeft();
-  if (k === "twinsee") return openTask(v);
-  if (k === "twinmerge") { const old = twinOf(task(S.open)); return major("Merge these 2 tasks?", "Merge", () => twinChoice(k), `This task goes into ${quoted(old.title)}, with its steps and messages. Only that one stays on the list.`); }
-  if (k === "twinkeep") return twinChoice(k);
   if (k === "sameuse" || k === "sameadd") return sameChoice(k, +v);
   if (k === "road") { S.road = S.road === v ? "" : v; return render(); }
   if (k === "addday") { S.addDue = S.addDue === v ? "" : v; S.cal = ""; return drawAddOpts(); }

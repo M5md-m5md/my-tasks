@@ -139,7 +139,7 @@ function row(t, opts = {}) {
   const tag = t.news ? `<span class="mtag new">New reply</span>` : t.waiting ? `<span class="mtag wait">Waiting for reply</span>` : "";
   const edit = canEdit(t), b = blocker(t), n = (t.steps || []).length, picking = !!S.sel && (!!S.plan || S.view.startsWith("p:")) && !S.search;
   const chk = placed(t) && !opts.noCheck, from = chk && !isMine(t) && !opts.face ? whoText(t) : "";
-  const sub = opts.sub || (from && !PHONE.matches ? `From ${esc(from)}` : "") || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : twinOf(t) ? `Looks like “${esc(twinOf(t).title)}”` : "");
+  const sub = opts.sub || (from && !PHONE.matches ? `From ${esc(from)}` : "") || (b && t.status !== "done" ? `Waits for “${esc(b.title)}”` : "");
   const by = opts.by || (from && PHONE.matches) ? `<span class="by">From ${esc(opts.by || from)}</span>` : "";
   const label = chk || (opts.card === "work" && noDay(t)) ? `<span class="chk">Check</span>` : "";
   const right = (opts.at ? `<span class="by">${opts.at}</span>` : "") + label + by + (picking ? (opts.face ? faces(t, "s") : "") + (t.due && opts.showDue !== false ? `<span class="due ${late ? "late" : ""}">${dueLabel(t.due)}</span>` : "") : [
@@ -218,7 +218,7 @@ function workView() {
   if (S.plan) return planView();
   if (PHONE.matches) return phoneWork();
   const { todo, today, rest } = workParts(), ok = undated();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + grouped(rest.filter(t => !isLate(t))) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(ok, "work") + todayList(today, rest, ok) + grouped(rest.filter(t => !isLate(t))) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))));
 }
 // Every page is 1 column

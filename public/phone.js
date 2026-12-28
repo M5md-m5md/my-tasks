@@ -87,7 +87,7 @@ function mSteps(t, edit) {
     : `<button class="snc" data-tm="step" data-i="${at}" aria-label="Tick this step" ${edit ? "" : "disabled"}><span class="cbx"></span></button>${mBtn("steps", `<small>Next step</small><b>${esc(st[at].t)}</b>`, "snt", end)}`;
   return `<div class="snext ${open ? "on" : ""}"><div class="snr">${line}${mBtn("steps", `${st.length ? `<span>${st.filter(s => s.done).length} of ${st.length}</span>` : ""}${pi("go")}`, "sno", `${end} aria-label="${open ? "Close" : "Open"} all steps"`)}</div>${open ? `<div class="osteps main1 slist">${stepsBox(t, edit)}</div>` : ""}</div>`;
 }
-// Now and then a task has a note, such as a new reply or what it waits for. Notes always sit right above the big button, so nothing else moves. The bigger ones (a suggested date, a twin, a Slack message) sit at the end of the page, so they scroll on a small phone.
+// Now and then a task has a note, such as a new reply or what it waits for. Notes always sit right above the big button, so nothing else moves. The bigger ones (a suggested date, a Slack message) sit at the end of the page, so they scroll on a small phone.
 function mNotes(t, edit) {
   const wait = blocker(t);
   const chat = newReply(t) ? mBtn("chat", `${pi("chat")}New reply`, "nrep") : t.waiting && !isGiven(t) ? mBtn("chat", `${pi("chat")}Waiting for Claude`, "nrep wait") : "";
@@ -107,7 +107,7 @@ const mDate = (t, late) => { const d = t.due, day = !d ? "Date" : d === addDays(
   return `<button class="${late ? "high" : ""}" data-act="dpick" aria-label="${d ? "Due " + mDay(d) : "Pick a date"}">${pi("cal")}<span>${day}</span></button>`; };
 // Every open task has the same sections, each with 1 place and 1 size
 function mTask(t, edit) {
-  const late = t.due && t.due < addDays(0) && isOpen(t), part = mPart(t), day = mDay(t.due), big = planBox(t) + twinBox(t) + tellLine(t);
+  const late = t.due && t.due < addDays(0) && isOpen(t), part = mPart(t), day = mDay(t.due), big = planBox(t) + tellLine(t);
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
     <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj"><span>${esc(t.project)}</span>${taskNo(t)}${talkBtn(t)}</p>${mTitle(t, edit)}
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small>${partLink(t, edit)}<p>${linkify(esc(part[2]))}</p></div>
