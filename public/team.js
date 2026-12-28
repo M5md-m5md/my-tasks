@@ -50,7 +50,8 @@ function projectView(name) {
   const tab = (k, label, n) => `<button class="${cur === k ? "on" : ""}" data-ptab="${k}">${label}${n ? ` <em>${n}</em>` : ""}</button>`;
   const tabs = asks || pipe || own.length ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}${own.map(v => tab("v:" + v.key, esc(v.name), openClients(name, v).length)).join("")}</div>` : "";
   const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
-  const hd = head(name, "", "projects", "project", share) + tabs;
+  const nf = (p.files || []).length, files = !PHONE.matches && nf ? `<button class="shareb filesb" data-tm="files" aria-haspopup="menu">Files <em>${nf}</em></button>` : "";
+  const hd = head(name, "", "projects", "project", files + share) + tabs;
   if (cur === "q") return hd + questionsView(p, qs) + trashFold(name);
   if (mine) return hd + stepView(name, mine); // steps.js
   if (cur === "pipe") return hd + pipeView(name) + trashFold(name); // pipeline.js
@@ -59,10 +60,12 @@ function projectView(name) {
   const all = every.filter(inScope), open = all.filter(isOpen), done = all.filter(t => t.status === "done").sort(newest), lay = layOf();
   const gby = GROUPS.find(g => g[0] === S.gby && (g[0] !== "person" || team)) || GROUPS[0];
   const n = { mine: count(isMine), all: count(() => true), none: count(t => t.owner === NOBODY) };
-  const scope = `<div class="scope">${SCOPES.map(([k, l]) => `<button class="${S.scope === k ? "on" : ""}" data-tm="scope" data-k="${k}">${l}<em>${n[k]}</em></button>`).join("")}</div>` +
+  // A laptop has 1 row: the view on the left, whose tasks and how they are grouped on the right. A phone has its own rows
+  const whose = PHONE.matches || !(team || n.none || S.scope !== "all") ? "" : `<button class="gbtn" data-tm="whose" aria-haspopup="menu"><b>${S.person ? esc(nameOf(S.person)) : SCOPES.find(x => x[0] === S.scope)[1]}</b><i></i></button>`;
+  const scope = !PHONE.matches ? "" : `<div class="scope">${SCOPES.map(([k, l]) => `<button class="${S.scope === k ? "on" : ""}" data-tm="scope" data-k="${k}">${l}<em>${n[k]}</em></button>`).join("")}</div>` +
     (S.scope === "all" && team ? `<div class="ppl">${ppl.map(x => `<button class="${S.person === x ? "on" : ""}" data-tm="person" data-n="${esc(x)}">${face(x, "s")}${x === ME_NAME ? "Me" : esc(x)}<em>${count(t => hasOwner(t, x))}</em></button>`).join("")}</div>` : "");
-  const tools = `<div class="ptools"><div class="lays">${LAYS.filter(l => l[0] !== "board" || !PHONE.matches).map(([k, l]) => `<button class="${lay === k ? "on" : ""}" data-tm="lay" data-k="${k}">${l}</button>`).join("")}</div>
-    ${lay === "list" ? `<button class="gbtn" data-tm="gby">Group by <b>${gby[1]}</b><i></i></button><button class="gbtn" data-tm="sel">${S.sel ? "Cancel" : "Select"}</button>` : ""}</div>`;
+  const tools = `<div class="ptools"><div class="lays">${LAYS.filter(l => l[0] !== "board" || !PHONE.matches).map(([k, l]) => `<button class="${lay === k ? "on" : ""}" data-tm="lay" data-k="${k}">${l}</button>`).join("")}</div>${viewBtn("lay", "gby")}
+    ${whose}${lay === "list" ? `<button class="gbtn" data-tm="gby">${PHONE.matches ? "Group by" : "By"} <b>${gby[1]}</b><i></i></button><button class="gbtn" data-tm="sel">${S.sel ? "Cancel" : "Select"}</button>` : ""}</div>`;
   const top = roadmap(p) + scope + tools;
   if (lay === "board") return hd + top + board(all) + trashFold(name);
   if (lay === "week") return hd + top + week(open, ppl) + trashFold(name);
@@ -76,7 +79,7 @@ function projectView(name) {
   const empty = S.scope === "none" ? `<div class="empty"><b>Every task has a person</b><span>Tasks with no person show here.</span></div>` : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`;
   return hd + wide(top + (main || empty) + holdFold(all, o) +
     (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") + trashFold(name) +
-    `<div class="nowide">${filesBlock(p)}</div>`, progressCard(every) + weekCard(open, false) + peopleCard(every.filter(t => isOpen(t) && t.owner !== NOBODY), false) + filesCard(p)) + selBar();
+    (PHONE.matches ? filesBlock(p) : "")) + selBar();
 }
 function mini(t, showFace) {
   const b = blocker(t), n = (t.steps || []).length, late = isOpen(t) && t.due && t.due < addDays(0);
@@ -439,6 +442,13 @@ document.addEventListener("click", async e => {
   if (k === "person") { S.person = S.person === d.n ? "" : d.n; S.sel = null; return redraw(); }
   if (k === "wkone") { S.scope = d.n === NOBODY ? "none" : d.n === ME_NAME ? "mine" : "all"; S.person = S.scope === "all" ? d.n : ""; S.lay = "list"; return redraw(); }
   if (k === "lay") { S.lay = d.k; S.sel = null; return redraw(); }
+  if (k === "files") { const r = el.getBoundingClientRect(); return popMenu({ left: r.left, top: r.top, bottom: r.bottom + 4 }, proj(S.view.slice(2)).files.map(f => ["text", f.title, () => window.open(f.url, "_blank", "noopener")]), "Files"); }
+  if (k === "whose") {
+    const p = S.view.slice(2), r = el.getBoundingClientRect(), set = (s, x = "") => () => { S.scope = s; S.person = x; S.sel = null; redraw(); }, n = f => S.tasks.filter(t => t.project === p && isOpen(t) && f(t)).length;
+    return popMenu({ left: r.left, top: r.top, bottom: r.bottom }, [["all", "Everyone", () => true], ["mine", "My tasks", isMine], ["none", "Unassigned", t => t.owner === NOBODY]].map(([s, l, f]) => [S.scope === s && !S.person ? "check" : "", l, set(s), n(f)])
+      .concat(peopleIn(p).filter(x => x !== ME_NAME).map(x => [S.person === x ? "check" : "", x, set("all", x), n(t => hasOwner(t, x))])), "Whose tasks");
+  }
+  if (k === "gby" && !PHONE.matches) { const r = el.getBoundingClientRect(); return popMenu({ left: r.left, top: r.top, bottom: r.bottom }, GROUPS.filter(g => g[0] !== "person" || peopleIn(S.view.slice(2)).length > 1).map(([x, l]) => [S.gby === x ? "check" : "", l, () => { S.gby = x; redraw(); }]), "Group by"); }
   if (k === "gby") return ask("Group by", GROUPS.filter(g => g[0] !== "person" || peopleIn(S.view.slice(2)).length > 1).map(([x, l]) => ({ label: l, on: S.gby === x, run: () => { S.gby = x; redraw(); } })));
   if (k === "sel") { S.sel = S.sel ? null : []; return render(); }
   if (k === "pick") { if (!canEdit(t)) return toast(`Only ${whoText(t)} can change this task.`); S.sel = S.sel.includes(id) ? S.sel.filter(x => x !== id) : [...S.sel, id]; return render(); }

@@ -37,11 +37,6 @@
 .lf+.list,.lf+.sec{margin-top:8px}
 .sec .nl{margin-inline-start:10px;font-size:13px;font-weight:600;color:var(--red)}
 .sec[id]{scroll-margin-top:20px}
-/* right column */
-.srest{margin:0;padding:8px 6px;font-size:13.5px;color:var(--dim)}
-.scard .wbars{display:flex;justify-content:space-between;padding:4px 6px 8px;height:92px;width:100%}
-.scard .wb{flex:1}
-.dlist{max-height:220px;overflow:auto;border-top:1px solid var(--line)}
 /* ---------- the open task (laptop.js) ---------- */
 .lp{--y:#F2D04B;--fill:light-dark(rgba(255,255,255,.72),rgba(255,255,255,.05));--q:light-dark(#5C6267,#A9AFB4)}
 .lp .panel.bare{height:min(700px,calc(100dvh - 60px));background:light-dark(#F1F3F4,#25282C)}
@@ -67,7 +62,7 @@
 /* the task */
 .lp .panel.bare .pleft{flex:1;min-height:0;overflow:auto;padding:14px 0 16px;gap:12px;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 14px calc(100% - 16px),transparent);mask-image:linear-gradient(transparent,#000 14px calc(100% - 16px),transparent)}
 /* no scroll bars: the soft edge shows there is more, and the wheel, trackpad and keys still scroll */
-.veil,.veil *,.dlist,.side{scrollbar-width:none}.veil::-webkit-scrollbar,.veil *::-webkit-scrollbar,.dlist::-webkit-scrollbar,.side::-webkit-scrollbar{display:none}
+.veil,.veil *,.side{scrollbar-width:none}.veil::-webkit-scrollbar,.veil *::-webkit-scrollbar,.side::-webkit-scrollbar{display:none}
 .oask{border-radius:18px;padding:14px 17px 16px;background:light-dark(#FAE58F,rgba(242,208,75,.17));display:grid;gap:3px}
 .oask small{font-size:13px;font-weight:500;color:light-dark(#6B5200,#F2D04B)}
 .oask p{margin:0;font-size:17px;line-height:1.36;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
@@ -126,3 +121,11 @@ body:has(.lp) .toast{bottom:14px}
 .lchead .ltabs{flex:1;display:flex;gap:4px}.lchead .ltabs button{width:auto;height:34px;padding:0 13px;border-radius:12px;display:flex;align-items:center;gap:6px;font-size:14.500px;font-weight:600;color:var(--q)}.lchead .ltabs button.on{background:var(--chip);color:var(--ink)}.ltabs em{font-style:normal;font-weight:500}
 .lwho{flex:none;margin:0;padding:4px 20px 0 22px;font-size:12.500px;color:var(--dim)}.ltabs .nd{width:8px;height:8px;border-radius:50%;background:#D9A400}
 .lproj .tko{display:none}
+
+/* Every page has the same width, so the buttons on top never move. The list is the page: no boxes beside it */
+.main,.main:has(.ldlist){max-width:1196px}.projs,.planp,.main .projs~.dfold.lf{max-width:none}
+@media(min-width:1500px){.main{width:100%;margin-inline:auto}}
+.roadl{display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 0 4px;padding:0 4px;font-size:14.5px;text-align:start}
+.roadl b{font-weight:600}.roadl span{color:var(--dim)}.roadl i{font-style:normal;font-size:13.5px;font-weight:600;color:var(--dim)}.roadl:hover i{color:var(--ink)}
+.filesb{padding:0 16px}.filesb em{font-style:normal;font-weight:500;color:var(--dim)}
+.main .ptools{margin-top:12px}

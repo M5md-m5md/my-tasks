@@ -194,6 +194,14 @@ async function setOrder(who, a) {
   const { days } = await dayOrder(who); if (day >= dubaiDay()) days[day] = ids;
   await redis("HSET", "mt:order", who, JSON.stringify({ days })); return { day, ids, days };
 }
+// The view each person's pages open on, on a laptop
+const VIEWS = { plv: ["list", "board"], lay: ["list", "board", "week"], gby: ["date", "status", "person"] };
+async function myPrefs(who) { try { return JSON.parse(await redis("HGET", "mt:prefs", who) || "{}") || {}; } catch (e) { return {}; } }
+async function setPrefs(who, a) {
+  const p = await myPrefs(who);
+  for (const k in VIEWS) if (a && k in a) { if (!a[k]) delete p[k]; else if (VIEWS[k].includes(a[k])) p[k] = a[k]; else throw new UserError("That view does not exist."); }
+  await redis("HSET", "mt:prefs", who, JSON.stringify(p)); return p;
+}
 const REPEATS = ["", "day", "week", "month"];
 function normRepeat(v) {
   const s = clean(v, 20).toLowerCase(), map = { none: "", never: "", daily: "day", weekly: "week", monthly: "month" }, r = s in map ? map[s] : s;
@@ -1066,8 +1074,9 @@ async function site(req, url, path) {
     if (path === "all" && req.method === "GET") {
       const mine = who === ME, team = mine ? await teamList() : [];
       const projects = await listProjects(who);
-      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
+      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), prefs: await myPrefs(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
     }
+    if (path === "prefs" && req.method === "POST") return Response.json(await setPrefs(who, await req.json()));
     if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
     // Moves several tasks at once: today's leftovers to tomorrow, and back with Undo
     if (path === "move" && req.method === "POST") { const { items } = await req.json(), out = []; for (const x of (Array.isArray(items) ? items : []).slice(0, 100)) out.push(await updateTask(who, Number(x.id), { due: x.due || "" })); return Response.json(out); }

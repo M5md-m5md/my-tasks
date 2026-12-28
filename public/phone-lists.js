@@ -256,21 +256,11 @@ document.addEventListener("click", async e => {
   const k = el.dataset.pw, v = el.dataset.k;
   if (k === "link") return; // the browser opens it; the row stays closed
   if (k === "change") { const d = $("#draft"); d.placeholder = "What should change?"; return d.focus(); }
-  if (k === "goto") {
-    if (v === "late") { S.okList = "late"; render(); }
-    else if (v !== "today" && !(S.folds || []).includes(v)) { S.folds = [...(S.folds || []), v]; render(); }
-    const to = v === "today" ? $("#today") : v === "late" ? $(".latec") : document.querySelector(`.lf[data-k="${v}"]`);
-    return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  }
   if (k === "planok") { const t = task(v), p = t && planOf(t); return p && setDay(t.id, p.due, `Due ${prettyDue(p.due)}`); }
   if (k === "moveleft") return askMoveLeft();
   if (k === "twinsee") return openTask(v);
   if (k === "twinmerge" || k === "twinkeep") return twinChoice(k);
   if (k === "sameuse" || k === "sameadd") return sameChoice(k, +v);
-  if (k === "jump") { // a person in the side column: open their part, or go to the late list if that is all they have
-    if (!(S.folds || []).includes("w:" + v)) { S.folds = [...(S.folds || []), "w:" + v]; render(); }
-    const to = document.getElementById("who-" + v) || $("#wlate"); return to && to.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  }
   if (k === "road") { S.road = S.road === v ? "" : v; return render(); }
   if (k === "addday") { S.addDue = S.addDue === v ? "" : v; S.cal = ""; return drawAddOpts(); }
   if (k === "addprio") { S.addPrio = v === "medium" ? "" : v; return drawAddOpts(); }
