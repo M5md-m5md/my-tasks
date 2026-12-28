@@ -23,7 +23,7 @@ let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || 
 function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; S.prefs = { ...d.prefs, ...(S.folding ? { fold: S.prefs.fold } : {}) }; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me; if (!S.placed) { S.placed = true; openPlace(); }
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; S.prefs = { ...d.prefs, ...(S.folding ? { fold: S.prefs.fold } : {}) }; S.pics = d.pics || {}; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me; if (!S.placed) { S.placed = true; openPlace(); }
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); openWanted(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -633,7 +633,7 @@ function datePick(t, solo) {
     ${t.due ? `<button class="pko" data-due=""><span>No date</span><em></em><i></i></button>` : ""}</div></div>`;
 }
 function menu() {
-  if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>${PHONE.matches ? `Signed in as ${esc(ME_NAME)}` : "Connect Claude"}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">
+  if (ME_NAME !== "Muhammad") return `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : ""}"><div class="ph"><span>${PHONE.matches ? `Signed in as ${esc(ME_NAME)}` : "Connect Claude"}</span><button class="x" data-act="x" aria-label="Close">×</button></div><div class="pb">${PHONE.matches ? picRow() : ""}
     <p class="meta">To connect your Claude, use the address in the message Muhammad sent you. In Claude: Settings → Connectors → Add custom connector.</p>
     <div class="row2">${PHONE.matches ? `<button class="link" data-act="logout">Sign out</button>` : "<span></span>"}<button class="btn" data-act="x">Done</button></div></div></section></div>`;
   const pg = CP[S.cp];

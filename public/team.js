@@ -6,7 +6,7 @@ const PHONE = matchMedia("(max-width:899px)");
 const REPEAT = { "": "Does not repeat", day: "Every day", week: "Every week", month: "Every month" };
 const FACES = ["#9CC4DE", "#E5A48C", "#B5CFA0", "#C9B3E0", "#E8B7C8", "#A9D3CB", "#D9C39A"];
 const faceColor = n => n === "Muhammad" ? "#F2D04B" : { Salem: FACES[0], Abey: FACES[1], Haleema: FACES[2] }[n] || FACES[[...n].reduce((a, c) => a + c.codePointAt(0), 0) % FACES.length];
-const face = (n, c = "") => n === NOBODY ? `<span class="face un ${c}" title="${NOBODY}">?</span>` : `<span class="face ${c}" style="background:${faceColor(n)}" title="${esc(n)}">${esc([...n][0].toUpperCase())}</span>`;
+const face = (n, c = "") => n === NOBODY ? `<span class="face un ${c}" title="${NOBODY}">?</span>` : (S.pics || {})[n] ? `<span class="face pic ${c}" style="background-image:url(/x/pic/${S.pics[n]})" title="${esc(n)}"></span>` : `<span class="face ${c}" style="background:${faceColor(n)}" title="${esc(n)}">${esc([...n][0].toUpperCase())}</span>`;
 const PEOPLE = '<svg class="pp" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19c.8-3 3.2-4.6 6-4.6s5.2 1.6 6 4.6"/><path d="M15.5 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c1.6.7 2.6 2.1 3 4.2"/></svg>';
 const LOCK = '<svg class="lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></svg>';
 
@@ -137,7 +137,7 @@ function closePop() { document.querySelectorAll(".popv").forEach(x => x.remove()
 document.addEventListener("pointerdown", () => { popFresh = false; }, true);
 document.addEventListener("click", e => { if (popFresh) { popFresh = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 document.addEventListener("keydown", e => {
-  const v = document.querySelector(".popv"); if (!v) return; const l = [...v.querySelectorAll("button")], i = l.indexOf(document.activeElement);
+  const v = document.querySelector(".popv"); if (!v) return; const l = [...v.querySelectorAll("button,input")], i = l.indexOf(document.activeElement);
   if (e.key === "Tab" && v.matches(".shade")) { e.preventDefault(); e.stopImmediatePropagation(); return l[(i + 1) % l.length].focus(); }
   if (e.key === "Escape" || e.key === "Tab") { e.preventDefault(); e.stopImmediatePropagation(); closePop(); }
   if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopImmediatePropagation(); l[(i + (e.key === "ArrowDown" ? 1 : i < 0 ? 0 : -1) + l.length) % l.length].focus(); }
@@ -373,7 +373,7 @@ function connHome() {
   const cc = connCount(), no = connNames().filter(n => !connFor(n).on).sort((a, b) => connSoon(connFor(a)) - connSoon(connFor(b)));
   const row = n => { const c = connFor(n), l = lockFor(n), soon = connSoon(c);
     return `<div><span class="nd2 ${soon ? "" : "shut"}"></span><p><b>${esc(n)}</b><small>${esc(c.why)}</small></p>${soon ? "" : c.state === "off" ? `<button data-tm="lockyes" data-id="${l.id}">Allow again</button>` : `<button data-tm="connfix" data-p="${esc(n)}" aria-label="Copy the fix for ${esc(n)}">Copy fix</button>`}</div>`; };
-  return `${askCards()}${no.length ? `<div class="nlist">${no.map(row).join("")}</div>` : ""}${no.some(n => !connSoon(connFor(n)) && connFor(n).state !== "off") ? `<p class="meta cph">Copy fix, then paste it in that project's Claude chat.</p>` : ""}
+  return `${PHONE.matches ? picRow() : ""}${askCards()}${no.length ? `<div class="nlist">${no.map(row).join("")}</div>` : ""}${no.some(n => !connSoon(connFor(n)) && connFor(n).state !== "off") ? `<p class="meta cph">Copy fix, then paste it in that project's Claude chat.</p>` : ""}
     <div class="cpls">${cpLine("on", `${cc.on} connected`, "", `<span class="nd2 ${cc.on ? "ok" : ""}"></span>`)}${cpLine("backup", "Backup", S.backup ? dayTime(S.backup.at) : "None yet", backupOld() ? `<span class="nd2 shut"></span>` : "")}${cpLine("team", "Your team", (S.team || []).length || "")}${cpLine("address", "Connector address")}</div>${PHONE.matches ? OUT : ""}`;
 }
 function connPage() {
