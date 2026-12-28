@@ -1004,7 +1004,7 @@ body.planning .tabs{display:none}
 .ldh>div{padding:10px 0}.ldh>div+div{border-top:1px solid var(--line)}.ldh p{margin:0;font-size:15px;overflow-wrap:anywhere}.ldh small{font-size:13px;color:var(--dim)}
 .ldhs{padding:12px 16px 4px}
 .op .ldo .ohead .oq{display:flex;align-items:center}.ldo .ldhs>div{padding:0}.lp .ldo .oask small{min-height:26px;display:flex;align-items:center}
-body:has(.ldo) .toast{z-index:70}
+body:has(.ldo) .toast{z-index:55}
 /* A view with the steps of each client (steps.js) */
 .main .stlist .ldr .by:not(.wh,.cnt,.day){flex:0 1 auto}
 @media(min-width:900px){.main .stlist .ldr .wh{width:120px}.main .stlist .ldr .cnt{width:84px;text-align:end;font-variant-numeric:tabular-nums}}

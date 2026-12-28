@@ -49,11 +49,12 @@ export function leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue
   const live = (list, p, name, but) => list.find(l => !l.archived && l.id !== but && same(l.project, p.name) && same(l.name, name));
 
   async function setView(who, name, view, on) {
-    if (!VIEWS[view]) throw new UserError(`Unknown view "${clean(view, 40)}".`);
-    const seen = await open(who, name), p = await getProject(seen.name);
+    const seen = await open(who, name), p = await getProject(seen.name), own = (p.custom || []).find(v => v.key === view), word = own ? own.name : Object.hasOwn(VIEWS, view) && VIEWS[view]; // own = a view with steps, api/_steps.js
+    if (!word) throw new UserError(`Unknown view "${clean(view, 40)}".`);
+    if (own && on && !hasPipe(p)) throw new UserError(`${word} shows the Active businesses, so add the Sales pipeline first.`);
     if (!on && !same(leadOf(p), who)) throw new UserError(`Only ${leadOf(p)} can remove this tab.`);
     p.views = [...(p.views || []).filter(v => v !== view), ...(on ? [view] : [])];
-    await saveProject(p); await told(p, who, `${on ? "added" : "removed"} the view ${VIEWS[view]} ${on ? "to" : "from"} ${p.name}`);
+    await saveProject(p); await told(p, who, `${on ? "added" : "removed"} the view ${word} ${on ? "to" : "from"} ${p.name}`);
     return { project: p.name, views: p.views };
   }
   async function list(who, a = {}) {
@@ -94,7 +95,12 @@ export function leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue
     await save(l); await told(p, by, `${said[0].toLowerCase()} on the lead “${l.name}”`);
     return l;
   }
-  return { setView, list, add, update, one, UserError };
+  // Saves a lead that api/_steps.js changed
+  async function keep(l, p, by, text) {
+    Object.assign(l, { updated: now(), history: [...(l.history || []), { at: now(), by, text: text.slice(0, 300) }].slice(-80) });
+    await save(l); await told(p, by, `${text} for “${l.name}”`);
+  }
+  return { setView, list, add, update, one, open, keep, UserError };
 }
 
 // ---------- the same tools for Muhammad's Claude and for every colleague's Claude ----------
@@ -112,7 +118,7 @@ export const LEAD_TOOLS = [
 ];
 export const LEAD_HOW = "Some projects have a sales pipeline (list_projects shows it under views). Keep clients to win there with list_leads, add_leads and update_lead, not as tasks. After a call or message with a lead, update its stage, last contact and next follow-up date.";
 export async function leadTool(kit, who, by, name, a) {
-  const short = ({ history, archived, created, owner, gone, ...l }) => ({ ...l, stage_name: STAGES[l.stage] });
+  const short = ({ history, archived, created, owner, gone, runs, ...l }) => ({ ...l, stage_name: STAGES[l.stage] });
   if (name === "list_leads") { const l = await kit.list(who, a); return { count: l.length, leads: l.map(short) }; }
   if (name === "add_leads" && (a.tasks || []).length) throw new kit.UserError("Send the tasks and the leads in 2 calls. Nothing was added.");
   if (name === "add_leads") { const r = await kit.add(who, a.project, a.leads, { by, addView: !!a.add_view }); return { added: r.added.map(l => ({ id: l.id, name: l.name, stage: l.stage })), not_added: r.not_added }; }
