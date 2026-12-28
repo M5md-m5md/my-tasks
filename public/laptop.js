@@ -30,7 +30,7 @@ function laptopPanel(t) {
         ${wait && t.status !== "done" ? `<button class="lwait" data-tm="after" data-id="${t.id}" ${edit ? "" : "disabled"}>${pi("clock")}<b>Waits for “${esc(wait.title)}”</b></button>` : ""}
         ${edit ? "" : `<p class="whose">Only ${esc(whoText(t))} can change this task.</p>`}</div>
       <div class="lfoot">${main}<button class="lmo${main ? "" : " wide"}" data-mo="more" aria-haspopup="menu" aria-label="More" title="More">${pi("more")}${main ? "" : "More"}</button></div>${M.sheet ? mSheet(t, edit) : ""}</div>
-    <div class="pright"><div class="lchead"><b>Claude</b>${lNav(t)}${mClose()}</div>${mTalk(t)}</div>
+    <div class="pright"><div class="lchead"><div class="ltabs"><button class="${M.pg === "talk" ? "" : "on"}" data-mo="chat">Claude</button><button class="${M.pg === "talk" ? "on" : ""}" data-mo="talk">Comments${talkOf("task", t.id).length ? ` <em>${talkOf("task", t.id).length}</em>` : ""}${talkOf("task", t.id).some(c => c.note) ? '<u class="nd"></u>' : ""}</button></div>${lNav(t)}${mClose()}</div><p class="lwho">${M.pg === "talk" ? talkWho(t.project) : "Only you see this"}</p>${M.pg === "talk" ? talkPage(t) : mTalk(t)}</div>
   </div></section></div></div>`;
 }
 
@@ -44,7 +44,8 @@ document.addEventListener("click", e => {
   if (!el) return;
   if (el.dataset.mo && sheetAct(el.dataset.mo, el, e, mShow)) return;
   e.stopImmediatePropagation();
-  if (el.dataset.mo) { const d = $("#draft"); if (el.dataset.mo === "change") d.placeholder = changeHint(); return d.focus(); }
+  if (el.dataset.mo === "talk") { mShow({ pg: "talk" }); return $("#talkt").focus({ preventScroll: true }); }
+  if (el.dataset.mo) { if (M.pg) mShow({ pg: "" }); const d = $("#draft"); if (el.dataset.mo === "change") d.placeholder = changeHint(); return d.focus(); }
   if (el.dataset.lp === "status") { L.status = !L.status; render(); const on = $(".lmenu .on"); return on && on.focus({ focusVisible: false }); }
 });
 document.addEventListener("keydown", e => {
@@ -76,7 +77,7 @@ document.addEventListener("contextmenu", e => {
     ["check", a, () => rowAct(t, "done", r)], ["go", b, () => rowAct(t, "tmr", r)],
     ...(t.status === "done" ? [] : [...(asksDay(t) && t.status !== "hold" ? [] : [["cal", "Pick a date", () => open(() => { S.dpick = true; render(); })]]),
       t.priority === "high" ? ["flag", "Normal priority", () => update(t.id, { priority: "medium" }, "Priority: Medium")] : ["flag", "High priority", () => update(t.id, { priority: "high" }, "Priority: High")],
-      ...(t.status === "hold" ? [] : [["clock", "Put on hold", () => update(t.id, { status: "hold" }, "On hold. It's off your open list.")]])])] : [])], t.title);
+      ...(t.status === "hold" ? [] : [["clock", "Put on hold", () => update(t.id, { status: "hold" }, "On hold. It's off your open list.")]])])] : []), ...(canRemove(t) ? [["bin", "Move to Trash", () => removeTasks([t.id])]] : [])], t.title);
 });
 // Up and down walk through the list, Enter opens, D marks done, T moves to tomorrow
 document.addEventListener("keydown", e => {

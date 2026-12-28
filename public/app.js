@@ -23,7 +23,7 @@ let unsent = {}; try { unsent = JSON.parse(localStorage.getItem("mt.unsent") || 
 function keepWords(k, v) { if (v) unsent[k] = v; else delete unsent[k]; try { localStorage.setItem("mt.unsent", JSON.stringify(unsent)); } catch (e) {} }
 async function load() {
   if (S.tasks && (S.day !== addDays(0) || S.eve !== evening())) render(); // a new day, or the evening, started while the page was open
-  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me;
+  try { const d = await api("all"); const sig = JSON.stringify(d); if (sig === S.lastSig && S.authed) return; S.lastSig = sig; S.tasks = d.tasks; S.projects = d.projects; S.questions = d.questions || []; S.leads = d.leads || []; S.trash = d.trash || []; S.comments = d.comments || []; S.team = d.team || []; S.locks = d.locks; S.backup = d.backup; if (!S.ordering && d.order) S.order = { days: d.order.days || {} }; S.authed = true; if (d.me) ME_NAME = d.me;
     if (S.view.startsWith("p:") && !S.projects.some(p => p.name === S.view.slice(2))) S.view = "projects"; render(); openWanted(); } catch (e) {}
 }
 const task = id => S.tasks.find(t => String(t.id) === String(id));
@@ -129,7 +129,7 @@ function render() {
   if ($("#sres")) $("#sres").scrollTop = S.sTop || 0;
   // A newly opened task, or one you just wrote on, shows the latest part of its story first
   if (sent || !keepIn.some(([c]) => c === "pchat")) { const c = $(".pchat"); if (c) c.scrollTop = c.scrollHeight; }
-  dots.mount(); winDots.mount();
+  dots.mount(); winDots.mount(); talkWatch();
 }
 
 function head(title, sub, back, plus, extra = "") {
@@ -221,7 +221,7 @@ function workView() {
   if (S.plan) return planView();
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
@@ -371,13 +371,16 @@ const sameState = s => s.status === "done" ? `Done ${prettyDue(s.done_on)}` : s.
 const sameBox = () => (S.same || []).map(({ it, same }, i) => `<div class="twin"><small>Already on My Tasks</small><b>${esc(same.title)}</b><p>${esc([sameState(same), same.project].join(" · "))}</p>
     <div class="tw2"><button class="tw1" data-pw="sameuse" data-k="${i}">${["done", "removed"].includes(same.status) ? "Open it again" : "Use this one"}</button><button data-pw="sameadd" data-k="${i}">Add mine too</button></div>${it.title !== same.title ? `<small>You wrote: ${esc(it.title)}</small>` : ""}</div>`).join("");
 // When and how important, tapped before you save
+// Every task lives in a project. These are the ones you can add to
+const addTo = () => S.projects.filter(p => ME_NAME === "Muhammad" || leadOf(p.name) === "Muhammad").map(p => p.name);
 function addOpts() {
   const days = quickDays(), own = S.addDue && !days.some(d => d[1] === S.addDue), pr = S.addPrio || "medium";
-  return `<div class="addo" id="addo"><small>When</small><div class="addw">${days.map(([l, d]) => `<button type="button" class="${S.addDue === d ? "on" : ""}" aria-pressed="${S.addDue === d}" data-pw="addday" data-k="${d}">${l}</button>`).join("")}<button type="button" class="${own ? "on" : ""}" aria-expanded="${!!S.cal}" data-cal="${S.cal ? "" : calMonth(S.addDue)}">${own ? prettyDue(S.addDue) : "Date"}</button></div>${S.cal ? calendar(S.addDue, d => `data-pw="addday" data-k="${d}"`) : ""}
+  const ps = ME_NAME === "Muhammad" || S.view.startsWith("p:") ? [] : addTo(), at = S.addProj || S.pf || (ps.length === 1 ? ps[0] : "");
+  return `<div class="addo" id="addo">${ps.length ? `<small>Project</small><div class="addw addj">${ps.map(p => `<button type="button" class="${at === p ? "on" : ""}" aria-pressed="${at === p}" data-pw="addproj" data-k="${esc(p)}">${esc(p)}</button>`).join("")}</div>` : ""}<small>When</small><div class="addw">${days.map(([l, d]) => `<button type="button" class="${S.addDue === d ? "on" : ""}" aria-pressed="${S.addDue === d}" data-pw="addday" data-k="${d}">${l}</button>`).join("")}<button type="button" class="${own ? "on" : ""}" aria-expanded="${!!S.cal}" data-cal="${S.cal ? "" : calMonth(S.addDue)}">${own ? prettyDue(S.addDue) : "Date"}</button></div>${S.cal ? calendar(S.addDue, d => `data-pw="addday" data-k="${d}"`) : ""}
     <small>Priority</small><div class="addp">${PRIOS.map(([k, l]) => `<button type="button" class="${pr === k ? "on" : ""}" aria-pressed="${pr === k}" data-pw="addprio" data-k="${k}">${l}</button>`).join("")}</div></div>`;
 }
 const drawAddOpts = () => { const o = $("#addo"); if (o) o.outerHTML = addOpts(); if (S.cal && $(".addo .cal")) $(".addo .cal").scrollIntoView({ block: "nearest" }); };
-function openAdd() { S.nt = unsent.nt || ""; S.addDue = S.addPrio = ""; S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
+function openAdd() { S.nt = unsent.nt || ""; S.addDue = S.addPrio = S.addProj = ""; S.adding = true; S.fresh = true; render(); S.added = null; setTimeout(() => { const i = $("#nt"); if (i) i.focus(); }, 30); }
 function addSheet() {
   const head = `<div class="veil" data-act="close"><section class="panel small${S.fresh === true ? " fresh opening" : S.fresh ? " fresh" : ""}" role="dialog"><div class="ph"><span>${S.added ? S.added.length ? "Added" : "Not added" : "New tasks"}</span><button class="x" data-act="x" aria-label="Close">×</button></div>`;
   if (S.added) {
@@ -500,8 +503,8 @@ function md(day, mon) {
 }
 function parsePrompt(text) {
   const known = [...new Set([...S.tasks.flatMap(ownersOf), ...S.projects.flatMap(p => p.members || [])].filter(n => n && n !== NOBODY))];
-  const projects = S.projects.map(p => p.name);
-  const defProj = S.view.startsWith("p:") ? S.view.slice(2) : S.pf || (ME_NAME !== "Muhammad" ? "" : projects[0] || "General");
+  const projects = addTo();
+  const defProj = !S.addProj && S.view.startsWith("p:") && projects.includes(S.view.slice(2)) ? S.view.slice(2) : S.addProj || S.pf || (ME_NAME === "Muhammad" ? projects[0] || "General" : projects.length === 1 ? projects[0] : ""); // a colleague with several projects picks one
   const notName = new Set([...WD, ...MON, "i", "we", "me", "my", "the", "also", "then", "please", "call", "send", "email", "review", "check", "finish", "book", "ask"]);
   const parts = text.split(/\n+|;|\.\s+|,\s*(?:and\s+)?(?:also\s+)?(?=[A-Z])|\s+and also\s+|\s+and then\s+|,?\s+and\s+(?=[A-Z][a-z]+\s+(?:owes|will|to|needs|should|has|must|is)\b)/).map(s => s.trim()).filter(s => s.replace(/[^a-z]/gi, "").length > 2);
   return parts.map(part => {
@@ -832,8 +835,8 @@ async function sendProject(name, text, voice) {
 }
 function removeTasks(ids) {
   S.tasks = S.tasks.filter(t => !ids.includes(t.id)); render();
-  Promise.all(ids.map(id => api("tasks/" + id, "PATCH", { archived: true }).catch(() => {})));
-  toast(`Removed ${ids.length} task${ids.length > 1 ? "s" : ""}`, async () => { for (const id of ids) merge(await api("tasks/" + id, "PATCH", { archived: false })); render(); });
+  const again = () => { S.lastSig = null; return load(); }, going = Promise.all(ids.map(id => api("tasks/" + id, "PATCH", { archived: true }).catch(() => {}))).then(again);
+  toast(`${manyTasks(ids.length)} moved to the Trash`, async () => { await going; for (const id of ids) merge(await api("tasks/" + id, "PATCH", { archived: false })); render(); again(); });
 }
 // A task with a new priority finds its new place in the day's order. Gives back the orders it changed, so Undo can restore them
 function newPlace(ids) {
@@ -994,6 +997,8 @@ document.addEventListener("submit", async e => {
     const items = parsePrompt(v); if (!items.length) return toast("I couldn't find a task in that. Try a short sentence.");
     // What you tapped fills the tasks whose words say nothing about it. With 1 task, your tap always wins.
     const one = items.length === 1; for (const it of items) { if (S.addDue && (one || !it.due)) it.due = S.addDue; if (S.addPrio && (one || !it.priority)) it.priority = S.addPrio; }
+    if (one && S.addProj) items[0].project = S.addProj;
+    if (items.some(it => !it.project)) return toast(addTo().length ? "Pick a project first." : "No project is shared with you yet. Ask Muhammad to share one.");
     const btn = f.querySelector(".btn"); btn.disabled = true; btn.textContent = "Adding…"; clearToast();
     const ids = [], twins = []; let n = 0;
     try { for (const { words, ...it } of items) { try { const t = await api("tasks", "POST", it); merge(t); ids.push(t.id); } catch (err) { if (!err.same) throw err; twins.push({ it, same: err.same }); } n++; } }
@@ -1003,7 +1008,7 @@ document.addEventListener("submit", async e => {
       if (!n) { btn.disabled = false; btn.textContent = "Add"; return toast(err.offline ? "No internet. Your words are still here." : `${err.message || "Not added"}. Your words are still here.`, () => { const x = $("#add"); if (x) x.requestSubmit(); else { const b = $(".addbtn"); if (b) b.click(); } }, "Try again", 12000); }
       S.added = ids; S.same = twins; S.fresh = "msg"; render(); return toast(`${items.length - n} not added. Tap + to find the words again.`, null, "", 12000);
     }
-    S.nt = S.addDue = S.addPrio = ""; keepWords("nt", ""); S.added = ids; S.same = twins; S.fresh = "msg"; if (ids.length) ding(); render();
+    S.nt = S.addDue = S.addPrio = S.addProj = ""; keepWords("nt", ""); S.added = ids; S.same = twins; S.fresh = "msg"; if (ids.length) ding(); render();
   }
   if (f.id === "psay") {
     stopRec();

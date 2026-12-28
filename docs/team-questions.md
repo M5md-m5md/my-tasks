@@ -20,7 +20,7 @@ Statuses: **Open** → **Discussing** → **Answered** → **Saved in master**.
 1. Open a project and tap **Share**. Type the person's name and tap **Add**. (Or use Connect Claude → Your team.)
 2. Tap **Copy message** and send it to that person privately. It holds their key, and it shows only once.
 
-What the key opens: their own list, the tasks and roadmap of projects you share with them, and the questions box. It never opens your other projects, files, task details or chats with Claude.
+What the key opens: the tasks and roadmap of projects you share with them, and the questions box. It never opens your other projects, files, task details or chats with Claude.
 To stop a key: Connect Claude → Your team → **Switch off**. To replace a lost key, make a new one with the same name; the old one stops working.
 
 ## Setting up their Claude (Salem / Abey, about 2 minutes)

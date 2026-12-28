@@ -21,7 +21,9 @@ const isMade = t => (t.maker || "Muhammad") === ME_NAME;
 const proj = name => S.projects.find(p => p.name === name) || { name, roadmap: [], files: [] };
 const leadOf = name => proj(name).lead || "Muhammad";
 const members = name => [ME_NAME, ...[leadOf(name), ...(proj(name).members || [])].filter(n => n !== ME_NAME)];
-const canEdit = t => isMine(t) || t.owner === NOBODY || (t.giver === ME_NAME && !(t.owner === "Muhammad" && (t.maker || "Muhammad") === "Muhammad")) || leadOf(t.project) === ME_NAME;
+// The same rules as in api/app.js: everyone in a project edits and reassigns every task; only the maker (or Muhammad) removes or moves it
+const canEdit = t => true;
+const canRemove = t => ME_NAME === "Muhammad" || isMade(t);
 // Everyone in the project, plus anyone who has a task there but has not joined yet
 const peopleIn = name => [...new Set([...members(name), ...S.tasks.filter(t => t.project === name && isOpen(t) && t.owner !== NOBODY).flatMap(others).sort()])];
 const whoLine = t => !t.owner ? "" : t.owner === NOBODY ? "Nobody has this task yet." : isGiven(t) ? `${whoText(t)} ${does(t, "owns", "share")} this task. You follow up.` : `${whoText(t)} ${does(t, "owns", "share")} this task.`;
@@ -49,8 +51,8 @@ function projectView(name) {
   const tabs = asks || pipe ? `<div class="dtabs ptabs">${tab("tasks", "Tasks", count(() => true))}${asks ? tab("q", "Questions", qopen) : ""}${pipe ? tab("pipe", "Sales pipeline", leadsIn(name).filter(l => l.stage !== "rejected").length) : ""}</div>` : "";
   const share = `<button class="shareb" data-tm="share" data-p="${esc(name)}" aria-label="Who sees this project">${PEOPLE}${joined.length > 1 ? `<span class="faces">${joined.slice(0, 4).map(n => face(n, "s")).join("")}</span>` : LOCK}<span>${joined.length > 1 ? "Shared" : leadOf(name) === "Muhammad" ? "Share" : "Only you"}</span></button>`;
   const hd = head(name, "", "projects", "project", share) + tabs;
-  if (cur === "q") return hd + questionsView(p, qs);
-  if (cur === "pipe") return hd + pipeView(name); // pipeline.js
+  if (cur === "q") return hd + questionsView(p, qs) + trashFold(name);
+  if (cur === "pipe") return hd + pipeView(name) + trashFold(name); // pipeline.js
 
   if (S.person && !ppl.includes(S.person)) S.person = "";
   const all = every.filter(inScope), open = all.filter(isOpen), done = all.filter(t => t.status === "done").sort(newest), lay = layOf();
@@ -61,8 +63,8 @@ function projectView(name) {
   const tools = `<div class="ptools"><div class="lays">${LAYS.filter(l => l[0] !== "board" || !PHONE.matches).map(([k, l]) => `<button class="${lay === k ? "on" : ""}" data-tm="lay" data-k="${k}">${l}</button>`).join("")}</div>
     ${lay === "list" ? `<button class="gbtn" data-tm="gby">Group by <b>${gby[1]}</b><i></i></button><button class="gbtn" data-tm="sel">${S.sel ? "Cancel" : "Select"}</button>` : ""}</div>`;
   const top = roadmap(p) + scope + tools;
-  if (lay === "board") return hd + top + board(all);
-  if (lay === "week") return hd + top + week(open, ppl);
+  if (lay === "board") return hd + top + board(all) + trashFold(name);
+  if (lay === "week") return hd + top + week(open, ppl) + trashFold(name);
 
   const o = { noProject: true, face: team && S.scope === "all" && !S.person };
   const sec = (label, l, x = {}, cls = "") => l.length ? `<div class="sec ${cls}">${label} <span class="n">${l.length}</span></div><div class="list">${l.map(t => row(t, { ...o, ...x })).join("")}</div>` : "";
@@ -72,7 +74,7 @@ function projectView(name) {
     : check + grouped(open.filter(t => t.status !== "check" || placed(t)), o);
   const empty = S.scope === "none" ? `<div class="empty"><b>Every task has a person</b><span>Tasks with no person show here.</span></div>` : `<div class="empty"><b>Nothing here</b><span>Tap + to add a task.</span></div>`;
   return hd + wide(top + (main || empty) + holdFold(all, o) +
-    (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") +
+    (done.length ? `<div class="sec">Completed <span class="n">${done.length}</span></div><div class="list">${S.showDone ? done.map(t => row(t, o)).join("") : ""}<button class="more" data-act="done">${S.showDone ? "Hide completed" : "Show completed"}</button></div>` : "") + trashFold(name) +
     `<div class="nowide">${filesBlock(p)}</div>`, progressCard(every) + weekCard(open, false) + peopleCard(every.filter(t => isOpen(t) && t.owner !== NOBODY), false) + filesCard(p)) + selBar();
 }
 function mini(t, showFace) {
@@ -118,7 +120,7 @@ async function addStep(id, text) {
 let popFresh = false; // the finger that opened it is still down, so its click does not count
 function popMenu(box, items, name) {
   closePop(); const v = document.createElement("div"); v.className = "popv";
-  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${items.map(([icon, label, , n], i) => `<button role="menuitem" class="${label === "Delete" ? "del" : ""}" data-i="${i}">${icon ? pi(icon) : "<svg></svg>"}${esc(label)}${n == null ? "" : `<em>${n}</em>`}</button>`).join("")}</div>`;
+  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${items.map(([icon, label, , n], i) => `<button role="menuitem" class="${/^(Delete|Move to Trash)$/.test(label) ? "del" : ""}" data-i="${i}">${icon ? pi(icon) : "<svg></svg>"}${esc(label)}${n == null ? "" : `<em>${n}</em>`}</button>`).join("")}</div>`;
   document.body.append(v); const m = v.firstChild, w = m.offsetWidth, h = m.offsetHeight, up = box.bottom + h + 12 > innerHeight && box.top - h > 12;
   m.style.left = Math.max(10, Math.min(innerWidth - w - 10, box.left)) + "px"; m.style.top = Math.max(10, Math.min(innerHeight - h - 10, up ? box.top - h - 4 : box.bottom + 4)) + "px"; m.style.transformOrigin = up ? "20% 100%" : "20% 0";
   v.addEventListener("click", e => { e.stopPropagation(); if (popFresh) return; const b = e.target.closest("[data-i]"); closePop(); if (b) items[+b.dataset.i][2](); });
@@ -206,12 +208,12 @@ function teamSheets() {
   if (leadOpen()) return leadSheet(wrap);
   if (!S.share) return "";
   const p = S.share, lead = leadOf(p), mine = lead === ME_NAME, joined = members(p);
-  if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it.</p>${OUT}`);
+  if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it. New tasks go in a project now. You can move these there too.</p>${OUT}`);
   if (S.newKey) return wrap(S.newKey.again ? `New link for ${esc(S.newKey.name)}` : `${esc(S.newKey.name)} is added`, keyBox());
   const list = mine ? (S.team || []).filter(m => !m.off).map(m => m.name) : joined.filter(n => n !== lead);
   return wrap(`Who sees ${esc(p)}`, `<div class="shl"><button disabled>${face(lead)}<b>${esc(nameOf(lead))}</b><small>Runs the project</small></button>${list.map(n => mine ? `<div class="shr">${face(n)}<div><b>${esc(nameOf(n))}</b>${personActs(n)}</div><button class="swb" data-tm="tog" data-n="${esc(n)}" role="switch" aria-checked="${joined.includes(n)}" aria-label="${esc(n)} sees ${esc(p)}"><span class="sw ${joined.includes(n) ? "on" : ""}"></span></button></div>` : `<button disabled>${face(n)}<b>${esc(nameOf(n))}</b></button>`).join("")}
     ${mine ? `<form class="tadd one" id="tadd" data-share="${esc(p)}"><input class="in" id="tname" name="n" placeholder="Add a person" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Add</button></form>` : ""}</div>
-    <p class="meta">${mine ? `They see the roadmap and every task in ${esc(p)}, and add their own. They change only their tasks, tasks they gave, and unassigned ones. Your Details, Source and chat with Claude stay private to you.` : `Muhammad decides who sees ${esc(p)}.`}</p>${mine ? "" : OUT}`);
+    <p class="meta">${mine ? `They see the roadmap and every task in ${esc(p)}. They can add, edit and reassign tasks. They remove only tasks they made, and those go to the Trash. Your Details, Source and chat with Claude stay private to you.` : `Muhammad decides who sees ${esc(p)}.`}</p>${mine ? "" : OUT}`);
 }
 const ask = (title, opts) => { S.ask = { title, opts }; render(); };
 // Who does it: tick 1 person or several, then the button. "Nobody yet" stands alone.
@@ -358,7 +360,7 @@ async function setLocks(path, body, msg, undo) {
 function teamBlock() {
   const t = S.team || [], sees = n => S.projects.filter(p => (p.members || []).includes(n)).map(p => p.name).join(", ");
   return `<div class="tblock">
-    <p class="meta">Each person gets 1 private key. It opens their own list and the projects you share with them. It also lets their Claude add tasks and ask you questions.</p>
+    <p class="meta">Each person gets 1 private key. It opens the projects you share with them. It also lets their Claude add tasks and ask you questions.</p>
     ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}">${face(m.name)}<span><b>${esc(m.name)}</b><small>${m.off ? "Can't sign in" : sees(m.name) ? `Sees ${esc(sees(m.name))}` : "No shared projects yet"}</small>${personActs(m.name)}</span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
     ${S.newKey ? keyBox() : `<form class="tadd one" id="tadd"><input class="in" id="tname" name="n" placeholder="Name, e.g. Salem" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Make key</button></form><p class="meta">A new key for the same name replaces the old one.</p>`}</div>`;
 }
@@ -441,7 +443,7 @@ document.addEventListener("click", async e => {
   if (k === "who") { tickWho(d.n); return drawWho(); }
   if (k === "whogo") { const a = S.ask, o = ownerFor(a.sel); S.ask = null; render(); return a.cur.length && o === ownerFor(a.cur) ? undefined : a.run(o); }
   if (k === "prio") return ask("Priority", PRIOS.map(([p, l]) => ({ label: l, sub: p === "medium" ? "The normal one, no label" : "", on: (t.priority || "medium") === p, run: () => (t.priority || "medium") !== p && update(id, { priority: p }, `Priority: ${l}`) })));
-  if (k === "proj") { const names = [...new Set([...S.projects.map(p => p.name), t.project])].filter(Boolean);
+  if (k === "proj") { const names = [...new Set([...addTo(), t.project])].filter(Boolean);
     ask("Project", names.map(n => ({ label: n, on: n === t.project, run: () => n !== t.project && update(id, { project: n }, "Project changed") }))); if (ME_NAME === "Muhammad") { S.ask.newProj = id; render(); } return; }
   if (k === "rep") return ask("Repeat", Object.keys(REPEAT).map(r => ({ label: REPEAT[r], on: (t.repeat || "") === r, run: () => update(id, { repeat: r }, REPEAT[r]) })));
   if (k === "after") return ask("This task waits for", [{ label: "Nothing", on: !t.after, run: () => update(id, { after: 0 }, "It can start now") }, ...S.tasks.filter(x => x.project === t.project && x.id !== t.id && x.after !== t.id && (x.status !== "done" || x.id === t.after)).map(x => ({ label: x.title, face: ownersOf(x)[0], on: t.after === x.id, run: () => update(id, { after: x.id }, `Waits for “${x.title}”`) }))]);

@@ -186,3 +186,9 @@ html.kb .op .opn:not(.sub) .ofoot{display:none}
 .sln.past b,.sln.quiet b{color:var(--dim)}.shd b{font-weight:600}
 .spage mark{background:none;color:inherit;font-weight:700}
 .snone{margin:0;padding:22px 20px;font-size:17px;color:var(--dim)}
+
+/* comments, the Trash and the notices */
+.tko{margin-inline-start:auto}.tko .nd{width:9px;height:9px;border-radius:50%;background:#D9A400}
+.ohead>b small{display:block;font-size:12.500px;font-weight:500;color:var(--q)}
+.newsc .newsb{width:100%;padding-bottom:4px}.newsc .newsb button{flex:1;min-height:46px}
+.trow .tg{min-height:42px}.tkp button{min-height:50px;font-size:16px}

@@ -3,8 +3,8 @@
 // Only the date and the counts on top can be read without the password. Open one by hand: tools/open-backup.mjs
 import { gzipSync, gunzipSync } from "node:zlib";
 
-const HASHES = ["tasks", "projects", "leads", "questions", "order", "team", "locks", "meta"];
-const COUNTERS = ["seq", "qseq", "lockseq", "leadseq"];
+const HASHES = ["tasks", "projects", "leads", "talk", "questions", "order", "team", "locks", "meta"];
+const COUNTERS = ["seq", "qseq", "lockseq", "leadseq", "talkseq"];
 const KEEP = ["team", "locks", "meta"]; // keys, codes and switches: today's stay, so an old copy never turns an old key back on
 const enc = new TextEncoder(), b64 = b => Buffer.from(b).toString("base64"), un = s => new Uint8Array(Buffer.from(String(s || ""), "base64"));
 
@@ -32,7 +32,8 @@ export async function readAll(redis) {
 // Each part is written next to the live one first and then swaps places with it, so a broken connection leaves the live part whole.
 export async function writeAll(redis, data) {
   for (const h of HASHES) {
-    const all = Object.entries(data[h] || {}), live = `mt:${h}`, next = `mt:next:${h}`;
+    if (!data[h]) continue; // a copy from before this part existed says nothing about it
+    const all = Object.entries(data[h]), live = `mt:${h}`, next = `mt:next:${h}`;
     if (KEEP.includes(h) && ((await redis("HGETALL", live)) || []).length) continue;
     await redis("DEL", next);
     for (let i = 0; i < all.length; i += 40) await redis("HSET", next, ...all.slice(i, i + 40).flat());

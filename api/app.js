@@ -10,6 +10,8 @@ import { findSame } from "./_same.js";
 import { findRelated } from "./_related.js";
 import { lock, unlock, readAll, writeAll } from "./_backup.js";
 import { leadsKit, leadTool, LEAD_TOOLS, LEAD_HOW } from "./_leads.js";
+import { trashKit, goneMark, TRASH_TOOL } from "./_trash.js";
+import { talkKit, TALK_TOOLS } from "./_talk.js";
 
 const STATUSES = ["todo", "doing", "hold", "check", "done"];
 const WORD = { todo: "To do", doing: "Doing", hold: "On hold", check: "Check", done: "Done" };
@@ -85,7 +87,8 @@ async function log(who, what) {
 // Tasks are stored from Muhammad's side: owner "" is Muhammad, a name is a colleague, NOBODY is unassigned.
 // Several people on one task are stored as "Abey, Pheba"; Muhammad is then written by name ("Muhammad, Abey").
 // A project belongs to its lead (Muhammad unless `lead` is set) and is private until people are added to `members`.
-// Each colleague also has a private list: a project they lead. Muhammad and his Claude never see it.
+// There are no new private lists (his choice, 28 Dec 2026): every task lives in a project. A list that a colleague already had, a project
+// they lead, stays theirs alone while it holds tasks. It takes no new ones.
 const same = (a, b) => String(a || "").toLowerCase() === String(b || "").toLowerCase();
 const leadOf = p => p.lead || ME;
 const canSeeProject = (who, p) => same(leadOf(p), who) || (p.members || []).some(m => same(m, who));
@@ -93,13 +96,15 @@ const ownerName = t => t.owner || ME, giverName = t => t.giver || ME, makerName 
 const splitNames = s => String(s || "").split(/\s*(?:[,;&]|\band\b)\s*/i).filter(Boolean);
 const owners = t => t.owner === NOBODY ? [] : splitNames(ownerName(t));
 const owns = (t, who) => owners(t).some(n => same(n, who));
-const ownList = who => `${who}'s own list`;
 async function projectMap() { return new Map((await hall("mt:projects")).map(p => [p.name.toLowerCase(), p])); }
+const peopleOf = p => [leadOf(p), ...(p.members || [])];
 const metaOf = (map, name) => map.get(String(name).toLowerCase()) || { name };
 const canSeeTask = (who, t, map) => canSeeProject(who, metaOf(map, t.project));
-// Passing on a task Muhammad made gives no power over it: back with him, only he changes it, and only he removes or moves it.
-const hisOwn = t => same(makerName(t), ME) && same(ownerName(t), ME);
-const canEditTask = (who, t, map) => canSeeTask(who, t, map) && (owns(t, who) || (same(giverName(t), who) && !hisOwn(t)) || t.owner === NOBODY || same(leadOf(metaOf(map, t.project)), who));
+// WHO MAY DO WHAT, in this 1 place (public/team.js has the same rules for the buttons). His choice on 28 Dec 2026, "for now":
+// everyone in a project adds, edits and reassigns every task in it. Only the maker removes a task or moves it to another project,
+// also after someone else has it. Muhammad may do both in his projects.
+const canEditTask = canSeeTask;
+const canRemoveTask = (who, t) => who === ME || same(makerName(t), who);
 async function seeTask(who, id) {
   const t = await oneTask(id);
   if (!canSeeTask(who, t, await projectMap())) throw new UserError(`No task with id ${id}.`);
@@ -109,7 +114,7 @@ async function seeTask(who, id) {
 const mineOf = (t, who) => who === ME ? t : ((t.per = t.per || {})[who] = t.per[who] || { msgs: [], waiting: false, news: false, ask: "" });
 // One task the way `who` sees it: their own tasks have owner "". Details and Source of tasks Muhammad made stay with him.
 function viewTask(t, who) {
-  const { per, was, wasDone, rday, nextId, linkBy, tell, star, twin, dupOf, before, notDup, ...x } = t; // star = the old Top 3
+  const { per, was, wasDone, rday, nextId, linkBy, tell, star, twin, dupOf, before, notDup, gone, ...x } = t; // star = the old Top 3
   x.giver = giverName(t); x.maker = makerName(t);
   x.steps = t.steps || []; x.after = t.after || 0; x.repeat = t.repeat || ""; x.link = t.link || ""; x.priority = t.priority || "medium"; // older tasks lack these, and Undo needs a value to go back to
   if (who === ME) return { ...x, ...(tell ? { tell } : {}), ...(twin ? { twin } : {}) };
@@ -327,11 +332,10 @@ async function logTask(who, what, t) { if (leadOf(await getProject(t.project)) =
 async function placeFor(person, name, map) {
   const n = clean(name, 60), p = map.get(n.toLowerCase());
   if (person === ME) { if (p && !canSeeProject(ME, p)) throw new UserError(`${p.name} is a private list.`); return p ? p.name : n || "General"; }
-  if (p && canSeeProject(person, p)) return p.name;
-  if (n && n !== "General") throw new UserError(`${n} isn't shared with you. Use a shared project, or leave the project empty for your own list.`);
-  const own = ownList(person);
-  if (!map.has(own.toLowerCase())) await saveProject({ name: own, lead: person, roadmap: [], files: [] });
-  return own;
+  if (p && canSeeProject(person, p) && !same(leadOf(p), person)) return p.name;
+  const shared = [...map.values()].filter(x => canSeeProject(person, x) && !same(leadOf(x), person)).map(x => x.name);
+  if (!shared.length) throw new UserError("No project is shared with you yet. Ask Muhammad to share one, then add the task there.");
+  throw new UserError(`${n && !p ? `${n} isn't shared with you. ` : ""}Every task lives in a project, and everyone in it sees the task. Pick 1: ${shared.join(", ")}.`);
 }
 async function placeOwner(person, owner, project) {
   if (person === ME) { const v = normOwner(owner), team = v && v !== NOBODY ? await teamList() : []; return team.length ? splitNames(v).map(n => (team.find(x => same(x.name, n)) || { name: n }).name).join(", ") : v; }
@@ -403,15 +407,14 @@ async function updateTask(person, id, a, who = person) {
     if (ask != null) own.ask = clean(ask);
     if (ask != null) await saveTask(t);
     if (!Object.keys(a).length) return viewTask(t, person);
-    const takeBack = a.owner != null && Object.keys(a).length === 1 && same(giverName(t), person) && t.by === person && Date.now() - Date.parse(t.updated) < 120e3 && t.was && (a.owner === t.was.owner || same(t.was.owner || ME, clean(a.owner, 400) || person)); // Undo, right after giving it
-    if (!takeBack && !canEditTask(person, t, map)) throw new UserError(`Only ${ownerName(t)} can change this task.`);
-    const boss = same(makerName(t), person) ? giverName(t) : makerName(t); // who may remove or move it: the person who made it, as long as it is theirs to give
-    if (a.archived != null && !same(boss, person)) throw new UserError(`Only ${boss} can remove this task.`);
-    if (a.project != null && !same(a.project, t.project) && !(same(ownerName(t), person) && same(boss, person))) throw new UserError(`Only ${boss} can move this task to another project.`);
+    const putBack = a.archived === false && t.archived && !t.dupOf && Object.keys(a).length === 1; // anyone in the project can bring a task back from the Trash
+    if (!putBack && !canEditTask(person, t, map)) throw new UserError(`Only ${ownerName(t)} can change this task.`);
+    if (a.archived != null && !putBack && !canRemoveTask(person, t)) throw new UserError(`Only ${makerName(t)} can remove this task.`);
+    if (a.project != null && !same(a.project, t.project) && !canRemoveTask(person, t)) throw new UserError(`Only ${makerName(t)} can move this task to another project.`);
     if (same(makerName(t), ME)) for (const k of ["notes", "add_note", "source", "source_chat", "source_text"]) if (a[k] != null) throw new UserError("Muhammad made this task, so only he keeps its details. Use now and next for the update.");
   }
   else a = oneDate(a, t);
-  if (a.project != null) a = { ...a, project: await placeFor(person, a.project, map) };
+  if (a.project != null) a = { ...a, project: same(a.project, t.project) ? t.project : await placeFor(person, a.project, map) };
   if (a.project != null && !same(a.project, t.project)) t.after = 0;
   const wasDone = new Set((t.steps || []).filter(s => s.done).map(s => s.t));
   if (a.steps != null) { const v = stampSteps(normSteps(a.steps), t.steps || []); if (JSON.stringify(v) !== JSON.stringify(t.steps || [])) { t.steps = v; said.push("changed the steps"); } }
@@ -434,7 +437,7 @@ async function updateTask(person, id, a, who = person) {
     if (v !== t.owner) {
       const before = t.owner, back = t.was && t.was.owner === v ? t.was.giver : ""; // an undo also puts back who gave it
       t.was = { owner: t.owner, giver: giverName(t) };
-      if (back) t.giver = back; else if (!same(v || ME, person)) t.giver = person;
+      if (back) t.giver = back; else if (!same(v || ME, person) && (person === ME || before === NOBODY || owns({ owner: before }, person) || same(v || ME, giverName(t)))) t.giver = person; // someone else in the project who moves it leaves the giver, who still follows up
       t.owner = v; said.push(v === NOBODY ? "left it unassigned" : `assigned to ${v || ME}`);
       handOver(t, before, a, person);
     }
@@ -448,7 +451,8 @@ async function updateTask(person, id, a, who = person) {
   if (a.add_note != null && clean(a.add_note)) { const d = new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); t.notes = clean(`${t.notes ? t.notes + "\n" : ""}${d}: ${clean(a.add_note, 1500)}`, 6000); said.push("added to the details"); }
   if (a.priority == null && a.star != null) a = { ...a, priority: a.star ? "high" : "medium" }; // chats that still know the old Top 3
   if (a.priority != null) { const v = normPriority(a.priority); if (v !== (t.priority || "")) { t.priority = v; said.push(`priority → ${v || "medium"}`); } }
-  if (a.archived != null && !!a.archived !== !!t.archived) { t.archived = !!a.archived; if (!t.archived) { delete t.dupOf; delete t.before; } said.push(t.archived ? "removed" : "restored"); }
+  if (a.archived != null && !!a.archived !== !!t.archived) { t.archived = !!a.archived; if (t.archived) t.gone = goneMark(who, peopleOf(metaOf(map, t.project)), same, now(), who === makerName(t) && Date.now() - Date.parse(t.created) < 120e3); // taking back what you just added tells nobody
+    else { delete t.dupOf; delete t.before; delete t.gone; } said.push(t.archived ? "removed" : "restored"); }
   // An approved message that is still waiting is dropped when the task leaves that person, is done or is removed
   if (t.tell && t.tell.state !== "sent" && (t.archived || t.status === "done" || !t.tell.to.every(n => owns(t, n)))) delete t.tell;
   if (!said.length) return viewTask(t, person);
@@ -556,14 +560,19 @@ async function unsendProject(name) {
 }
 async function listProjects(who = ME) {
   const map = await projectMap(), meta = [...map.values()].filter(p => canSeeProject(who, p)), tasks = (await hall("mt:tasks")).filter(t => !t.archived && canSeeTask(who, t, map));
-  const names = new Map(meta.map(p => [p.name.toLowerCase(), p]));
+  const names = new Map(meta.filter(p => leadOf(p) === ME || tasks.some(t => same(t.project, p.name))).map(p => [p.name.toLowerCase(), p])); // an old private list goes away once it is empty
   for (const t of tasks) if (!names.has(t.project.toLowerCase())) names.set(t.project.toLowerCase(), { name: t.project, roadmap: [], files: [] });
   // Colleagues get the roadmap and who is in the project, not its files or Muhammad's messages
   const show = p => ({ ...(who === ME ? p : { name: p.name, roadmap: p.roadmap || [], files: [] }), lead: leadOf(p), members: p.members || [], views: p.views || [] });
   return [...names.values()].map(p => ({ ...show(p), open: tasks.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status !== "done" && t.status !== "hold").length, on_hold: tasks.filter(t => t.project.toLowerCase() === p.name.toLowerCase() && t.status === "hold").length })).sort((a, b) => b.open - a.open || a.name.localeCompare(b.name));
 }
 
-const leads = leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue, normLink, log, saveProject, listProjects, getProject, leadOf, oneAtATime, ME }); // api/_leads.js
+const leads = leadsKit({ redis, UserError, clean, same, now, dubaiDay, normDue, normLink, log, saveProject, listProjects, getProject, leadOf, oneAtATime, ME, goneMark: (l, by, p) => goneMark(by, peopleOf(p), same, now(), l.history && l.history[0] && same(l.history[0].by, by) && Date.now() - Date.parse(l.created) < 120e3) }); // api/_leads.js
+const trash = trashKit({ hall, UserError, same, clean, ME, projectMap, metaOf, canSeeProject, viewTask, save: (key, x) => redis("HSET", key, x.id, JSON.stringify(x)) }); // api/_trash.js
+const talk = talkKit({ redis, hall, UserError, same, clean, now, ME, projectMap, metaOf, canSeeProject, leadOf, log }); // api/_talk.js
+const isTalkTool = name => TALK_TOOLS.some(x => x.name === name);
+// How many tasks still sit on old private lists. Only the number: what they are stays with the person
+async function privateCount() { const map = await projectMap(), n = {}; for (const t of await hall("mt:tasks")) { const p = metaOf(map, t.project); if (!t.archived && t.status !== "done" && leadOf(p) !== ME) n[leadOf(p)] = (n[leadOf(p)] || 0) + 1; } return { open_tasks_on_private_lists: n }; }
 const isLeadTool = name => LEAD_TOOLS.some(x => x.name === name);
 
 // ---------- shared questions (the team asks, Muhammad answers, answers go to the master) ----------
@@ -800,7 +809,7 @@ const Q_COMMON = [
   { name: "get_question", description: "One question in full: context, answer, notes, where it is saved in the master, history, and any similar question or master text found when it was asked.", inputSchema: { type: "object", properties: { number: { type: "number" } }, required: ["number"] }, annotations: { title: "Get question", readOnlyHint: true } },
 ];
 const TF = (x => ({ ...x,
-  project: { type: "string", description: "A project shared with you, spelled as in list_projects. Empty = your own private list." },
+  project: { type: "string", description: "A project shared with you, spelled as in list_projects. Needed for a new task: every task lives in a project, and everyone in it sees the task. If you don't know which one, ask." },
   owner: { type: "string", description: "Who does it. Empty = you. A name = someone in that project; several names with commas = they share it. 'nobody' = unassigned." },
   ask: { type: "string", description: "YOUR PART: the exact thing you must do next, one short line with a deadline if any. Only you see it. Empty when nothing is needed." },
   notes: { type: "string", description: "The task's details: background, decisions, links, what's left. Everyone in the project can read them. Replaces the whole text; use add_note to add one line." },
@@ -808,16 +817,16 @@ const TF = (x => ({ ...x,
   source_text: { type: "string", description: "The exact words that started this task." },
 }))(F);
 const TEAM_TOOLS = [
-  { name: "list_tasks", description: "Tasks on your board: your own private list, and every task in the projects shared with you. Empty owner = yours. giver = who gave it. can_edit = you may change it.", inputSchema: { type: "object", properties: { status: F.status, project: TF.project, owner: { type: "string", description: "'me' for your own, a name, or 'nobody' for unassigned" }, open_only: { type: "boolean" }, due_by: { type: "string", description: "YYYY-MM-DD" }, search: { type: "string" } } }, annotations: { title: "List tasks", readOnlyHint: true } },
+  { name: "list_tasks", description: "Tasks on your board: every task in the projects shared with you. Empty owner = yours. giver = who gave it. can_remove = you made it, so you may remove it.", inputSchema: { type: "object", properties: { status: F.status, project: TF.project, owner: { type: "string", description: "'me' for your own, a name, or 'nobody' for unassigned" }, open_only: { type: "boolean" }, due_by: { type: "string", description: "YYYY-MM-DD" }, search: { type: "string" } } }, annotations: { title: "List tasks", readOnlyHint: true } },
   { name: "get_task", description: "One task in full, with your own conversation on it.", inputSchema: { type: "object", properties: { id: { type: "number" } }, required: ["id"] }, annotations: { title: "Get task", readOnlyHint: true } },
-  { name: "add_tasks", description: "Add one or more tasks. A task that is already there is not added: it comes back under not_added with what to do. Without a project they go on your own private list.", inputSchema: { type: "object", properties: { tasks: { type: "array", items: { type: "object", properties: { ...TF, different: DIFFERENT }, required: ["title"] } } }, required: ["tasks"] }, annotations: { title: "Add tasks" } },
-  { name: "update_task", description: "Change a task that is yours, that you gave, or that is unassigned. Take an unassigned task with owner 'me'. Send only what changes.", inputSchema: { type: "object", properties: { id: { type: "number" }, ...TF, archived: { type: "boolean" } }, required: ["id"] }, annotations: { title: "Update task", destructiveHint: false } },
+  { name: "add_tasks", description: "Add one or more tasks. A task that is already there is not added: it comes back under not_added with what to do. Each one needs a project.", inputSchema: { type: "object", properties: { tasks: { type: "array", items: { type: "object", properties: { ...TF, different: DIFFERENT }, required: ["title"] } } }, required: ["tasks"] }, annotations: { title: "Add tasks" } },
+  { name: "update_task", description: "Change any task in your projects, also who does it. Take a task with owner 'me'. Change someone else's task only when the person asks for it. Send only what changes. archived true moves a task you made to the project's Trash, and its people are told; archived false brings any task back.", inputSchema: { type: "object", properties: { id: { type: "number" }, ...TF, archived: { type: "boolean" } }, required: ["id"] }, annotations: { title: "Update task", destructiveHint: false } },
   { name: "inbox", description: "Tasks where you left a note for your Claude on the website. Answer each with reply_on_task.", inputSchema: { type: "object", properties: {} }, annotations: { title: "Inbox", readOnlyHint: true } },
   { name: "reply_on_task", description: "Post Claude's answer in your own conversation on a task. Only you see it. Point first, max 5 short lines.", inputSchema: { type: "object", properties: { id: { type: "number" }, text: { type: "string" } }, required: ["id", "text"] }, annotations: { title: "Reply on task" } },
-  { name: "list_projects", description: "Your own list and the projects shared with you, with roadmap, people and open tasks, and how many questions are open and answered.", inputSchema: { type: "object", properties: {} }, annotations: { title: "Shared projects", readOnlyHint: true } },
-  ...LEAD_TOOLS, ...Q_COMMON];
+  { name: "list_projects", description: "The projects shared with you, with roadmap, people and open tasks, and how many questions are open and answered.", inputSchema: { type: "object", properties: {} }, annotations: { title: "Shared projects", readOnlyHint: true } },
+  ...LEAD_TOOLS, TRASH_TOOL, ...TALK_TOOLS, ...Q_COMMON];
 const teamInstructions = m => `My Tasks, connected as ${m.name}. This is ${m.name}'s work board. It has two parts.
-1. Tasks: ${m.name}'s own private list, plus every task in the projects Muhammad shares (see list_projects). After a meeting, or when ${m.name} mentions real work, add it with add_tasks; search first so nothing is added twice. Keep each task current: now (where it is), ask (${m.name}'s own part), next, due date and status (todo, doing, hold, check = finished and waiting for an OK, done). ${m.name} can change only tasks that are theirs, that they gave, or that are unassigned. Everyone in a shared project reads its tasks, so keep private matters on ${m.name}'s own list. Check inbox for notes ${m.name} left on the website and answer with reply_on_task.
+1. Tasks: every task in the projects Muhammad shares (see list_projects). There is no private list: each task needs a project, and everyone in that project sees it. If it is not clear which project, ask ${m.name}. Don't add personal matters. After a meeting, or when ${m.name} mentions real work, add it with add_tasks; search first so nothing is added twice. Keep each task current: now (where it is), ask (${m.name}'s own part), next, due date and status (todo, doing, hold, check = finished and waiting for an OK, done). Everyone in a project can edit and reassign every task in it; only the person who made a task can remove it. Change other people's tasks only when ${m.name} asks. A removed task goes to the project's Trash (list_trash), its people are told, and it can always come back. Comments (list_comments, add_comment) are for everyone in the project; reply_on_task is private to ${m.name}. Check inbox for notes ${m.name} left on the website and answer with reply_on_task.
 2. Questions for Muhammad${m.projects.length ? ` about ${m.projects.join(", ")}` : ""}: when a decision or a fact only Muhammad can give is needed, search list_questions and the master plan (${MASTER_URL}) first. If there is no answer, call add_question: one clear question per call, with what is being built, what the answer unblocks and the options. Answered questions are final. To pick up new answers, call list_questions with status answered,saved and since = the last time you checked.
 ${LEAD_HOW}
 Write in plain, short sentences: the point first, one idea per line, dates as "Thu 17 Dec". Dates are Dubai time (UTC+4).`;
@@ -842,7 +851,7 @@ const TOOLS = [
   { name: "remove_file", description: "Remove a quick link from a project's Files.", inputSchema: { type: "object", properties: { project: F.project, title: { type: "string" } }, required: ["project", "title"] }, annotations: { title: "Remove file link", destructiveHint: true } },
   { name: "nightly", description: "Only for the nightly round: gives a one-time link to the locked backup copy, and the new tasks to compare with all tasks for repeats. Call it again with saved once the copy is in Drive.", inputSchema: { type: "object", properties: { saved: { type: "string", description: "The name of the file you saved in Drive. Only after you saved it." } } }, annotations: { title: "Nightly round" } },
   { name: "recent_changes", description: "The latest changes, newest first.", inputSchema: { type: "object", properties: {} }, annotations: { title: "Recent changes", readOnlyHint: true } },
-  ...LEAD_TOOLS, ...Q_COMMON,
+  ...LEAD_TOOLS, TRASH_TOOL, ...TALK_TOOLS, ...Q_COMMON,
   { name: "answer_question", description: "Write Muhammad's answer to a team question, in his words, made clear and short in the Majlis voice. Status becomes answered unless you pass status discussing (still being brainstormed; use note for where the thinking is). Answer only what he decided; never invent an answer.", inputSchema: { type: "object", properties: { number: { type: "number" }, answer: { type: "string" }, status: { type: "string", enum: ["discussing", "answered"] }, note: { type: "string", description: "One private line for the question's notes (e.g. 'Brainstormed 3 options, leaning to B')" } }, required: ["number"] }, annotations: { title: "Answer question" } },
   { name: "mark_saved", description: "After an answered question is written into the master plan: mark it Saved in master, with the master section (e.g. 'Overview · Open questions') and a link. The team then sees where it lives.", inputSchema: { type: "object", properties: { number: { type: "number" }, master_section: { type: "string" }, master_link: { type: "string" } }, required: ["number", "master_section"] }, annotations: { title: "Mark saved in master" } },
   { name: "update_question", description: "Fix a question: edit its wording, change status (open, discussing, answered, saved), add a note, or remove it (archived true, e.g. a duplicate). Send only what changes.", inputSchema: { type: "object", properties: { number: { type: "number" }, question: { type: "string" }, status: { type: "string", enum: QSTATUS }, note: { type: "string" }, archived: { type: "boolean" } }, required: ["number"] }, annotations: { title: "Update question", destructiveHint: false } },
@@ -853,6 +862,8 @@ async function runTool(name, a = {}) {
   if (isLeadTool(name)) return leadTool(leads, ME, who, name, a);
   if (name === "list_tasks") { const t = await listTasks(a), { days } = await dayOrder(ME), now = dubaiDay(), place = x => (days[x.due] || []).indexOf(x.id) + 1; return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, tell, ...x }) => ({ ...x, ...(place(x) ? { [x.due === now ? "place_today" : "place_that_day"]: place(x) } : {}), has_details: !!notes, messages: (msgs || []).length })) }; }
   if (name === "get_task") { const t = viewTask(await seeTask(ME, a.id), ME); return { notes: "", history: [{ at: t.created, by: t.by, text: "Created" }], ...hideNote(t, await keyRing(a.code)) }; }
+  if (name === "list_trash") return trash.tool(ME, a);
+  if (isTalkTool(name)) return talk.tool(ME, name, a);
   if (name === "add_tasks" || name === "add_task") {
     const list = name === "add_task" ? [a] : a.tasks;
     if (!Array.isArray(list) || !list.length || list.length > 50) throw new UserError("Send 1 to 50 tasks.");
@@ -892,6 +903,7 @@ async function runTool(name, a = {}) {
   if (name === "reply_on_task" && /^(sent on slack|not sent on slack)\b/i.test(clean(a.text))) { const t = await tellResult(a.id, /^not/i.test(clean(a.text)) ? { problem: clean(a.text).replace(/^not sent on slack[\s:.,]*/i, "") || "Slack did not take it." } : {}, who); return { id: t.id, slack_message: t.tell.state }; } // for chats that don't have told_on_slack yet
   if (name === "reply_on_task") { const o = await seeTask(ME, a.id); if (o.waiting) await guardNote(o, o.project, await keyRing(a.code), "Muhammad's note on this task"); }
   if (name === "reply_on_task") { let t = await postMessage(ME, a.id, a.text, {}, who); if (a.status || a.note || a.now != null || a.ask != null || a.next != null || a.link != null) t = await updateTask(ME, a.id, { ...(a.status ? { status: a.status } : {}), ...(a.note ? { add_note: a.note } : {}), ...(a.now != null ? { now: a.now } : {}), ...(a.ask != null ? { ask: a.ask } : {}), ...(a.next != null ? { next: a.next } : {}), ...(a.link != null ? { link: a.link } : {}) }, who); return withRelated({ id: t.id, status: t.status, messages: t.msgs.length }, [t.id]); }
+  if (name === "list_projects" && a.private_lists) return privateCount();
   if (name === "list_projects") { const ring = await keyRing(a.code), ps = await listProjects(), { conn } = await locksPublic(ps); return ps.map(p => { const c = conn[lcp(p.name)]; return { ...hideNote(p, ring), connected: c.on, ...(c.on ? {} : { not_connected_because: c.why }), last_check: c.last }; }); }
   if (name === "set_brief") { const b = { text: clean(a.text, 400), day: dubaiDay(), at: now() }; await redis("HSET", "mt:meta", "brief", JSON.stringify(b)); return b; }
   if (name === "set_roadmap") {
@@ -918,6 +930,8 @@ async function runTool(name, a = {}) {
 }
 async function runTeamTool(m, name, a = {}) {
   if (isLeadTool(name)) return leadTool(leads, m.name, m.name, name, a);
+  if (name === "list_trash") return trash.tool(m.name, a);
+  if (isTalkTool(name)) return talk.tool(m.name, name, a);
   const allowed = m.projects.map(p => p.toLowerCase());
   const mineQ = async id => { const q = await oneQ(id); if (!allowed.includes(q.project.toLowerCase()) || q.archived) throw new UserError(`No question with number ${id}.`); return q; };
   if (name === "add_question") return addQuestion(m.name, { ...a, project: a.project || m.projects[0] || "Majlis" }, allowed, m.projects);
@@ -928,7 +942,7 @@ async function runTeamTool(m, name, a = {}) {
     return names.map(n => { const p = seen.find(x => x.name === n), q = allowed.includes(n.toLowerCase()) ? qs.filter(x => same(x.project, n)) : null;
       return { name: n, tasks_shared: !!p, ...(p ? { roadmap: p.roadmap, people: [p.lead, ...p.members], open: p.open, on_hold: p.on_hold, views: p.views } : {}), ...(q ? { questions: Object.fromEntries(QSTATUS.map(s => [QWORD[s], q.filter(x => x.status === s).length])) } : {}) }; });
   }
-  if (name === "list_tasks") { const map = await projectMap(), t = await listTasks(a, m.name); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, ...x }) => ({ ...x, can_edit: canEditTask(m.name, { ...x, maker, owner: x.owner === "" ? m.name : same(x.owner, ME) ? "" : x.owner }, map), has_details: !!notes })) }; }
+  if (name === "list_tasks") { const t = await listTasks(a, m.name); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, ...x }) => ({ ...x, can_remove: canRemoveTask(m.name, { maker }), has_details: !!notes })) }; }
   if (name === "get_task") return viewTask(await seeTask(m.name, a.id), m.name);
   if (name === "add_tasks") {
     if (!Array.isArray(a.tasks) || !a.tasks.length || a.tasks.length > 50) throw new UserError("Send 1 to 50 tasks.");
@@ -1046,7 +1060,7 @@ async function site(req, url, path) {
     if (path === "all" && req.method === "GET") {
       const mine = who === ME, team = mine ? await teamList() : [];
       const projects = await listProjects(who);
-      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, order: await dayOrder(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
+      return Response.json({ me: who, tasks: await listTasks({}, who), projects, leads: await leads.list(who), questions: mine ? await allQ() : [], locks: mine ? await locksPublic(projects) : null, trash: await trash.list(who), comments: await talk.list(who), order: await dayOrder(who), backup: mine ? await lastBackup() : undefined, team: team.map(teamPublic) });
     }
     if (path === "order" && req.method === "POST") return Response.json(await setOrder(who, await req.json()));
     // Moves several tasks at once: today's leftovers to tomorrow, and back with Undo
@@ -1057,6 +1071,10 @@ async function site(req, url, path) {
     if ((m = path.match(/^tasks\/(\d+)\/unsend$/)) && req.method === "POST") return Response.json(await unsendTask(who, m[1]));
     if ((m = path.match(/^tasks\/(\d+)\/seen$/)) && req.method === "POST") return Response.json(await seenTask(who, m[1]));
     if ((m = path.match(/^projects\/(.+)\/view$/)) && req.method === "POST") { const b = await req.json(); return Response.json(await leads.setView(who, decodeURIComponent(m[1]), b.view, !!b.on)); }
+    if (path === "trash/seen" && req.method === "POST") { const b = await req.json(); return Response.json(await trash.seen(who, b.items, !!b.back)); }
+    if (path === "comments" && req.method === "POST") return Response.json(await talk.add(who, await req.json()));
+    if (path === "comments/seen" && req.method === "POST") { const b = await req.json(); return Response.json(await talk.seen(who, b.ids, !!b.back)); }
+    if ((m = path.match(/^comments\/(\d+)$/)) && req.method === "PATCH") return Response.json(await talk.off(who, m[1], (await req.json()).off));
     if (path === "leads" && req.method === "POST") { const { project, ...b } = await req.json(); return Response.json((await leads.add(who, project, [b])).added[0]); }
     if ((m = path.match(/^leads\/(\d+)$/)) && req.method === "PATCH") return Response.json(await leads.update(who, m[1], await req.json()));
     if (who !== ME) return Response.json({ error: "Only Muhammad can do this." }, { status: 403 }); // everything below is his

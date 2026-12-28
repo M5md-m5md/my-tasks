@@ -53,6 +53,7 @@ function mMain(t, edit) {
   if (t.owner === NOBODY) return b(`data-tm="take" data-id="${t.id}"`, "Take it");
   if (isGiven(t) && t.owner !== "Claude") return t.waiting ? mBtn("chat", "Waiting for Claude", "omain soft") : two(b(`data-nudge="${t.id}"`, `${pi("bell")}Remind${others(t).length > 1 ? " them" : t.owner.length > 9 ? "" : " " + esc(t.owner)}`));
   if (t.owner === "Claude") return mBtn("change", pi("chat") + "Message Claude", "omain");
+  if (!isMine(t)) return mBtn("talk", pi("chat") + "Comment", "omain"); // someone else's: you can change it, but Mark done is not the first thing to offer
   return two(b(inRun() ? 'data-pw="ok"' : 'data-status="done"', pi("check") + "Mark done"));
 }
 const changeHint = () => canApprove(task(S.open)) ? "What should change?" : task(S.open).owner === "Claude" ? "Message Claude…" : "What's the update?";
@@ -102,21 +103,21 @@ const mDate = (t, late) => { const d = t.due, day = !d ? "Date" : d === addDays(
 function mTask(t, edit) {
   const late = t.due && t.due < addDays(0) && isOpen(t), part = mPart(t), day = mDay(t.due), big = planBox(t) + twinBox(t) + tellLine(t);
   return `<div class="ohead"><button class="oq ${late ? "late" : ""}" data-act="dpick" aria-label="Change due date" ${edit ? "" : "disabled"}>${t.due ? (late ? "Late, " : "Due ") + day : day}</button>${runCount(t)}${mClose()}</div>
-    <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj"><span>${esc(t.project)}</span>${taskNo(t)}</p>${mTitle(t, edit)}
+    <div class="pleft obody ${stepsOpen(t) ? "sopen" : ""}"><p class="oproj"><span>${esc(t.project)}</span>${taskNo(t)}${talkBtn(t)}</p>${mTitle(t, edit)}
       <div class="oask ${part[0]}"><small>${esc(part[1])}</small>${partLink(t, edit)}<p>${linkify(esc(part[2]))}</p></div>
       ${mSteps(t, edit)}${big ? `<div class="obig">${big}</div>` : ""}</div>
     <div class="ofoot">${mNotes(t, edit)}${mMain(t, edit)}
       <div class="o4b ${edit ? "" : "two"}">${edit ? `${mBtn("status", `<i class="sd ${t.status}"></i><span>${WORD[t.status]}</span>`, "", `aria-label="Status: ${WORD[t.status]}"`)}${mDate(t, late)}${mWho(t)}<button class="${t.priority || "medium"}" data-tm="prio" data-id="${t.id}" aria-label="Priority: ${prioWord(t, "Medium")}">${pi("flag")}<span>${prioWord(t, "Medium")}</span></button>` : ""}${edit ? "" : mBtn("chat", pi("chat") + "Claude" + (t.news ? '<u class="nd"></u>' : ""))}${mBtn("more", pi("more") + "More")}</div></div>`;
 }
-const mHead = name => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}</b>${mClose()}</div>`;
+const mHead = (name, sub) => `<div class="ohead">${mBtn("back", pi("back"), "oback", 'aria-label="Back to the task"')}<b>${name}${sub ? `<small>${sub}</small>` : ""}</b>${mClose()}</div>`;
 const mRow = (edit, label, val, attr, cls = "") => `<button class="orow ${cls}" ${attr} ${edit ? "" : "disabled"}><span>${label}</span><b>${val}</b>${edit ? pi("go") : ""}</button>`;
 // The settings you rarely touch. With icons in the small menu on the phone
 function mRest(t, edit, ic = () => "") {
   const w = t.after ? task(t.after) : null;
-  return `${mRow(edit, ic("folder") + "Project", esc(t.project), `data-tm="proj" data-id="${t.id}"`)}
+  return `${mRow(edit && canRemove(t), ic("folder") + "Project", esc(t.project), `data-tm="proj" data-id="${t.id}"`)}
       ${edit && others(t).some(canTell) && !tellOf(t) && isOpen(t) && t.status !== "check" && ME_NAME === "Muhammad" ? mRow(edit, ic("bell") + "Slack", "Tell " + esc(andList(others(t).filter(canTell))), `data-tm="tellnew" data-id="${t.id}"`) : ""}
       ${mRow(edit, ic("rep") + "Repeat", t.repeat ? REPEAT[t.repeat] : "Never", `data-tm="rep" data-id="${t.id}"`)}
-      ${mRow(edit, ic("clock") + "Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}
+      ${mRow(edit, ic("clock") + "Waits for", w ? esc(w.title) : "Nothing", `data-tm="after" data-id="${t.id}"`)}${canRemove(t) ? `<button class="orow odel" data-tr="del"><span>${ic("bin")}Move to Trash</span><b></b></button>` : ""}
       </div>`;
 }
 const mText = (t, skip = []) => { const b = briefOf(t); return [["What it is", b.what], ["Where it is", b.now], ["Next", b.next]].filter(x => x[1] && !skip.includes(x[1])).map(([l, x]) => `<div><small>${l}</small><p>${linkify(esc(x))}</p></div>`).join(""); };
@@ -146,7 +147,7 @@ function mSheet(t, edit) {
 }
 const mTalk = t => `<div class="pchat"><div class="thread">${story(t)}${mWaiting(t)}</div></div>
   ${S.notSent === t.id && S.draft ? `<p class="nosend">Not sent yet. Your words are saved here.</p>` : ""}<form class="composer" id="say"><textarea id="draft" rows="1" placeholder="Message Claude…">${esc(S.draft)}</textarea><button type="button" class="mic ${S.rec ? "rec" : ""}" data-act="mic" aria-label="Voice note">${ICON.mic}</button><button class="sendb" aria-label="Send">${ICON.send}</button></form>`;
-const mChat = t => mHead("Claude") + mTalk(t);
+const mChat = t => mHead("Claude", "Only you see this") + mTalk(t);
 const mStatus = t => `<div class="dpick" data-mo="shut"><div class="dsheet"><div class="dh">Status</div>${Object.keys(WORD).map(s => `<button class="pko ${t.status === s ? "on" : ""}" data-status="${s}"><i class="sd ${s}"></i><span>${WORD[s]}</span>${s === "check" ? "<em>Waiting for your OK</em>" : ""}<i>${t.status === s ? "✓" : ""}</i></button>`).join("")}</div></div>`;
 
 // While you type a step on the task, only the list of steps is drawn again. The box stays where it is, so the keyboard never closes by itself.
@@ -196,7 +197,7 @@ function phonePanel(t) {
   if (M.id !== t.id || S.fresh === true) mReset(t.id);
   const edit = canEdit(t), seq = (S.seq || []).filter(id => task(id)), at = seq.indexOf(t.id), behind = at < 0 || M.pg ? 0 : Math.min(2, seq.length - 1 - at);
   const fresh = S.fresh === true ? " fresh opening" : S.fresh === "next" ? " fresh slide-next" : S.fresh === "prev" ? " fresh slide-prev" : S.fresh ? " fresh" : "";
-  return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim === " up" ? "" : M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "chat" ? mChat(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}${M.sheet ? mSheet(t, edit) : ""}</section></div></div>`;
+  return `<div class="veil op" data-act="close"><div class="stack">${behind > 1 ? '<div class="ghost g2"></div>' : ""}${behind ? '<div class="ghost g1"></div>' : ""}<section class="panel bare opn${edit ? "" : " ro"}${M.pg ? " sub" : ""}${M.anim === " up" ? "" : M.anim}${fresh}" role="dialog" aria-label="${esc(t.title)}">${M.pg === "chat" ? mChat(t) : M.pg === "talk" ? mHead("Comments", talkWho(t.project)) + talkPage(t) : mTask(t, edit)}${S.dpick ? datePick(t) : ""}${M.status ? mStatus(t) : ""}${M.sheet ? mSheet(t, edit) : ""}</section></div></div>`;
 }
 
 // A long list opens at the next open step
@@ -218,7 +219,8 @@ document.addEventListener("click", e => {
   if (k === "status") return show({ status: true });
   if (k === "steps") { show({ steps: !stepsOpen(task(S.open)), adding: false }); return toNext(); }
   if (k === "addstep") { show({ sheet: "", steps: true, adding: true }); const i = $("#stepi"); if (i) i.focus({ preventScroll: true }); return; }
-  if (k === "back") { stopRec(); if (task(S.open).news) markSeen(task(S.open)); return show({ pg: "" }, " inl"); }
+  if (k === "talk") return show({ pg: "talk", sheet: "" }, " inr");
+  if (k === "back") { stopRec(); if (M.pg === "chat" && task(S.open).news) markSeen(task(S.open)); return show({ pg: "" }, " inl"); }
   if (task(S.open).news) markSeen(task(S.open));
   show({ pg: "chat", sheet: "" }, " inr");
   if (k === "change") { const d = $("#draft"); d.placeholder = changeHint(); d.focus({ preventScroll: true }); }

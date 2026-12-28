@@ -118,7 +118,7 @@ function emptyLine(rest, ok) {
 function phoneWork() {
   const { todo, today, rest } = workParts(), ok = undated();
   if (S.seeDone) return head("My Work", scoreLine(), "", true) + scoreWhy() + doneView();
-  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
+  return head("My Work", scoreLine(), "", true) + scoreWhy() + backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("reply"), "reply") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + (today.length ? todayList(today, rest, ok) : emptyLine(rest, ok)) + soonFold(rest) +
     holdFold(S.tasks.filter(t => isMine(t) && inPf(t))) + (today.length ? "" : `<div class="wslot"></div>`);
 }
 // A task 2 people share shows under each of them, with the other name on it
@@ -274,6 +274,7 @@ document.addEventListener("click", async e => {
   if (k === "road") { S.road = S.road === v ? "" : v; return render(); }
   if (k === "addday") { S.addDue = S.addDue === v ? "" : v; S.cal = ""; return drawAddOpts(); }
   if (k === "addprio") { S.addPrio = v === "medium" ? "" : v; return drawAddOpts(); }
+  if (k === "addproj") { S.addProj = S.addProj === v ? "" : v; return drawAddOpts(); }
   if (k === "oklist") { S.okList = S.okList === v ? "" : v; return render(); }
   if (k === "seedone") { S.seeDone = !!v; S.dq = ""; S.anim = "list"; window.scrollTo(0, 0); return render(); }
   if (k === "dqx") { S.dq = $("#dq").value = ""; $("#dres").innerHTML = doneResults(); return $("#dq").focus(); }
