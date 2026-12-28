@@ -1006,7 +1006,7 @@ async function site(req, url, path) {
   if (path === "login" && req.method === "POST") {
     const { password = "" } = await req.json().catch(() => ({})), given = String(password).trim();
     if (process.env.APP_PASSWORD && eq(await sha(String(password)), await sha(process.env.APP_PASSWORD))) return signIn(await token());
-    const m = await teamByKey(given.replace(/^.*(?:#key=|\/mcp\/)/, "")); // the bare key, or the whole link pasted in
+    const m = await teamByKey(((given.replace(/%[0-9a-f]{2}/gi, " ").match(/[0-9a-f]{48}/i) || [])[0] || "").toLowerCase()); // the key can sit anywhere in what was pasted: a link, or the whole message
     return m ? signIn(`${encodeURIComponent(m.name)}.${await memberToken(m)}`) : Response.json({ error: "Wrong password" }, { status: 401 });
   }
   if (path.startsWith("backup/") && req.method === "GET") return backupByTicket(path.slice(7));

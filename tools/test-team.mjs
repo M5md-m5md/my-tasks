@@ -11,6 +11,8 @@ ok('no cookie',(await x('','all')).s===401);
 const sal=(await x(me,'team','POST',{name:'Salem'})).d, ab=(await x(me,'team','POST',{name:'Abey'})).d;
 const S=(await x('','login','POST',{password:sal.key})).c, A=(await x('','login','POST',{password:sal.site.replace(sal.key,ab.key)})).c;
 ok('cookies',S?.startsWith('Salem.')&&A?.startsWith('Abey.'),[S,A]);
+for(const [n,v] of [['message',`Hi Salem\n1. Open your board:\n${sal.site}If the phone app asks\nURL: ${sal.url}\n3. Then`],['link with a dot',sal.site+'.'],['encoded link',encodeURIComponent(sal.site)],['capitals',sal.key.toUpperCase()]]) ok('sign in with '+n,(await x('','login','POST',{password:v})).c===S);
+ok('cut key refused',(await x('','login','POST',{password:sal.key.slice(0,40)})).s===401);
 ok('forged cookie',(await x('Salem.'+'0'.repeat(64),'all')).s===401);
 let a=(await x(S,'all')).d; ok('nothing shared yet',a.me==='Salem'&&a.tasks.length===0&&a.projects.length===0&&!a.team.length&&!a.questions.length,a);
 const m1=(await x(me,'tasks','POST',{title:'Secret budget',project:'Management',notes:'priv'})).d;
