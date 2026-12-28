@@ -97,7 +97,9 @@ const ownList = who => `${who}'s own list`;
 async function projectMap() { return new Map((await hall("mt:projects")).map(p => [p.name.toLowerCase(), p])); }
 const metaOf = (map, name) => map.get(String(name).toLowerCase()) || { name };
 const canSeeTask = (who, t, map) => canSeeProject(who, metaOf(map, t.project));
-const canEditTask = (who, t, map) => canSeeTask(who, t, map) && (owns(t, who) || same(giverName(t), who) || t.owner === NOBODY || same(leadOf(metaOf(map, t.project)), who));
+// Passing on a task Muhammad made gives no power over it: back with him, only he changes it, and only he removes or moves it.
+const hisOwn = t => same(makerName(t), ME) && same(ownerName(t), ME);
+const canEditTask = (who, t, map) => canSeeTask(who, t, map) && (owns(t, who) || (same(giverName(t), who) && !hisOwn(t)) || t.owner === NOBODY || same(leadOf(metaOf(map, t.project)), who));
 async function seeTask(who, id) {
   const t = await oneTask(id);
   if (!canSeeTask(who, t, await projectMap())) throw new UserError(`No task with id ${id}.`);
@@ -401,9 +403,11 @@ async function updateTask(person, id, a, who = person) {
     if (ask != null) own.ask = clean(ask);
     if (ask != null) await saveTask(t);
     if (!Object.keys(a).length) return viewTask(t, person);
-    if (!canEditTask(person, t, map)) throw new UserError(`Only ${ownerName(t)} can change this task.`);
-    if (a.archived != null && !same(giverName(t), person)) throw new UserError(`Only ${giverName(t)} can remove this task.`);
-    if (a.project != null && !same(a.project, t.project) && !(same(ownerName(t), person) && same(giverName(t), person))) throw new UserError(`Only ${giverName(t)} can move this task to another project.`);
+    const takeBack = a.owner != null && Object.keys(a).length === 1 && same(giverName(t), person) && t.by === person && Date.now() - Date.parse(t.updated) < 120e3 && t.was && (a.owner === t.was.owner || same(t.was.owner || ME, clean(a.owner, 400) || person)); // Undo, right after giving it
+    if (!takeBack && !canEditTask(person, t, map)) throw new UserError(`Only ${ownerName(t)} can change this task.`);
+    const boss = same(makerName(t), person) ? giverName(t) : makerName(t); // who may remove or move it: the person who made it, as long as it is theirs to give
+    if (a.archived != null && !same(boss, person)) throw new UserError(`Only ${boss} can remove this task.`);
+    if (a.project != null && !same(a.project, t.project) && !(same(ownerName(t), person) && same(boss, person))) throw new UserError(`Only ${boss} can move this task to another project.`);
     if (same(makerName(t), ME)) for (const k of ["notes", "add_note", "source", "source_chat", "source_text"]) if (a[k] != null) throw new UserError("Muhammad made this task, so only he keeps its details. Use now and next for the update.");
   }
   else a = oneDate(a, t);
@@ -924,7 +928,7 @@ async function runTeamTool(m, name, a = {}) {
     return names.map(n => { const p = seen.find(x => x.name === n), q = allowed.includes(n.toLowerCase()) ? qs.filter(x => same(x.project, n)) : null;
       return { name: n, tasks_shared: !!p, ...(p ? { roadmap: p.roadmap, people: [p.lead, ...p.members], open: p.open, on_hold: p.on_hold, views: p.views } : {}), ...(q ? { questions: Object.fromEntries(QSTATUS.map(s => [QWORD[s], q.filter(x => x.status === s).length])) } : {}) }; });
   }
-  if (name === "list_tasks") { const map = await projectMap(), t = await listTasks(a, m.name); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, ...x }) => ({ ...x, can_edit: canEditTask(m.name, { ...x, owner: x.owner === "" ? m.name : same(x.owner, ME) ? "" : x.owner }, map), has_details: !!notes })) }; }
+  if (name === "list_tasks") { const map = await projectMap(), t = await listTasks(a, m.name); return { count: t.length, tasks: t.map(({ msgs, created, news, history, notes, maker, ...x }) => ({ ...x, can_edit: canEditTask(m.name, { ...x, maker, owner: x.owner === "" ? m.name : same(x.owner, ME) ? "" : x.owner }, map), has_details: !!notes })) }; }
   if (name === "get_task") return viewTask(await seeTask(m.name, a.id), m.name);
   if (name === "add_tasks") {
     if (!Array.isArray(a.tasks) || !a.tasks.length || a.tasks.length > 50) throw new UserError("Send 1 to 50 tasks.");

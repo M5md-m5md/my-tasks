@@ -21,7 +21,7 @@ const isMade = t => (t.maker || "Muhammad") === ME_NAME;
 const proj = name => S.projects.find(p => p.name === name) || { name, roadmap: [], files: [] };
 const leadOf = name => proj(name).lead || "Muhammad";
 const members = name => [ME_NAME, ...[leadOf(name), ...(proj(name).members || [])].filter(n => n !== ME_NAME)];
-const canEdit = t => isMine(t) || t.owner === NOBODY || t.giver === ME_NAME || leadOf(t.project) === ME_NAME;
+const canEdit = t => isMine(t) || t.owner === NOBODY || (t.giver === ME_NAME && !(t.owner === "Muhammad" && (t.maker || "Muhammad") === "Muhammad")) || leadOf(t.project) === ME_NAME;
 // Everyone in the project, plus anyone who has a task there but has not joined yet
 const peopleIn = name => [...new Set([...members(name), ...S.tasks.filter(t => t.project === name && isOpen(t) && t.owner !== NOBODY).flatMap(others).sort()])];
 const whoLine = t => !t.owner ? "" : t.owner === NOBODY ? "Nobody has this task yet." : isGiven(t) ? `${whoText(t)} ${does(t, "owns", "share")} this task. You follow up.` : `${whoText(t)} ${does(t, "owns", "share")} this task.`;

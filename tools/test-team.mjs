@@ -11,6 +11,14 @@ ok('no cookie',(await x('','all')).s===401);
 const sal=(await x(me,'team','POST',{name:'Salem'})).d, ab=(await x(me,'team','POST',{name:'Abey'})).d;
 const S=(await x('','login','POST',{password:sal.key})).c, A=(await x('','login','POST',{password:sal.site.replace(sal.key,ab.key)})).c;
 ok('cookies',S?.startsWith('Salem.')&&A?.startsWith('Abey.'),[S,A]);
+{ const P='Limits test', k={}, c={}; for(const n of ['Lina','Omid']) { k[n]=(await x(me,'team','POST',{name:n,projects:[P],share:P})).d.key; c[n]=(await x('','login','POST',{password:k[n]})).c; }
+  let i=0; const mk=async(ck,owner)=>(await x(ck,'tasks','POST',{title:['Paint wall','Order lamps','Call plumber','Fix gate','Buy ladder'][i++],project:P,owner,force:true})).d.id, up=(id,b)=>x(c.Lina,`tasks/${id}`,'PATCH',b);
+  let id=await mk(me,'Nobody yet'); await up(id,{owner:'Omid'}); ok('passing on his task gives no right to remove it',(await up(id,{archived:true})).s===400&&(await up(id,{status:'doing'})).s===200);
+  await up(id,{owner:'Nobody yet'}); await up(id,{owner:'Lina'}); ok('or to hide it on a private list',(await up(id,{project:''})).s===400);
+  id=await mk(me,'Lina'); await up(id,{owner:'Muhammad'}); ok('back with him, only he changes it',(await up(id,{title:'x'})).s===400&&(await up(id,{status:'done'})).s===400&&(await up(id,{archived:true})).s===400);
+  ok('undo of giving still works',(await up(id,{owner:''})).d.owner==='');
+  id=await mk(me,'Nobody yet'); await up(id,{owner:'Muhammad'}); ok('undo to unassigned works',(await up(id,{owner:'Nobody yet'})).d.owner==='Nobody yet');
+  id=await mk(c.Lina,'Muhammad'); ok('a task they made and gave stays theirs to change and remove',(await up(id,{title:'Paint 2 walls'})).s===200&&(await up(id,{archived:true})).s===200); }
 { const mm=(await x(me,'team','POST',{name:'Muhammad Molla',projects:['Team test'],share:'Team test',isNew:true})).d, C=(await x('','login','POST',{password:mm.key})).c, P='team/Muhammad%20Molla', tk=(await x(me,'tasks','POST',{title:'Stays here',project:'Team test',owner:'Muhammad Molla'})).d;
   ok('a name with a space signs in',(await x(C,'all')).d.me==='Muhammad Molla');
   await x(me,P,'PATCH',{gone:true}); let z=(await x(me,'all')).d;
