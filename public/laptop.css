@@ -126,3 +126,11 @@ body:has(.lp) .toast{bottom:14px}
 .lchead .ltabs{flex:1;display:flex;gap:4px}.lchead .ltabs button{width:auto;height:34px;padding:0 13px;border-radius:12px;display:flex;align-items:center;gap:6px;font-size:14.500px;font-weight:600;color:var(--q)}.lchead .ltabs button.on{background:var(--chip);color:var(--ink)}.ltabs em{font-style:normal;font-weight:500}
 .lwho{flex:none;margin:0;padding:4px 20px 0 22px;font-size:12.500px;color:var(--dim)}.ltabs .nd{width:8px;height:8px;border-radius:50%;background:#D9A400}
 .lproj .tko{display:none}
+
+/* Every page has the same width, so the buttons on top never move. The list is the page: no boxes beside it */
+.main,.main:has(.ldlist),.main:has(.wgrid){max-width:1196px}.projs,.main .projs~.dfold.lf{max-width:none}
+@media(min-width:1500px){.main{width:100%;margin-inline:auto}}
+.roadl{display:flex;align-items:center;gap:10px;min-height:44px;margin:14px 0 4px;padding:0 4px;font-size:14.5px;text-align:start}
+.roadl b{font-weight:600}.roadl span{color:var(--dim)}.roadl i{font-style:normal;font-size:13.5px;font-weight:600;color:var(--dim)}.roadl:hover i{color:var(--ink)}
+.filesb{padding:0 16px}.filesb em{font-style:normal;font-weight:500;color:var(--dim)}
+.main .ptools{margin-top:12px}

@@ -220,10 +220,10 @@ function workView() {
   if (PHONE.matches) return phoneWork();
   const { todo, open, today, rest } = workParts(), ok = undated(), d = doneCounts();
   return head("My Work", scoreLine(), "", true) + scoreWhy() + wide(S.seeDone ? doneView() : backupCard() + askCards() + newsCards() + workSeg(projFilter(todo)) + okCard(okFor("late"), "late") + okCard(okFor("twin"), "twin") + okCard(ok, "work") + todayList(today, rest, ok) + soonFold(rest) +
-    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))), weekCard(open, true) + waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))) + doneCard(d));
+    holdFold(S.tasks.filter(t => isMine(t) && inPf(t))), waitCard(S.tasks.filter(t => isGiven(t) && isOpen(t) && !canApprove(t) && inPf(t))));
 }
 // Right-hand column on wide laptop screens (1180px and wider)
-const wide = (main, side) => `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>`;
+const wide = (main, side = "") => window.LOOK === "b" && side ? `<div class="wgrid"><div class="wcol">${main}</div><aside class="wside">${side}</aside></div>` : `<div class="wcol">${main}</div>`;
 // Today and tomorrow always show; the other days only when something is due. A click opens that part of My Work.
 function weekCard(list, clickable) {
   const open = list.filter(t => isOpen(t) && (t.status !== "check" || placed(t))), n = f => open.filter(f).length;
@@ -266,7 +266,7 @@ function waitingView(theirs) {
   const pool = theirs.filter(t => !canApprove(t) && inPf(t)); // what they finished waits for your OK in the card on top
   const main = okCard(okFor("waiting"), "waiting") + okCard(okFor("nodate"), "nodate") + waitList(pool) + holdFold(S.tasks.filter(t => isGiven(t) && inPf(t))), top = head("Waiting on others", "", "", true);
   const filter = `<div class="pwtop end">${projFilter(theirs)}</div>`;
-  return top + wide(filter + main, weekCard(pool, false) + peopleCard(pool, true));
+  return top + wide(filter + main);
 }
 function projectsView() {
   const cc = connCount(), top = cc.ask || cc.broken, notes = ME_NAME === "Muhammad" ? `<button class="notesb" data-act="menu">${cc.on} of ${cc.all} connected to Claude${cc.ask ? ` <em>${cc.ask} waiting for you</em>` : ""}</button>` : "";
@@ -290,8 +290,8 @@ function roadmap(p) {
   const r = p.roadmap || [];
   if (!r.length) return "";
   const ni = r.findIndex(s => s.state === "now"), open = S.road === p.name;
-  const line = PHONE.matches ? `<button class="roadl" data-pw="road" data-k="${esc(p.name)}" aria-expanded="${open}"><b>${ni >= 0 ? esc(r[ni].name) : "Roadmap"}</b><span>${ni >= 0 ? `Stage ${ni + 1} of ${r.length}` : `${r.length} stages`}</span><i>${open ? "Hide" : "Show"}</i></button>` : "";
-  if (line && !open) return line;
+  const line = `<button class="roadl" data-pw="road" data-k="${esc(p.name)}" aria-expanded="${open}"><b>${ni >= 0 ? esc(r[ni].name) : "Roadmap"}</b><span>${ni >= 0 ? `Stage ${ni + 1} of ${r.length}` : `${r.length} stages`}</span><i>${open ? "Hide" : "Show"}</i></button>`;
+  if (!open) return line;
   return line + `<section class="road"><div class="rl">Roadmap</div><div class="steps" style="grid-template-columns:repeat(${r.length},minmax(108px,1fr))">${r.map((s, i) => `<div class="st ${s.state}${r[i + 1] && r[i + 1].state !== "next" ? " lit" : ""}"><i></i><b>${esc(s.name)}</b><small>${esc(s.note)}</small></div>`).join("")}</div></section>`;
 }
 function filesBlock(p, titled = true) {
@@ -324,7 +324,7 @@ function questionsView(p, qs) {
   const main = (qs.length ? "" : `<div class="empty"><b>No questions yet</b><span>Questions from the team land here.</span></div>`) +
     sec("open", "Open", "Say “check Majlis questions” to Claude. Answer by number, like “3 yes, 5 let's brainstorm”.") + sec("discussing", "Discussing") + sec("answered", "Answered", "Claude writes these into the master plan next.") +
     (saved.length ? `<div class="sec">Saved in master <span class="n">${saved.length}</span></div><div class="list">${S.showSaved ? saved.map(qRow).join("") : ""}<button class="more" data-act="saved">${S.showSaved ? "Hide" : "Show"} saved</button></div>` : "");
-  return wide(main, qCountCard(qs) + qPeopleCard(qs) + qHowCard(p));
+  return wide(main);
 }
 function qCountCard(qs) {
   const n = s => qs.filter(q => q.status === s).length;
