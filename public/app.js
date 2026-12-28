@@ -897,10 +897,6 @@ document.addEventListener("click", async e => {
   if (a === "qsave") { const v = S.qdraft; S.qdraft = null; return qUpdate(S.oq, { answer: v }, v ? "Answer saved" : "Answer cleared"); }
   if (a === "qcancel") { S.qdraft = null; render(); }
   if (a === "qremove") { const id = S.oq, q = qById(id); return askTrash(q.text, "", () => { S.oq = null; S.qdraft = null; return qUpdate(id, { archived: true }, `Q${id} removed`); }); }
-  if (a === "toff") {
-    const n = el.dataset.name, off = !(S.team.find(x => x.name === n) || {}).off, go = async () => { const m = await api(`team/${encodeURIComponent(n)}`, "PATCH", { off }); S.team = S.team.map(x => x.name === m.name ? m : x); render(); toast(m.off ? `${m.name} can't sign in now` : `${m.name} can sign in again`, async () => { const r = await api(`team/${encodeURIComponent(m.name)}`, "PATCH", { off: !m.off }); S.team = S.team.map(x => x.name === r.name ? r : x); render(); }); };
-    return major(off ? `Switch off ${n}?` : `Switch on ${n}?`, off ? "Switch off" : "Switch on", go, off ? `${n} and their Claude can't open My Tasks until you switch them on again. Their tasks stay.` : `${n} and their Claude can open the shared projects again, with the same link.`);
-  }
   if (a === "copysetup") navigator.clipboard.writeText($("#setupmsg").value).then(() => toast("Copied. Send it privately."));
   if (a === "keydone") { S.newKey = null; render(); }
   if (a === "logout") return signOut();

@@ -21,7 +21,7 @@ Statuses: **Open** → **Discussing** → **Answered** → **Saved in master**.
 2. Tap **Copy message** and send it to that person privately. It holds their key, and it shows only once.
 
 What the key opens: the tasks and roadmap of projects you share with them, and the questions box. It never opens your other projects, files, task details or chats with Claude.
-To stop a key: Connect Claude → Your team → **Switch off**. To replace a lost key, make a new one with the same name; the old one stops working.
+To stop a key: Connect Claude → Your team → the 3 dots next to the person → **Switch off**. To replace a lost key, choose **New link** there; the old one stops working.
 
 ## Setting up their Claude (Salem / Abey, about 2 minutes)
 

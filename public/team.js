@@ -125,7 +125,7 @@ let popFresh = false; // the finger that opened it is still down, so its click d
 // top = a line above the choices, such as who is signed in
 function popMenu(box, items, name, top = "") {
   closePop(); const v = document.createElement("div"); v.className = "popv";
-  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${top}${items.map(([icon, label, , n], i) => `<button role="menuitem" class="${/^(Delete|Move to Trash)$/.test(label) ? "del" : ""}" data-i="${i}">${icon ? pi(icon) : "<svg></svg>"}${esc(label)}${n == null ? "" : `<em>${n}</em>`}</button>`).join("")}</div>`;
+  v.innerHTML = `<div class="pop" role="menu" aria-label="${esc(name)}">${top}${items.map(([icon, label, , n], i) => `<button role="menuitem" class="${/^(Delete|Remove|Move to Trash)$/.test(label) ? "del" : ""}" data-i="${i}">${icon ? pi(icon) : "<svg></svg>"}${esc(label)}${n == null ? "" : `<em>${n}</em>`}</button>`).join("")}</div>`;
   document.body.append(v); const m = v.firstChild, w = m.offsetWidth, h = m.offsetHeight, up = box.bottom + h + 12 > innerHeight && box.top - h > 12;
   m.style.left = Math.max(10, Math.min(innerWidth - w - 10, box.left)) + "px"; m.style.top = Math.max(10, Math.min(innerHeight - h - 10, up ? box.top - h - 4 : box.bottom + 4)) + "px"; m.style.transformOrigin = up ? "20% 100%" : "20% 0";
   v.addEventListener("click", e => { e.stopPropagation(); if (popFresh) return; const b = e.target.closest("[data-i]"); closePop(); if (b) items[+b.dataset.i][2](); });
@@ -230,9 +230,9 @@ function teamSheets() {
   if (lead !== "Muhammad") return wrap("Your own list", `<p class="meta">Only you see it. New tasks go in a project now. You can move these there too.</p>${OUT}`);
   if (S.newKey) return wrap(S.newKey.again ? `New link for ${esc(S.newKey.name)}` : `${esc(S.newKey.name)} is added`, keyBox());
   const list = mine ? (S.team || []).filter(m => !m.off).map(m => m.name) : joined.filter(n => n !== lead);
-  return wrap(`Who sees ${esc(p)}`, `<div class="shl"><button disabled>${face(lead)}<b>${esc(nameOf(lead))}</b><small>Runs the project</small></button>${list.map(n => mine ? `<div class="shr">${face(n)}<div><b>${esc(nameOf(n))}</b>${personActs(n)}</div><button class="swb" data-tm="tog" data-n="${esc(n)}" role="switch" aria-checked="${joined.includes(n)}" aria-label="${esc(n)} sees ${esc(p)}"><span class="sw ${joined.includes(n) ? "on" : ""}"></span></button></div>` : `<button disabled>${face(n)}<b>${esc(nameOf(n))}</b></button>`).join("")}
-    ${mine ? `<form class="tadd one" id="tadd" data-share="${esc(p)}"><input class="in" id="tname" name="n" placeholder="Add a person" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Add</button></form>` : ""}</div>
-    <p class="meta">${mine ? `They see the roadmap and every task in ${esc(p)}. They can add, edit and reassign tasks. They remove only tasks they made, and those go to the Trash. Your Details, Source and chat with Claude stay private to you.` : `Muhammad decides who sees ${esc(p)}.`}</p>${mine ? "" : OUT}`);
+  if (!mine) return wrap(`Who sees ${esc(p)}`, `<div class="tmlist">${[lead, ...list].map(n => personRow(n)).join("")}</div><p class="meta">Muhammad decides who sees ${esc(p)}.</p>${OUT}`);
+  return wrap(`Who sees ${esc(p)}`, `<div class="tmlist">${list.map(n => { const on = joined.includes(n); return personRow(n, "", `${dotsBtn(n)}<button class="swb" data-tm="tog" data-n="${esc(n)}" role="switch" aria-checked="${on}" aria-label="${esc(n)} sees ${esc(p)}"><span class="sw ${on ? "on" : ""}"></span></button>`); }).join("")}</div>
+    ${addPerson(p)}<button class="tmwhy" data-tm="why" aria-expanded="${!!S.shareWhy}">What can they see?</button>${S.shareWhy ? `<ul class="tmwhyl"><li>They see the roadmap and every task here.</li><li>They can add, edit and reassign any task.</li><li>They can remove only tasks they made.</li><li>Your Details, Source and Claude chat stay private.</li></ul>` : ""}`);
 }
 const ask = (title, opts) => { S.ask = { title, opts }; render(); };
 // Who does it: tick 1 person or several, then the button. "Nobody yet" stands alone.
@@ -379,11 +379,25 @@ async function setLocks(path, body, msg, undo) {
 function teamBlock() {
   const t = S.team || [], sees = n => S.projects.filter(p => (p.members || []).includes(n)).map(p => p.name).join(", ");
   return `<div class="tblock">
-    <p class="meta">Each person gets 1 private key. It opens the projects you share with them. It also lets their Claude add tasks and ask you questions.</p>
-    ${t.map(m => `<div class="tmem ${m.off ? "off" : ""}">${face(m.name)}<span><b>${esc(m.name)}</b><small>${m.off ? "Can't sign in" : sees(m.name) ? `Sees ${esc(sees(m.name))}` : "No shared projects yet"}</small>${personActs(m.name)}</span><button class="link" data-act="toff" data-name="${esc(m.name)}">${m.off ? "Switch on" : "Switch off"}</button></div>`).join("")}
-    ${S.newKey ? keyBox() : `<form class="tadd one" id="tadd"><input class="in" id="tname" name="n" placeholder="Name, e.g. Salem" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Make key</button></form><p class="meta">A new key for the same name replaces the old one.</p>`}</div>`;
+    <div class="tmlist">${t.map(m => personRow(m.name, m.off ? "Can't sign in" : sees(m.name) ? `Sees ${sees(m.name)}` : "No shared projects yet", dotsBtn(m.name), m.off)).join("")}</div>
+    ${S.newKey ? keyBox() : addPerson("")}</div>`;
 }
-const personActs = n => `<span class="teamacts"><button data-tm="newlink" data-n="${esc(n)}" aria-label="New link for ${esc(n)}">New link</button><button data-tm="gone" data-n="${esc(n)}" aria-label="Remove ${esc(n)}">Remove</button></span>`;
+// 1 person in Share and in Your team: a face, a name and what you can do with it. New link and Remove sit behind the 3 dots (or a right-click)
+const personRow = (n, sub = "", end = "", off = false) => `<div class="tmrow ${off ? "off" : ""}" data-n="${esc(n)}">${face(n)}<span><b>${esc(nameOf(n))}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>${end}</div>`;
+const dotsBtn = n => `<button class="tmdots" data-tm="pmenu" data-n="${esc(n)}" aria-haspopup="menu" aria-label="More for ${esc(n)}">${pi("more")}</button>`;
+const addPerson = p => `<form class="tadd one tmadd" id="tadd" ${p ? `data-share="${esc(p)}"` : ""}><input class="in" id="tname" name="n" placeholder="Add a person" aria-label="Name" autocomplete="off" maxlength="30"><button class="btn">Add</button></form>`;
+function personMenu(n, box) {
+  const m = (S.team || []).find(x => x.name === n); if (!m) return;
+  popMenu(box, [["link", "New link", () => newLink(n)], ...(S.share ? [] : [["out", m.off ? "Switch on" : "Switch off", () => switchPerson(n)]]), ["bin", "Remove", () => removePerson(n)]], n);
+}
+document.addEventListener("contextmenu", e => { const b = e.target.closest(".tmrow"), d = b && b.querySelector(".tmdots"); if (!d || document.querySelector(".popv")) return; e.preventDefault(); if (e.pointerType !== "touch") personMenu(b.dataset.n, { left: e.clientX, top: e.clientY, bottom: e.clientY }); });
+const newLink = n => sure(`New link for ${n}?`, "New link", async () => { S.newKey = { ...await api("team", "POST", { name: n }), again: true }; await load(); render(); }, "The old link stops working.");
+const removePerson = n => sure(`Remove ${n}?`, "Remove", async () => { await setGone(n, true); toast(`${n} is removed`, () => setGone(n, false)); }, "Their link stops working. Their tasks stay.");
+function switchPerson(n) {
+  const off = !(S.team.find(x => x.name === n) || {}).off, set = async v => { const m = await api(`team/${encodeURIComponent(n)}`, "PATCH", { off: v }); S.team = S.team.map(x => x.name === m.name ? m : x); render(); };
+  return major(off ? `Switch off ${n}?` : `Switch on ${n}?`, off ? "Switch off" : "Switch on", async () => { await set(off); toast(off ? `${n} can't sign in now` : `${n} can sign in again`, () => set(!off)); },
+    off ? `${n} and their Claude can't open My Tasks until you switch them on again. Their tasks stay.` : `${n} and their Claude can open the shared projects again, with the same link.`);
+}
 async function setGone(n, gone) { await api(`team/${encodeURIComponent(n)}`, "PATCH", { gone }); await load(); }
 const keyBox = () => `<div class="newkey"><p class="meta"><b>The private link for ${esc(S.newKey.name)} is ready.</b> Copy this message and send it to ${esc(S.newKey.name)} privately. It shows only once.</p><textarea class="in mono" id="setupmsg" rows="6" readonly>${esc(setupMessage(S.newKey))}</textarea><div class="row2"><button class="link" data-act="keydone">Done</button><button class="btn" data-act="copysetup">Copy message</button></div></div>`;
 // What a colleague's Claude is told, with the names of the projects this person sees
@@ -497,9 +511,9 @@ document.addEventListener("click", async e => {
   if (k === "ans") { const o = S.ask.opts[+d.i]; S.ask = null; render(); return o.run(); }
   if (k === "step") { const x = task(S.open), s = x.steps.map((y, i) => i === +d.i ? { ...y, done: !y.done } : y); return update(x.id, { steps: s }, s.every(y => y.done) ? "All steps done" : s[+d.i].done ? "Step done" : "Step open again"); }
   if (k === "stepm") return stepMenu(el);
-  if (k === "share") { S.share = d.p; return render(); }
-  if (k === "newlink") return sure(`New link for ${d.n}?`, "New link", async () => { S.newKey = { ...await api("team", "POST", { name: d.n }), again: true }; await load(); render(); }, "The old link stops working.");
-  if (k === "gone") return sure(`Remove ${d.n}?`, "Remove", async () => { await setGone(d.n, true); toast(`${d.n} is removed`, () => setGone(d.n, false)); }, "Their link stops working. Their tasks stay.");
+  if (k === "share") { S.share = d.p; S.shareWhy = false; return render(); }
+  if (k === "pmenu") { const r = el.getBoundingClientRect(); return personMenu(d.n, { left: r.right - 190, top: r.top, bottom: r.bottom }); }
+  if (k === "why") { S.shareWhy = !S.shareWhy; return render(); }
   if (k === "tog") {
     const p = S.share, n = d.n, was = members(p).includes(n);
     return major(was ? `Stop sharing ${p} with ${n}?` : `Share ${p} with ${n}?`, was ? "Stop sharing" : "Share", async () => { await setShare(p, n, !was); toast(was ? `${n} no longer sees ${p}` : `${n} now sees ${p}`, () => setShare(p, n, was)); },

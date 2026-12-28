@@ -543,11 +543,6 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .qdots .on.saved{background:var(--ink)}
 .tblock{display:flex;flex-direction:column;gap:10px;margin-top:6px}
 .tblock .sec{margin:12px 0 0}
-.tmem{display:flex;align-items:center;gap:10px}
-.tmem>span:nth-child(2){flex:1;display:flex;flex-direction:column}
-.tmem small{color:var(--dim);font-size:13px}
-.tmem.off b{color:var(--dim)}
-.tmem .av{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--chip);font-size:13px;font-weight:700}
 .tadd{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
 .newkey{display:flex;flex-direction:column;gap:10px}
 .newkey textarea{font:inherit;font-size:13px;line-height:1.4;resize:vertical}
@@ -779,12 +774,11 @@ button.pchip{font:inherit;font-size:14px;font-weight:600;color:var(--ink)}
 .steps2 input{width:100%;height:40px;border:0;background:none;outline:none;font-size:15px;padding:0;color:var(--ink)}.steps2 input::placeholder{color:var(--dim)}.steps2 form:focus-within{border-bottom:1px solid var(--line)}
 @media(max-width:899px){.steps2 input{font-size:16px}}
 .tadd.one{grid-template-columns:1fr auto}.tadd.one .btn{grid-column:auto}.sec.whos{display:flex;align-items:center;gap:8px}.fixed{cursor:pointer}
-.shl{display:grid}.shl>button{display:flex;align-items:center;gap:12px;min-height:54px;text-align:start;border-top:1px solid var(--line);color:var(--ink)}.shl>button:first-child{border:0}.shl b{flex:1;font-weight:600}.shl small{color:var(--dim);font-size:13.5px}
 .sw{width:46px;height:28px;border-radius:99px;background:color-mix(in srgb,var(--dim) 45%,transparent);position:relative}.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}.sw.on{background:light-dark(#1B1E21,#F2D04B)}.sw.on::after{transform:translateX(18px)}
 .pick .pko em{font-weight:500}.pick .pko .face{flex:none;width:30px;height:30px;font-size:13px;margin-inline-end:2px}
 
 .main:has(.board,.wk){max-width:1360px!important}
-.shl .tadd{margin-top:12px}.picklist .otherf{display:flex;gap:8px;margin-top:8px}.otherf .in{flex:1}
+.picklist .otherf{display:flex;gap:8px;margin-top:8px}.otherf .in{flex:1}
 .main:has(~ .selbar),.main:has(.selbar){padding-bottom:140px}
 @media(min-width:900px){.selbar{left:calc(50% + 125px)}}
 @media(max-width:899px){
@@ -964,9 +958,13 @@ body:has(.ldo) .toast{z-index:55}
 .stl.on b{color:var(--dim)}.stl.sel{background:var(--chip)}.stl.sel b{font-weight:600}
 .op .sto .slist{border:0;margin:0;padding:0 8px 8px}.op .sto .slist h4{padding-inline-start:10px}.lp .sto .lleft>.oask{flex:none;margin:12px 0 10px}.lp .stbox{padding:0 8px 8px;flex:none;margin:0;overflow:visible}.lp .stbox h4{padding-inline-start:10px}.lp .stl b{font-size:15.5px}.lp .stl>button{min-height:42px;height:auto}
 .sto .oask .plink{padding:0 13px}.ldo a.osec{text-decoration:none;color:var(--ink)}
-/* People in Share and Your team: New link and Remove under the name */
-.shr{display:flex;align-items:center;gap:12px;min-height:64px;border-top:1px solid var(--line)}.shr>div{flex:1;min-width:0}.shr b{display:block;overflow-wrap:anywhere}.swb{padding:10px 0 10px 10px;line-height:0}.swb .sw{display:block}
-.teamacts{display:flex;gap:18px}.teamacts button{padding:5px 0;font-size:13.5px;color:var(--dim);text-decoration:underline;text-underline-offset:3px}.teamacts button:hover{color:var(--ink)}
+/* People in Share and Your team: 1 line each; New link and Remove behind the 3 dots */
+.tmlist{display:grid;gap:2px}.tmrow{display:flex;align-items:center;gap:12px;min-height:52px}.tmrow>span:nth-child(2){flex:1;min-width:0;display:grid}.tmrow b{font-weight:600;overflow-wrap:anywhere}.tmrow small{color:var(--dim);font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tmrow.off b{color:var(--dim)}
+.tmdots{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--dim)}.tmdots svg{width:20px;height:20px;fill:currentColor;stroke:currentColor;stroke-width:1.5}.tmdots:hover,.tmdots:focus-visible{color:var(--ink);background:var(--chip)}
+.tmadd{margin-top:12px}.tmadd .in:placeholder-shown+.btn{display:none}.tmadd:has(.in:placeholder-shown){grid-template-columns:1fr}
+.tmwhy{display:block;width:fit-content;margin-top:10px;padding:8px 0;font-size:14px;color:var(--dim)}.tmwhy:hover,.tmwhy[aria-expanded=true]{color:var(--ink)}.tmwhyl{margin:0;padding:0 0 4px;list-style:none;display:grid;gap:4px;font-size:14px;color:var(--dim)}
+@media(hover:hover) and (min-width:900px){.tmrow{min-height:46px}.tmlist .tmdots{width:34px;height:34px;opacity:0}.tmrow:hover .tmdots,.tmrow:focus-within .tmdots{opacity:1}}
+.swb{padding:10px 0 10px 10px;line-height:0}.swb .sw{display:block}
 
 /* on top of My Work: someone tagged you, or something was removed (trash.js) */
 .newsc{flex-wrap:wrap}.newsc .okt{min-width:min(260px,100%);flex:1 1 260px;overflow-wrap:anywhere}.newsc .okt small{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
